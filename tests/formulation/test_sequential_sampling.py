@@ -276,6 +276,19 @@ def test_invalid_n_samples(
         function.evaluate(array([0.0]))
 
 
+def test_invalid_n_samples_cause(discipline, design_space, uncertain_space):
+    """Check that the error of an invalid sampling size is chained to its cause."""
+    formulation = _create_sequential_sampling(
+        _half, discipline, design_space, uncertain_space
+    )
+    function = formulation.create_objective("y", "Mean")
+    function.evaluate(array([0.5]))
+    with pytest.raises(ValueError) as exc_info:  # noqa: PT011
+        function.evaluate(array([0.0]))
+
+    assert isinstance(exc_info.value.__cause__, ValidationError)
+
+
 def test_integral_float_n_samples(discipline, design_space, uncertain_space):
     """Check that an integral float sampling size is used as an integer."""
     formulation = _create_sequential_sampling(
