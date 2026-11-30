@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from gemseo.util.string import pretty_repr
 from gemseo.util.string import repr_variable
 from graphviz import Digraph
 from graphviz import nohtml
@@ -205,7 +206,10 @@ class SobolGraph:
             ValueError: When the name is not an output name.
         """
         if output_name not in output_names:
-            msg = f"The name {output_name!r} is not an output name."
+            msg = (
+                f"The name {output_name!r} is not an output name; "
+                f"the output names are {pretty_repr(output_names)}."
+            )
             raise ValueError(msg)
 
     @staticmethod
@@ -259,7 +263,7 @@ class SobolGraph:
                 or when the component is out of the range of the output.
         """
         first_order_indices = analysis.indices.first
-        cls.__check_output_name(output_name, first_order_indices)
+        cls.__check_output_name(output_name, first_order_indices.keys())
         cls.__check_output_component(
             output_name, output_component, len(first_order_indices[output_name])
         )
