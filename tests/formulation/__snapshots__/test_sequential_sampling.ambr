@@ -1,4 +1,7 @@
 # serializer version: 1
+# name: test_initial_n_samples_greater_than_changed_n_samples
+  "The initial sampling size must be less than or equal to the maximum sampling size (1); got '3'."
+# ---
 # name: test_initial_n_samples_greater_than_n_samples[doe_algo_settings]
   '''
   1 validation error for SequentialSampling_Settings

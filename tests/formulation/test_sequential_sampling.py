@@ -281,3 +281,20 @@ def test_maximum_n_samples_read_at_instantiation(
     settings.doe_algo_settings.n_samples = 2
     function.evaluate(array([0.0]))
     assert discipline.execution_statistics.n_executions == 3 + 4
+
+
+def test_initial_n_samples_greater_than_changed_n_samples(
+    discipline, design_space, uncertain_space, snapshot
+):
+    """Check the error when the DOE settings are changed below the initial size."""
+    settings = SequentialSampling_Settings(
+        doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=4), initial_n_samples=3
+    )
+    settings.doe_algo_settings.n_samples = 1
+    with assert_exception(ValueError, snapshot):
+        SequentialSampling(
+            OptimizationProblem(design_space),
+            [discipline],
+            settings,
+            uncertain_space=uncertain_space,
+        )

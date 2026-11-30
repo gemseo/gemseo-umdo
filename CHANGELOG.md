@@ -562,7 +562,9 @@ and this project adheres to
       e.g. an `FCERegressor` set the `fit_intercept` of its `linear_model_fitter_settings` to `False`.
 - [SequentialSampling_Settings][gemseo_umdo.formulation.sequential_sampling_settings.SequentialSampling_Settings]
   raises a `ValidationError`
-  when `initial_n_samples` is greater than the number of samples of the DOE settings;
+  when `initial_n_samples` is greater than the number of samples of the DOE settings,
+  and [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
+  raises a `ValueError` when this number is changed afterwards below `initial_n_samples`;
   previously,
   [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
   started with more samples than this maximum.

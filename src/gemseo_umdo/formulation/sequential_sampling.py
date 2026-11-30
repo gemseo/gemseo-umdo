@@ -116,8 +116,19 @@ class SequentialSampling(Sampling):
         # The number of samples starts at initial_n_samples
         # and increases up to the maximum number of samples.
         doe_algo_settings = self._settings.doe_algo_settings
-        self.__final_n_samples = doe_algo_settings.n_samples
-        doe_algo_settings.n_samples = self._settings.initial_n_samples
+        final_n_samples = self.__final_n_samples = doe_algo_settings.n_samples
+        initial_n_samples = self._settings.initial_n_samples
+        # The settings check the initial sampling size when they are validated,
+        # but not when a field of their DOE settings is changed afterwards.
+        if initial_n_samples > final_n_samples:
+            msg = (
+                "The initial sampling size must be less than or equal to "
+                f"the maximum sampling size ({final_n_samples}); "
+                f"got '{initial_n_samples}'."
+            )
+            raise ValueError(msg)
+
+        doe_algo_settings.n_samples = initial_n_samples
 
     def compute_samples(
         self,
