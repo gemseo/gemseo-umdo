@@ -7182,6 +7182,10 @@ and is incremented by 1 at each iteration of the optimization loop.</p>
 In particular,
 <code>n_samples_increment</code> can be either the increment of the sampling size
 or a function computing this increment from the current sampling size.</p>
+<p>The sampling size never exceeds the maximum sampling size,
+namely <code>n_samples</code> if not <code>None</code>,
+otherwise the <code>n_samples</code> of the DOE settings.
+<code>initial_n_samples</code> must be less than or equal to this maximum sampling size.</p>
 <h2 id="statistics">Statistics<a class="headerlink" href="#statistics" title="Permanent link">&para;</a></h2>
 <p>This U-MDO formulation has been implemented
 for the expectation, the standard deviation, the variance, the margin and the probability,

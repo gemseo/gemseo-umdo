@@ -8539,13 +8539,62 @@ and this project adheres to
   even if the caller modifies the array of this design point in place
   after the evaluation;
   previously, they sampled the disciplines again.</li>
+<li>The U-MDO formulations and their settings
+  no longer change the settings passed by the user:<ul>
+<li><a class="autorefs autorefs-internal" title="            Sampling_Settings" href="../reference/gemseo_umdo/formulation/sampling_settings/#gemseo_umdo.formulation.sampling_settings.Sampling_Settings">Sampling_Settings</a>,
+  <a class="autorefs autorefs-internal" title="            Surrogate_Settings" href="../reference/gemseo_umdo/formulation/surrogate_settings/#gemseo_umdo.formulation.surrogate_settings.Surrogate_Settings">Surrogate_Settings</a>
+  and their subclasses
+  always store a copy of <code>doe_algo_settings</code>
+  and set the <code>n_samples</code> and the default <code>seed</code> of this copy;
+  previously, they changed the DOE settings passed by the user;</li>
 <li><a class="autorefs autorefs-internal" title="            Sampling" href="../reference/gemseo_umdo/formulation/sampling/#gemseo_umdo.formulation.sampling.Sampling">Sampling</a>
   no longer changes the <code>callbacks</code>, <code>eval_jac</code> and <code>evaluate_observable_jacobian</code>
   of the settings of its DOE algorithm,
   even when a sampling fails;
   previously, a sampling left <code>eval_jac</code> and <code>evaluate_observable_jacobian</code>
   set to <code>True</code> in these settings when it estimated the gradients
-  and a failed sampling left its callbacks in them.</li>
+  and a failed sampling left its callbacks in them;</li>
+<li><a class="autorefs autorefs-internal" title="            Sampling" href="../reference/gemseo_umdo/formulation/sampling/#gemseo_umdo.formulation.sampling.Sampling">Sampling</a>
+  no longer sets <code>estimate_statistics_iteratively</code> to <code>False</code>
+  in its settings when <code>samples_directory_path</code> is defined;</li>
+<li><a class="autorefs autorefs-internal" title="            SequentialSampling" href="../reference/gemseo_umdo/formulation/sequential_sampling/#gemseo_umdo.formulation.sequential_sampling.SequentialSampling">SequentialSampling</a>
+  no longer changes the <code>n_samples</code> of the settings of its DOE algorithm;
+  previously, it set it to <code>initial_n_samples</code>
+  and then increased it during the optimization;
+  its name now shows this maximum number of samples
+  instead of <code>initial_n_samples</code>;</li>
+<li><a class="autorefs autorefs-internal" title="            Surrogate" href="../reference/gemseo_umdo/formulation/surrogate/#gemseo_umdo.formulation.surrogate.Surrogate">Surrogate</a>
+  and <a class="autorefs autorefs-internal" title="            PCE" href="../reference/gemseo_umdo/formulation/pce/#gemseo_umdo.formulation.pce.PCE">PCE</a>
+  no longer change the <code>eval_jac</code> and <code>evaluate_observable_jacobian</code>
+  of the settings of their DOE algorithm;
+  previously, a sampling left them set to <code>True</code> in these settings
+  when it computed the Jacobians;</li>
+<li><a class="autorefs autorefs-internal" title="            PCE" href="../reference/gemseo_umdo/formulation/pce/#gemseo_umdo.formulation.pce.PCE">PCE</a>
+  no longer changes the <code>use_special_jacobian_data</code>
+  of the settings of its regressor;
+  previously, a training of the regressor set it to the value of this training;</li>
+<li><a class="autorefs autorefs-internal" title="            PCE" href="../reference/gemseo_umdo/formulation/pce/#gemseo_umdo.formulation.pce.PCE">PCE</a>,
+  <a class="autorefs autorefs-internal" title="            Surrogate" href="../reference/gemseo_umdo/formulation/surrogate/#gemseo_umdo.formulation.surrogate.Surrogate">Surrogate</a>
+  and <a class="autorefs autorefs-internal" title="            ControlVariate" href="../reference/gemseo_umdo/formulation/control_variate/#gemseo_umdo.formulation.control_variate.ControlVariate">ControlVariate</a>
+  no longer change the settings of their regressor and their nested settings;
+  previously, a training could change them,
+  e.g. an <code>FCERegressor</code> set the <code>fit_intercept</code> of its <code>linear_model_fitter_settings</code> to <code>False</code>.</li>
+</ul>
+</li>
+<li><a class="autorefs autorefs-internal" title="            SequentialSampling_Settings" href="../reference/gemseo_umdo/formulation/sequential_sampling_settings/#gemseo_umdo.formulation.sequential_sampling_settings.SequentialSampling_Settings">SequentialSampling_Settings</a>
+  raises a <code>ValidationError</code>
+  when <code>initial_n_samples</code> is greater than the number of samples of the DOE settings,
+  and <a class="autorefs autorefs-internal" title="            SequentialSampling" href="../reference/gemseo_umdo/formulation/sequential_sampling/#gemseo_umdo.formulation.sequential_sampling.SequentialSampling">SequentialSampling</a>
+  raises a <code>ValueError</code> when this number is changed afterwards below <code>initial_n_samples</code>;
+  previously,
+  <a class="autorefs autorefs-internal" title="            SequentialSampling" href="../reference/gemseo_umdo/formulation/sequential_sampling/#gemseo_umdo.formulation.sequential_sampling.SequentialSampling">SequentialSampling</a>
+  started with more samples than this maximum.</li>
+<li><a class="autorefs autorefs-internal" title="            SequentialSampling" href="../reference/gemseo_umdo/formulation/sequential_sampling/#gemseo_umdo.formulation.sequential_sampling.SequentialSampling">SequentialSampling</a>
+  raises a <code>ValueError</code> stating the sampling size and its origin
+  when <code>n_samples_increment</code> makes it non-positive, non-integer or NaN;
+  previously, it raised the <code>ValidationError</code> of the DOE settings,
+  and used the maximum sampling size instead of a NaN
+  or of a non-integer size above this maximum.</li>
 <li>The coefficient of variation used as dispersion measure by
   <a class="autorefs autorefs-internal" title="            UncertainCouplingGraph" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph">UncertainCouplingGraph</a>
   is computed component-wise,
