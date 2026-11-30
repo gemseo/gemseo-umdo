@@ -15,6 +15,8 @@
 from __future__ import annotations
 
 import sys
+from collections import Counter
+from copy import deepcopy
 from importlib import import_module
 from textwrap import dedent
 from typing import TYPE_CHECKING
@@ -27,10 +29,13 @@ import pytest
 from gemseo.core.function.array_function import ArrayFunction
 from gemseo.doe import CustomDOE_Settings
 from gemseo.formulation import MDF_Settings
+from gemseo.machine_learning import FCERegressor_Settings
 from gemseo.mda import MDAChain_Settings
 from gemseo.mda import MDAGaussSeidel_Settings
 from gemseo.optimization import OptimizationProblem
+from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTNormalDistribution_Settings
+from gemseo.uncertainty.distribution import SPNormalDistribution_Settings
 from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy import array_equal
@@ -38,21 +43,26 @@ from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
 from gemseo_umdo.formulation._estimator.sampling.factory import SamplingEstimatorFactory
+from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
+from gemseo_umdo.formulation.core.base import _copy_settings
+from gemseo_umdo.formulation.pce_settings import PCE_Settings
 from gemseo_umdo.formulation.sampling_settings import Sampling_Settings
+from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
 from gemseo_umdo.formulation.taylor_polynomial_settings import TaylorPolynomial_Settings
 from gemseo_umdo.scenario.mdo import UMDOScenario
 from gemseo_umdo.statistic.settings.margin import Margin_Settings
 from gemseo_umdo.statistic.settings.quantile import Quantile_Settings
+from tests.formulation.conftest import all_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from collections.abc import Mapping
     from collections.abc import Sequence
     from types import ModuleType
 
     from gemseo.discipline import AnalyticDiscipline
     from gemseo.space import DesignSpace
-    from gemseo.space import RandomSpace
 
     from gemseo_umdo.formulation.core.base_settings import BaseUMDOFormulationSettings
     from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
@@ -532,3 +542,115 @@ def test_user_statistic(
         problem.database.last_item[objective_name],
         scale * reference_problem.database.last_item["E[f]"],
     )
+
+
+def _get_ids(settings: Iterable[BaseUMDOFormulationSettings]) -> list[str]:
+    """Return the test ids of settings from the names of their formulations.
+
+    Args:
+        settings: The settings of U-MDO formulations.
+
+    Returns:
+        The names of the formulations,
+        with a suffix numbering the settings of a formulation appearing several times.
+    """
+    names = [settings_.target_class_name for settings_ in settings]
+    counts = Counter(names)
+    indices = Counter()
+    ids = []
+    for name in names:
+        if counts[name] == 1:
+            ids.append(name)
+        else:
+            ids.append(f"{name}{indices[name]}")
+            indices[name] += 1
+
+    return ids
+
+
+@pytest.mark.parametrize(
+    ("settings", "distribution_settings_class"),
+    [
+        *(
+            pytest.param(settings, SPNormalDistribution_Settings, id=id_)
+            for settings, id_ in zip(all_settings, _get_ids(all_settings), strict=True)
+        ),
+        pytest.param(
+            Sampling_Settings(n_samples=10, samples_directory_path="samples"),
+            SPNormalDistribution_Settings,
+            id="samples_directory_path",
+        ),
+        # A functional chaos expansion requires OpenTURNS distributions.
+        *(
+            pytest.param(
+                settings,
+                OTNormalDistribution_Settings,
+                id=f"{settings.target_class_name}_FCE",
+            )
+            for settings in (
+                PCE_Settings(n_samples=20, regressor_settings=FCERegressor_Settings()),
+                ControlVariate_Settings(
+                    n_samples=10, regressor_settings=FCERegressor_Settings()
+                ),
+                Surrogate_Settings(
+                    n_samples=20, regressor_settings=FCERegressor_Settings()
+                ),
+            )
+        ),
+    ],
+)
+def test_settings_of_the_user_unchanged(
+    disciplines, design_space, settings, distribution_settings_class, tmp_wd
+):
+    """Check that a U-MDO formulation reads the settings of the user without change.
+
+    The statistics are estimated at two design points,
+    so that the sequential sampling varies its number of samples,
+    with their Jacobians when the formulation can estimate them.
+    """
+    uncertain_space = RandomSpace()
+    for name, mu in (("u", 1.0), ("u1", 2.0), ("u2", 3.0)):
+        uncertain_space.add_variable(name, distribution_settings_class(mu=mu))
+
+    # The fields are copied deeply,
+    # except n_samples_increment which is shared
+    # as a callable has no equality operator.
+    expected_settings = settings.model_copy(
+        update={
+            name: deepcopy(value)
+            for name, value in settings
+            if name != "n_samples_increment"
+        }
+    )
+    # ControlVariate and Surrogate cannot estimate the Jacobians.
+    eval_jac = type(settings) not in {ControlVariate_Settings, Surrogate_Settings}
+    scenario = UMDOScenario(
+        disciplines,
+        design_space,
+        uncertain_space,
+        statistic_estimation_settings=settings,
+        formulation_settings=MDF_Settings(),
+    )
+    scenario.add_objective("f", "Mean")
+    scenario.add_constraint("c", "Margin")
+    scenario.execute(
+        CustomDOE_Settings(
+            samples=array([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]]),
+            eval_jac=eval_jac,
+        )
+    )
+    assert scenario.formulation._settings is not settings
+    assert settings == expected_settings
+
+
+def test_copy_settings():
+    """Check that the settings are copied with their nested settings.
+
+    The fields set by the user are those of the original settings.
+    """
+    settings = Sampling_Settings()
+    settings_copy = _copy_settings(settings)
+    assert settings_copy is not settings
+    assert settings_copy.doe_algo_settings is not settings.doe_algo_settings
+    assert settings_copy == settings
+    assert settings_copy.model_fields_set == set()

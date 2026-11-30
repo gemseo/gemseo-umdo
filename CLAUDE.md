@@ -157,6 +157,15 @@ setting is `True`. `_register_statistic_function`, called at the end of
 `create_objective`, `create_constraint`, `add_constraint` and `add_observable`, makes
 the function take part in the sampling.
 
+`BaseUMDOFormulation.__init__` replaces `_settings`, the object of the user
+(`create_model` does not copy it), by a copy made with `_copy_settings`, which also
+copies the nested settings but shares the other values (lists, callables, ...). A
+formulation (and a regressor) can then write into its settings and their nested
+settings, e.g. `SequentialSampling` sets the `n_samples` of its DOE settings, but
+replaces a shared value rather than changing it in place.
+`tests/formulation/core/test_base.py::test_settings_of_the_user_unchanged` checks that
+the settings of the user are left unchanged for every formulation.
+
 Samples or statistics computed at a design point are cached in
 `input_data_to_output_data`, which a listener on the optimization problem clears when
 the design point changes.

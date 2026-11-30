@@ -126,11 +126,13 @@ class Sampling(BaseUMDOFormulation):
         if settings.samples_directory_path:
             self.__samples_directory_path = Path(settings.samples_directory_path)
             self.__samples_directory_path.mkdir()
-            settings.estimate_statistics_iteratively = False
         else:
             self.__samples_directory_path = ""
 
-        self._estimate_statistics_iteratively = settings.estimate_statistics_iteratively
+        self._estimate_statistics_iteratively = (
+            settings.estimate_statistics_iteratively
+            and not self.__samples_directory_path
+        )
         self._statistic_factory = (
             IterativeSamplingEstimatorFactory()
             if self._estimate_statistics_iteratively
@@ -214,7 +216,7 @@ class Sampling(BaseUMDOFormulation):
         for estimation in estimations:
             estimation.reset(compute_jacobian)
 
-        # A copy per sampling leaves the settings of the user unchanged.
+        # A copy per sampling leaves the callbacks of the DOE settings unchanged.
         settings = doe_algo_settings.model_copy(
             update={
                 "callbacks": [
