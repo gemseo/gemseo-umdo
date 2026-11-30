@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import sys
+from collections import Counter
 from copy import deepcopy
 from importlib import import_module
 from textwrap import dedent
@@ -55,6 +56,7 @@ from gemseo_umdo.statistic.settings.quantile import Quantile_Settings
 from tests.formulation.conftest import all_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from collections.abc import Mapping
     from collections.abc import Sequence
     from types import ModuleType
@@ -542,12 +544,36 @@ def test_user_statistic(
     )
 
 
+def _get_ids(settings: Iterable[BaseUMDOFormulationSettings]) -> list[str]:
+    """Return the test ids of settings from the names of their formulations.
+
+    Args:
+        settings: The settings of U-MDO formulations.
+
+    Returns:
+        The names of the formulations,
+        with a suffix numbering the settings of a formulation appearing several times.
+    """
+    names = [settings_.target_class_name for settings_ in settings]
+    counts = Counter(names)
+    indices = Counter()
+    ids = []
+    for name in names:
+        if counts[name] == 1:
+            ids.append(name)
+        else:
+            ids.append(f"{name}{indices[name]}")
+            indices[name] += 1
+
+    return ids
+
+
 @pytest.mark.parametrize(
     ("settings", "distribution_settings_class"),
     [
         *(
-            pytest.param(settings, SPNormalDistribution_Settings, id=f"common{i}")
-            for i, settings in enumerate(all_settings)
+            pytest.param(settings, SPNormalDistribution_Settings, id=id_)
+            for settings, id_ in zip(all_settings, _get_ids(all_settings), strict=True)
         ),
         pytest.param(
             Sampling_Settings(n_samples=10, samples_directory_path="samples"),
