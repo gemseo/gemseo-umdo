@@ -148,7 +148,7 @@ class SequentialSampling(Sampling):
             except ValidationError as err:
                 msg = (
                     f"The sampling size must be a positive integer; "
-                    f"got {next_n_samples} after {n_samples} "
+                    f"got '{next_n_samples}' after {n_samples} "
                     "from the function n_samples_increment."
                 )
                 raise ValueError(msg) from err

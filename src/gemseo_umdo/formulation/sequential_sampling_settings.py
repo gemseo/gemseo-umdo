@@ -77,9 +77,9 @@ In the first case, the increment will be replaced by such a function."""
         n_samples = self.doe_algo_settings.n_samples
         if self.initial_n_samples > n_samples:
             msg = (
-                f"The initial sampling size ({self.initial_n_samples}) "
-                f"must be less than or equal to "
-                f"the maximum sampling size ({n_samples})."
+                "The initial sampling size must be less than or equal to "
+                f"the maximum sampling size ({n_samples}); "
+                f"got '{self.initial_n_samples}'."
             )
             raise ValueError(msg)
 
