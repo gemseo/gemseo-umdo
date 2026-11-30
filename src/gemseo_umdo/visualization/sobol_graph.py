@@ -291,7 +291,7 @@ class SobolGraph:
                 or when the component is out of the range of the output.
         """
         cls.__check_output_name(output_name, pce_regressor.output_names)
-        sizes = pce_regressor.sizes
+        sizes = pce_regressor.learning_set.variable_name_to_n_components
         cls.__check_output_component(output_name, output_component, sizes[output_name])
         index = 0
         for name in pce_regressor.output_names:  # pragma: no branch

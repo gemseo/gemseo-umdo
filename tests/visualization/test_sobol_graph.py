@@ -20,6 +20,7 @@ from gemseo import sample_disciplines
 from gemseo.dataset.io_dataset import IODataset
 from gemseo.discipline import AnalyticDiscipline
 from gemseo.machine_learning.regression.model import PCERegressor
+from gemseo.machine_learning.regression.model.pce_settings import PCERegressor_Settings
 from gemseo.problem.uncertainty.ishigami import IshigamiDiscipline
 from gemseo.problem.uncertainty.ishigami import IshigamiSpace
 from gemseo.problem.uncertainty.ishigami.statistics import sobol_1
@@ -73,6 +74,24 @@ def pce() -> PCERegressor:
         n_samples=100,
     )
     pce_regressor = PCERegressor(samples)
+    pce_regressor.learn()
+    return pce_regressor
+
+
+@pytest.fixture(scope="module")
+def pce_with_quadrature() -> PCERegressor:
+    """A PCE trained by quadrature."""
+    space = IshigamiSpace(
+        uniform_distribution_name=IshigamiSpace.UniformDistribution.OPENTURNS
+    )
+    dataset = IODataset()
+    dataset.misc["input_space"] = space
+    pce_regressor = PCERegressor(
+        dataset,
+        settings=PCERegressor_Settings(
+            use_quadrature=True, discipline=IshigamiDiscipline(), degree=2
+        ),
+    )
     pce_regressor.learn()
     return pce_regressor
 
@@ -160,8 +179,13 @@ def test_from_pce_error(pce, output_name, output_component, exception, snapshot)
 
 @pytest.mark.parametrize(
     ("pce_name", "output_name"),
-    [("pce", "y"), ("pce", "y_copy"), ("pce_with_vector_output", "y")],
-    ids=["y", "y_copy", "after_output_of_another_size"],
+    [
+        ("pce", "y"),
+        ("pce", "y_copy"),
+        ("pce_with_vector_output", "y"),
+        ("pce_with_quadrature", "y"),
+    ],
+    ids=["y", "y_copy", "after_output_of_another_size", "quadrature"],
 )
 def test_from_pce(request, pce_name, output_name, snapshot):
     """Check the graph drawn from a PCE."""

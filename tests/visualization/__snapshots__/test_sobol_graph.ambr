@@ -119,6 +119,21 @@
   
   '''
 # ---
+# name: test_from_pce[quadrature]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	edge [dir=none]
+  	v0 [label="x1
+  (48, 48)" penwidth=4.85]
+  	v1 [label="x2
+  (52, 52)" penwidth=5.15]
+  	v2 [label="x3
+  (0, 0)" penwidth=0.0]
+  }
+  
+  '''
+# ---
 # name: test_from_pce[y]
   '''
   digraph {
