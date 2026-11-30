@@ -18,13 +18,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from gemseo.util.string import pretty_repr
 from gemseo.util.string import repr_variable
 from graphviz import Digraph
 from graphviz import nohtml
 from numpy import atleast_1d
 from numpy import atleast_2d
+from numpy import integer
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from collections.abc import Mapping
 
     from gemseo.machine_learning.regression.model import PCERegressor
@@ -191,6 +194,55 @@ class SobolGraph:
 
         return new_indices
 
+    @staticmethod
+    def __check_output_name(output_name: str, output_names: Iterable[str]) -> None:
+        """Check that a name is an output name.
+
+        Args:
+            output_name: The name to check.
+            output_names: The output names.
+
+        Raises:
+            ValueError: When the name is not an output name.
+        """
+        if output_name not in output_names:
+            msg = (
+                f"The name {output_name!r} is not an output name; "
+                f"the output names are {pretty_repr(output_names)}."
+            )
+            raise ValueError(msg)
+
+    @staticmethod
+    def __check_output_component(
+        output_name: str, output_component: int, size: int
+    ) -> None:
+        """Check that a component is an integer in the range of an output.
+
+        Args:
+            output_name: The name of the output.
+            output_component: The component of the output.
+            size: The size of the output.
+
+        Raises:
+            TypeError: When the component is not an integer.
+            ValueError: When the component is out of the range of the output.
+        """
+        if isinstance(output_component, bool) or not isinstance(
+            output_component, int | integer
+        ):
+            msg = (
+                f"The component {output_component} of the output {output_name!r} "
+                "is not an integer."
+            )
+            raise TypeError(msg)
+
+        if not 0 <= output_component < size:
+            msg = (
+                f"The component {output_component} of the output {output_name!r} "
+                f"is not in the range [0, {size - 1}]."
+            )
+            raise ValueError(msg)
+
     @classmethod
     def from_analysis(
         cls, analysis: SobolAnalysis, output_name: str, output_component: int = 0
@@ -204,7 +256,17 @@ class SobolGraph:
 
         Returns:
             The Sobol' graph associated with this Sobol' analysis.
+
+        Raises:
+            TypeError: When the component is not an integer.
+            ValueError: When the name is not an output name
+                or when the component is out of the range of the output.
         """
+        first_order_indices = analysis.indices.first
+        cls.__check_output_name(output_name, first_order_indices.keys())
+        cls.__check_output_component(
+            output_name, output_component, len(first_order_indices[output_name])
+        )
         return cls(
             cls.__preprocess(analysis.indices.first[output_name][output_component]),
             cls.__preprocess(analysis.indices.total[output_name][output_component]),
@@ -225,23 +287,23 @@ class SobolGraph:
             output_component: The component of the output.
 
         Returns:
-            The Sobol' graph associated with this Sobol' analysis.
+            The Sobol' graph associated with this PCE regressor.
 
         Raises:
-            ValueError: When the name is not an output name.
+            TypeError: When the component is not an integer.
+            ValueError: When the name is not an output name
+                or when the component is out of the range of the output.
         """
-        if output_name not in pce_regressor.output_names:
-            msg = f"The name {output_name!r} is not an output name."
-            raise ValueError(msg)
-
-        sizes = pce_regressor.sizes
+        cls.__check_output_name(output_name, pce_regressor.output_names)
+        sizes = pce_regressor.learning_set.variable_name_to_n_components
+        cls.__check_output_component(output_name, output_component, sizes[output_name])
         index = 0
         for name in pce_regressor.output_names:  # pragma: no branch
             if name == output_name:
                 index += output_component
                 break
 
-            index += sizes[output_name]
+            index += sizes[name]
 
         return cls(
             cls.__preprocess({

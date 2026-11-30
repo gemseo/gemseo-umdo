@@ -15,9 +15,12 @@
 from __future__ import annotations
 
 import pytest
+from gemseo import compute_doe
 from gemseo import sample_disciplines
+from gemseo.dataset.io_dataset import IODataset
 from gemseo.discipline import AnalyticDiscipline
 from gemseo.machine_learning.regression.model import PCERegressor
+from gemseo.machine_learning.regression.model.pce_settings import PCERegressor_Settings
 from gemseo.problem.uncertainty.ishigami import IshigamiDiscipline
 from gemseo.problem.uncertainty.ishigami import IshigamiSpace
 from gemseo.problem.uncertainty.ishigami.statistics import sobol_1
@@ -75,6 +78,40 @@ def pce() -> PCERegressor:
     return pce_regressor
 
 
+@pytest.fixture(scope="module")
+def pce_with_quadrature() -> PCERegressor:
+    """A PCE trained by quadrature."""
+    space = IshigamiSpace(
+        uniform_distribution_name=IshigamiSpace.UniformDistribution.OPENTURNS
+    )
+    dataset = IODataset()
+    dataset.misc["input_space"] = space
+    pce_regressor = PCERegressor(
+        dataset,
+        settings=PCERegressor_Settings(
+            use_quadrature=True, discipline=IshigamiDiscipline(), degree=2
+        ),
+    )
+    pce_regressor.learn()
+    return pce_regressor
+
+
+@pytest.fixture(scope="module")
+def pce_with_vector_output() -> PCERegressor:
+    """A PCE whose output y = x3 comes after an output a = [x1, x2] of size 2."""
+    space = IshigamiSpace(
+        uniform_distribution_name=IshigamiSpace.UniformDistribution.OPENTURNS
+    )
+    input_samples = compute_doe(space, algo_name="OT_OPT_LHS", n_samples=20)
+    dataset = IODataset()
+    dataset.add_input_group(input_samples, ["x1", "x2", "x3"])
+    dataset.add_output_group(input_samples, ["a", "y"], {"a": 2, "y": 1})
+    dataset.misc["input_space"] = space
+    pce_regressor = PCERegressor(dataset)
+    pce_regressor.learn()
+    return pce_regressor
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [{}, {"maximum_thickness": 30}, {"threshold": 0.5}],
@@ -91,23 +128,68 @@ def test_draw(
     assert digraph.source == snapshot
 
 
-def test_from_analysis(snapshot):
-    """Check the graph drawn from a Sobol' analysis."""
+@pytest.fixture(scope="module")
+def sobol_analysis() -> SobolAnalysis:
+    """A Sobol' analysis of the Ishigami function."""
     analysis = SobolAnalysis()
     analysis.compute_samples([IshigamiDiscipline()], IshigamiSpace(), 100)
     analysis.compute_indices()
-    assert SobolGraph.from_analysis(analysis, "y").draw().source == snapshot
+    return analysis
 
 
-def test_from_pce_error(pce, snapshot):
-    """Check the error raised by from_pce when an output name does not exist."""
-    with assert_exception(ValueError, snapshot):
-        SobolGraph.from_pce(pce, "z")
+def test_from_analysis(sobol_analysis, snapshot):
+    """Check the graph drawn from a Sobol' analysis."""
+    assert SobolGraph.from_analysis(sobol_analysis, "y").draw().source == snapshot
 
 
-@pytest.mark.parametrize("output_name", ["y", "y_copy"])
-def test_from_pce(pce, output_name, snapshot):
+_parametrize_errors = pytest.mark.parametrize(
+    ("output_name", "output_component", "exception"),
+    [
+        ("z", 0, ValueError),
+        ("y", 1, ValueError),
+        ("y", -1, ValueError),
+        ("y", 0.0, TypeError),
+    ],
+    ids=[
+        "output_name",
+        "output_component_too_large",
+        "output_component_negative",
+        "output_component_not_integer",
+    ],
+)
+
+
+@_parametrize_errors
+def test_from_analysis_error(
+    sobol_analysis, output_name, output_component, exception, snapshot
+):
+    """Check the error raised by from_analysis with a wrong output name or component."""
+    with assert_exception(exception, snapshot):
+        SobolGraph.from_analysis(
+            sobol_analysis, output_name, output_component=output_component
+        )
+
+
+@_parametrize_errors
+def test_from_pce_error(pce, output_name, output_component, exception, snapshot):
+    """Check the error raised by from_pce with a wrong output name or component."""
+    with assert_exception(exception, snapshot):
+        SobolGraph.from_pce(pce, output_name, output_component=output_component)
+
+
+@pytest.mark.parametrize(
+    ("pce_name", "output_name"),
+    [
+        ("pce", "y"),
+        ("pce", "y_copy"),
+        ("pce_with_vector_output", "y"),
+        ("pce_with_quadrature", "y"),
+    ],
+    ids=["y", "y_copy", "after_output_of_another_size", "quadrature"],
+)
+def test_from_pce(request, pce_name, output_name, snapshot):
     """Check the graph drawn from a PCE."""
+    pce = request.getfixturevalue(pce_name)
     assert SobolGraph.from_pce(pce, output_name).draw().source == snapshot
 
 
