@@ -385,10 +385,14 @@ and this project adheres to
 - [SobolGraph.from_analysis()][gemseo_umdo.visualization.sobol_graph.SobolGraph.from_analysis]
   and [SobolGraph.from_pce()][gemseo_umdo.visualization.sobol_graph.SobolGraph.from_pce]
   raise a `ValueError`
-  when `output_component` is not a component of the output
-  and a `TypeError` when it is not an integer;
+  when `output_component` is out of the range of the output;
   previously, they used the Sobol' indices of another output component
   or raised an `IndexError`.
+- [SobolGraph.from_analysis()][gemseo_umdo.visualization.sobol_graph.SobolGraph.from_analysis]
+  and [SobolGraph.from_pce()][gemseo_umdo.visualization.sobol_graph.SobolGraph.from_pce]
+  raise a `TypeError` with an explicit message
+  when `output_component` is not an integer, including a `bool`;
+  previously, a `bool` meant the component 0 or 1.
 - [SobolGraph.from_analysis()][gemseo_umdo.visualization.sobol_graph.SobolGraph.from_analysis]
   raises a `ValueError`
   when `output_name` is not an output name;
