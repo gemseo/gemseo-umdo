@@ -77,13 +77,15 @@ def _copy_settings(settings: _SettingsT) -> _SettingsT:
         A copy of the settings
         whose nested settings are copied in the same way.
     """
-    return settings.model_copy(
-        update={
-            name: _copy_settings(value)
-            for name, value in settings
-            if isinstance(value, BaseModel)
-        }
-    )
+    settings_copy = settings.model_copy()
+    # The copies of the nested settings are stored without marking their fields
+    # as set by the user, unlike model_copy(update=...).
+    settings_copy.__dict__.update({
+        name: _copy_settings(value)
+        for name, value in settings
+        if isinstance(value, BaseModel)
+    })
+    return settings_copy
 
 
 class BaseUMDOFormulation(BaseFormulation["BaseUMDOFormulationSettings", DesignSpace]):

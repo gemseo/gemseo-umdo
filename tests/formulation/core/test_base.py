@@ -44,6 +44,7 @@ from numpy.testing import assert_equal
 from gemseo_umdo.formulation._estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
+from gemseo_umdo.formulation.core.base import _copy_settings
 from gemseo_umdo.formulation.pce_settings import PCE_Settings
 from gemseo_umdo.formulation.sampling_settings import Sampling_Settings
 from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
@@ -614,3 +615,16 @@ def test_settings_of_the_user_unchanged(
     )
     assert scenario.formulation._settings is not settings
     assert settings == expected_settings
+
+
+def test_copy_settings():
+    """Check that the settings are copied with their nested settings.
+
+    The fields set by the user are those of the original settings.
+    """
+    settings = Sampling_Settings()
+    settings_copy = _copy_settings(settings)
+    assert settings_copy is not settings
+    assert settings_copy.doe_algo_settings is not settings.doe_algo_settings
+    assert settings_copy == settings
+    assert settings_copy.model_fields_set == set()
