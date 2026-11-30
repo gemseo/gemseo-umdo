@@ -148,12 +148,11 @@ class SequentialSampling(Sampling):
         if last_input_point is not None and input_point != last_input_point:
             doe_algo_settings = self._settings.doe_algo_settings
             n_samples = doe_algo_settings.n_samples
-            next_n_samples = min(
-                self.__final_n_samples,
-                n_samples + self._settings.n_samples_increment(n_samples),
-            )
+            next_n_samples = n_samples + self._settings.n_samples_increment(n_samples)
+            # The size is validated before being bounded by the maximum one,
+            # so that min() hides neither a NaN nor a non-integer value.
             try:
-                doe_algo_settings.n_samples = _positive_int_adapter.validate_python(
+                validated_n_samples = _positive_int_adapter.validate_python(
                     next_n_samples
                 )
             except ValidationError as err:
@@ -163,6 +162,10 @@ class SequentialSampling(Sampling):
                     "from the function n_samples_increment."
                 )
                 raise ValueError(msg) from err
+
+            doe_algo_settings.n_samples = min(
+                self.__final_n_samples, validated_n_samples
+            )
 
         self.__last_input_point = input_point
         super().compute_samples(problem, input_data, compute_jacobian=compute_jacobian)

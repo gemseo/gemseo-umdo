@@ -28,6 +28,7 @@ from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTNormalDistribution_Settings
 from gemseo.util.testing.helper import assert_exception
 from numpy import array
+from numpy import nan
 from numpy.testing import assert_almost_equal
 from pydantic import ValidationError
 
@@ -239,8 +240,34 @@ def _half(n_samples: int) -> float:
     return 0.5
 
 
+def _two_and_a_half(n_samples: int) -> float:
+    """Return a non-integer increment of the sampling size above the maximum one.
+
+    Args:
+        n_samples: The current number of samples.
+
+    Returns:
+        The increment of the sampling size.
+    """
+    return 2.5
+
+
+def _nan(n_samples: int) -> float:
+    """Return a NaN increment of the sampling size.
+
+    Args:
+        n_samples: The current number of samples.
+
+    Returns:
+        The increment of the sampling size.
+    """
+    return nan
+
+
 @pytest.mark.parametrize(
-    "n_samples_increment", [operator.neg, _half], ids=["non_positive", "non_integer"]
+    "n_samples_increment",
+    [operator.neg, _half, _two_and_a_half, _nan],
+    ids=["non_positive", "non_integer", "non_integer_above_maximum", "nan"],
 )
 def test_invalid_n_samples(
     n_samples_increment, discipline, design_space, uncertain_space, snapshot
