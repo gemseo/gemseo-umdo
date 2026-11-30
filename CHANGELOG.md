@@ -565,6 +565,10 @@ and this project adheres to
   [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
   started with more samples than this maximum.
 - [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
+  reads its maximum sampling size from its settings at instantiation;
+  previously, a later change of the `n_samples` of the DOE settings
+  could make the sampling size decrease below `initial_n_samples`.
+- [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
   raises a `ValueError` with an explicit message
   when `n_samples_increment` makes the sampling size non-positive or non-integer;
   an integral float, e.g. `3.0`, is used as an integer.
