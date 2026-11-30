@@ -53,7 +53,14 @@ the field `doe_algo_settings.n_samples` is ignored.
 
     @model_validator(mode="after")
     def __validate_seed(self) -> Self:
-        """Validate the seed."""
+        """Store a copy of the DOE settings with the number of samples and the seed.
+
+        The number of samples is `n_samples` if not `None`.
+        The seed is the default one of GEMSEO if the DOE settings have no seed.
+
+        Returns:
+            The settings.
+        """
         # The settings always store a copy of the DOE settings
         # so that they never share the DOE settings of the user,
         # whose fields are left unchanged.
