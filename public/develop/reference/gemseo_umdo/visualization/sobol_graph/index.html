@@ -7339,10 +7339,7 @@ shaped as <code>{(name, other_name): index}</code>.</p>
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>src/gemseo_umdo/visualization/sobol_graph.py</code></summary>
-                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">73</span>
-<span class="normal">74</span>
-<span class="normal">75</span>
-<span class="normal">76</span>
+                    <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">76</span>
 <span class="normal">77</span>
 <span class="normal">78</span>
 <span class="normal">79</span>
@@ -7356,7 +7353,10 @@ shaped as <code>{(name, other_name): index}</code>.</p>
 <span class="normal">87</span>
 <span class="normal">88</span>
 <span class="normal">89</span>
-<span class="normal">90</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<span class="normal">90</span>
+<span class="normal">91</span>
+<span class="normal">92</span>
+<span class="normal">93</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">first_order_indices</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
     <span class="n">total_order_indices</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span>
@@ -7493,10 +7493,7 @@ and labeled after the variables.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/gemseo_umdo/visualization/sobol_graph.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 92</span>
-<span class="normal"> 93</span>
-<span class="normal"> 94</span>
-<span class="normal"> 95</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 95</span>
 <span class="normal"> 96</span>
 <span class="normal"> 97</span>
 <span class="normal"> 98</span>
@@ -7544,7 +7541,10 @@ and labeled after the variables.</p>
 <span class="normal">140</span>
 <span class="normal">141</span>
 <span class="normal">142</span>
-<span class="normal">143</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">maximum_thickness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Digraph</span><span class="p">:</span>
+<span class="normal">143</span>
+<span class="normal">144</span>
+<span class="normal">145</span>
+<span class="normal">146</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">draw</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">,</span> <span class="n">maximum_thickness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Digraph</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Draw the Sobol' graph.</span>
 
 <span class="sd">    The graph is neither saved nor shown;</span>
@@ -7714,29 +7714,76 @@ and labeled after the variables.</p>
     </table>
 
 
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">RAISES</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-raises-annotation">
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError">TypeError</a></code>
+              </span>
+            </td>
+            <td class="doc-raises-details">
+              <div class="doc-md-description">
+                <p>When the component is not an integer.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-raises-annotation">
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
+              </span>
+            </td>
+            <td class="doc-raises-details">
+              <div class="doc-md-description">
+                <p>When the name is not an output name
+or when the component is out of the range of the output.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/gemseo_umdo/visualization/sobol_graph.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">194</span>
-<span class="normal">195</span>
-<span class="normal">196</span>
-<span class="normal">197</span>
-<span class="normal">198</span>
-<span class="normal">199</span>
-<span class="normal">200</span>
-<span class="normal">201</span>
-<span class="normal">202</span>
-<span class="normal">203</span>
-<span class="normal">204</span>
-<span class="normal">205</span>
-<span class="normal">206</span>
-<span class="normal">207</span>
-<span class="normal">208</span>
-<span class="normal">209</span>
-<span class="normal">210</span>
-<span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span>
-<span class="normal">214</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span>
+<span class="normal">251</span>
+<span class="normal">252</span>
+<span class="normal">253</span>
+<span class="normal">254</span>
+<span class="normal">255</span>
+<span class="normal">256</span>
+<span class="normal">257</span>
+<span class="normal">258</span>
+<span class="normal">259</span>
+<span class="normal">260</span>
+<span class="normal">261</span>
+<span class="normal">262</span>
+<span class="normal">263</span>
+<span class="normal">264</span>
+<span class="normal">265</span>
+<span class="normal">266</span>
+<span class="normal">267</span>
+<span class="normal">268</span>
+<span class="normal">269</span>
+<span class="normal">270</span>
+<span class="normal">271</span>
+<span class="normal">272</span>
+<span class="normal">273</span>
+<span class="normal">274</span>
+<span class="normal">275</span>
+<span class="normal">276</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">from_analysis</span><span class="p">(</span>
     <span class="bp">cls</span><span class="p">,</span> <span class="n">analysis</span><span class="p">:</span> <span class="n">SobolAnalysis</span><span class="p">,</span> <span class="n">output_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">output_component</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SobolGraph</span><span class="p">:</span>
@@ -7749,7 +7796,17 @@ and labeled after the variables.</p>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        The Sobol' graph associated with this Sobol' analysis.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        TypeError: When the component is not an integer.</span>
+<span class="sd">        ValueError: When the name is not an output name</span>
+<span class="sd">            or when the component is out of the range of the output.</span>
 <span class="sd">    """</span>
+    <span class="n">first_order_indices</span> <span class="o">=</span> <span class="n">analysis</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">first</span>
+    <span class="bp">cls</span><span class="o">.</span><span class="n">__check_output_name</span><span class="p">(</span><span class="n">output_name</span><span class="p">,</span> <span class="n">first_order_indices</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+    <span class="bp">cls</span><span class="o">.</span><span class="n">__check_output_component</span><span class="p">(</span>
+        <span class="n">output_name</span><span class="p">,</span> <span class="n">output_component</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">first_order_indices</span><span class="p">[</span><span class="n">output_name</span><span class="p">])</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
         <span class="bp">cls</span><span class="o">.</span><span class="n">__preprocess</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">first</span><span class="p">[</span><span class="n">output_name</span><span class="p">][</span><span class="n">output_component</span><span class="p">]),</span>
         <span class="bp">cls</span><span class="o">.</span><span class="n">__preprocess</span><span class="p">(</span><span class="n">analysis</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">total</span><span class="p">[</span><span class="n">output_name</span><span class="p">][</span><span class="n">output_component</span><span class="p">]),</span>
@@ -7867,7 +7924,7 @@ and labeled after the variables.</p>
             </td>
             <td class="doc-returns-details">
               <div class="doc-md-description">
-                <p>The Sobol' graph associated with this Sobol' analysis.</p>
+                <p>The Sobol' graph associated with this PCE regressor.</p>
               </div>
             </td>
           </tr>
@@ -7886,12 +7943,25 @@ and labeled after the variables.</p>
           <tr class="doc-section-item">
             <td>
               <span class="doc-raises-annotation">
+                  <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError">TypeError</a></code>
+              </span>
+            </td>
+            <td class="doc-raises-details">
+              <div class="doc-md-description">
+                <p>When the component is not an integer.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-raises-annotation">
                   <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError">ValueError</a></code>
               </span>
             </td>
             <td class="doc-raises-details">
               <div class="doc-md-description">
-                <p>When the name is not an output name.</p>
+                <p>When the name is not an output name
+or when the component is out of the range of the output.</p>
               </div>
             </td>
           </tr>
@@ -7901,50 +7971,50 @@ and labeled after the variables.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/gemseo_umdo/visualization/sobol_graph.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">216</span>
-<span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
-<span class="normal">228</span>
-<span class="normal">229</span>
-<span class="normal">230</span>
-<span class="normal">231</span>
-<span class="normal">232</span>
-<span class="normal">233</span>
-<span class="normal">234</span>
-<span class="normal">235</span>
-<span class="normal">236</span>
-<span class="normal">237</span>
-<span class="normal">238</span>
-<span class="normal">239</span>
-<span class="normal">240</span>
-<span class="normal">241</span>
-<span class="normal">242</span>
-<span class="normal">243</span>
-<span class="normal">244</span>
-<span class="normal">245</span>
-<span class="normal">246</span>
-<span class="normal">247</span>
-<span class="normal">248</span>
-<span class="normal">249</span>
-<span class="normal">250</span>
-<span class="normal">251</span>
-<span class="normal">252</span>
-<span class="normal">253</span>
-<span class="normal">254</span>
-<span class="normal">255</span>
-<span class="normal">256</span>
-<span class="normal">257</span>
-<span class="normal">258</span>
-<span class="normal">259</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">278</span>
+<span class="normal">279</span>
+<span class="normal">280</span>
+<span class="normal">281</span>
+<span class="normal">282</span>
+<span class="normal">283</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span>
+<span class="normal">289</span>
+<span class="normal">290</span>
+<span class="normal">291</span>
+<span class="normal">292</span>
+<span class="normal">293</span>
+<span class="normal">294</span>
+<span class="normal">295</span>
+<span class="normal">296</span>
+<span class="normal">297</span>
+<span class="normal">298</span>
+<span class="normal">299</span>
+<span class="normal">300</span>
+<span class="normal">301</span>
+<span class="normal">302</span>
+<span class="normal">303</span>
+<span class="normal">304</span>
+<span class="normal">305</span>
+<span class="normal">306</span>
+<span class="normal">307</span>
+<span class="normal">308</span>
+<span class="normal">309</span>
+<span class="normal">310</span>
+<span class="normal">311</span>
+<span class="normal">312</span>
+<span class="normal">313</span>
+<span class="normal">314</span>
+<span class="normal">315</span>
+<span class="normal">316</span>
+<span class="normal">317</span>
+<span class="normal">318</span>
+<span class="normal">319</span>
+<span class="normal">320</span>
+<span class="normal">321</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">from_pce</span><span class="p">(</span>
     <span class="bp">cls</span><span class="p">,</span> <span class="n">pce_regressor</span><span class="p">:</span> <span class="n">PCERegressor</span><span class="p">,</span> <span class="n">output_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">output_component</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SobolGraph</span><span class="p">:</span>
@@ -7956,23 +8026,23 @@ and labeled after the variables.</p>
 <span class="sd">        output_component: The component of the output.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        The Sobol' graph associated with this Sobol' analysis.</span>
+<span class="sd">        The Sobol' graph associated with this PCE regressor.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ValueError: When the name is not an output name.</span>
+<span class="sd">        TypeError: When the component is not an integer.</span>
+<span class="sd">        ValueError: When the name is not an output name</span>
+<span class="sd">            or when the component is out of the range of the output.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">output_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pce_regressor</span><span class="o">.</span><span class="n">output_names</span><span class="p">:</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"The name </span><span class="si">{</span><span class="n">output_name</span><span class="si">!r}</span><span class="s2"> is not an output name."</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
-
-    <span class="n">sizes</span> <span class="o">=</span> <span class="n">pce_regressor</span><span class="o">.</span><span class="n">sizes</span>
+    <span class="bp">cls</span><span class="o">.</span><span class="n">__check_output_name</span><span class="p">(</span><span class="n">output_name</span><span class="p">,</span> <span class="n">pce_regressor</span><span class="o">.</span><span class="n">output_names</span><span class="p">)</span>
+    <span class="n">sizes</span> <span class="o">=</span> <span class="n">pce_regressor</span><span class="o">.</span><span class="n">learning_set</span><span class="o">.</span><span class="n">variable_name_to_n_components</span>
+    <span class="bp">cls</span><span class="o">.</span><span class="n">__check_output_component</span><span class="p">(</span><span class="n">output_name</span><span class="p">,</span> <span class="n">output_component</span><span class="p">,</span> <span class="n">sizes</span><span class="p">[</span><span class="n">output_name</span><span class="p">])</span>
     <span class="n">index</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">pce_regressor</span><span class="o">.</span><span class="n">output_names</span><span class="p">:</span>  <span class="c1"># pragma: no branch</span>
         <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="n">output_name</span><span class="p">:</span>
             <span class="n">index</span> <span class="o">+=</span> <span class="n">output_component</span>
             <span class="k">break</span>
 
-        <span class="n">index</span> <span class="o">+=</span> <span class="n">sizes</span><span class="p">[</span><span class="n">output_name</span><span class="p">]</span>
+        <span class="n">index</span> <span class="o">+=</span> <span class="n">sizes</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
 
     <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
         <span class="bp">cls</span><span class="o">.</span><span class="n">__preprocess</span><span class="p">({</span>
