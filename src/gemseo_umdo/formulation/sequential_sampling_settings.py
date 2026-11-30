@@ -46,6 +46,9 @@ class SequentialSampling_Settings(Sampling_Settings):  # noqa: N801
         default=2,
         description="""The initial sampling size.
 
+It must be less than or equal to the maximum sampling size,
+i.e. `n_samples` if not `None`, otherwise `doe_algo_settings.n_samples`.
+
 The estimation of a variance, a standard deviation
 or a margin
 requires at least 2 samples.""",
@@ -59,6 +62,28 @@ or a function computing this increment from the current sampling size.
 In the first case, the increment will be replaced by such a function."""
         ),
     )
+
+    @model_validator(mode="after")
+    def __check_initial_n_samples(self) -> Self:
+        """Check that the initial sampling size is at most the maximum one.
+
+        Returns:
+            The validated settings.
+
+        Raises:
+            ValueError: When the initial sampling size is greater than
+                the number of samples of the DOE settings.
+        """
+        n_samples = self.doe_algo_settings.n_samples
+        if self.initial_n_samples > n_samples:
+            msg = (
+                "The initial sampling size must be less than or equal to "
+                f"the maximum sampling size ({n_samples}); "
+                f"got '{self.initial_n_samples}'."
+            )
+            raise ValueError(msg)
+
+        return self
 
     @model_validator(mode="after")
     def __make_n_samples_increment_callable(self) -> Self:

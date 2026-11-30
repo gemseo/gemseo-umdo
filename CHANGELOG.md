@@ -520,13 +520,60 @@ and this project adheres to
   even if the caller modifies the array of this design point in place
   after the evaluation;
   previously, they sampled the disciplines again.
-- [Sampling][gemseo_umdo.formulation.sampling.Sampling]
-  no longer changes the `callbacks`, `eval_jac` and `evaluate_observable_jacobian`
-  of the settings of its DOE algorithm,
-  even when a sampling fails;
-  previously, a sampling left `eval_jac` and `evaluate_observable_jacobian`
-  set to `True` in these settings when it estimated the gradients
-  and a failed sampling left its callbacks in them.
+- The U-MDO formulations and their settings
+  no longer change the settings passed by the user:
+    - [Sampling_Settings][gemseo_umdo.formulation.sampling_settings.Sampling_Settings],
+      [Surrogate_Settings][gemseo_umdo.formulation.surrogate_settings.Surrogate_Settings]
+      and their subclasses
+      always store a copy of `doe_algo_settings`
+      and set the `n_samples` and the default `seed` of this copy;
+      previously, they changed the DOE settings passed by the user;
+    - [Sampling][gemseo_umdo.formulation.sampling.Sampling]
+      no longer changes the `callbacks`, `eval_jac` and `evaluate_observable_jacobian`
+      of the settings of its DOE algorithm,
+      even when a sampling fails;
+      previously, a sampling left `eval_jac` and `evaluate_observable_jacobian`
+      set to `True` in these settings when it estimated the gradients
+      and a failed sampling left its callbacks in them;
+    - [Sampling][gemseo_umdo.formulation.sampling.Sampling]
+      no longer sets `estimate_statistics_iteratively` to `False`
+      in its settings when `samples_directory_path` is defined;
+    - [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
+      no longer changes the `n_samples` of the settings of its DOE algorithm;
+      previously, it set it to `initial_n_samples`
+      and then increased it during the optimization;
+      its name now shows this maximum number of samples
+      instead of `initial_n_samples`;
+    - [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
+      and [PCE][gemseo_umdo.formulation.pce.PCE]
+      no longer change the `eval_jac` and `evaluate_observable_jacobian`
+      of the settings of their DOE algorithm;
+      previously, a sampling left them set to `True` in these settings
+      when it computed the Jacobians;
+    - [PCE][gemseo_umdo.formulation.pce.PCE]
+      no longer changes the `use_special_jacobian_data`
+      of the settings of its regressor;
+      previously, a training of the regressor set it to the value of this training;
+    - [PCE][gemseo_umdo.formulation.pce.PCE],
+      [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
+      and [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate]
+      no longer change the settings of their regressor and their nested settings;
+      previously, a training could change them,
+      e.g. an `FCERegressor` set the `fit_intercept` of its `linear_model_fitter_settings` to `False`.
+- [SequentialSampling_Settings][gemseo_umdo.formulation.sequential_sampling_settings.SequentialSampling_Settings]
+  raises a `ValidationError`
+  when `initial_n_samples` is greater than the number of samples of the DOE settings,
+  and [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
+  raises a `ValueError` when this number is changed afterwards below `initial_n_samples`;
+  previously,
+  [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
+  started with more samples than this maximum.
+- [SequentialSampling][gemseo_umdo.formulation.sequential_sampling.SequentialSampling]
+  raises a `ValueError` stating the sampling size and its origin
+  when `n_samples_increment` makes it non-positive, non-integer or NaN;
+  previously, it raised the `ValidationError` of the DOE settings,
+  and used the maximum sampling size instead of a NaN
+  or of a non-integer size above this maximum.
 - The coefficient of variation used as dispersion measure by
   [UncertainCouplingGraph][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph]
   is computed component-wise,

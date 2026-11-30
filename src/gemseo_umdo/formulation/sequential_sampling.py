@@ -40,9 +40,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from typing import ClassVar
+from typing import Final
 
 from gemseo.util.hashable_ndarray import HashableNdarray
-from gemseo.util.pydantic import create_model
+from pydantic import PositiveInt
+from pydantic import TypeAdapter
+from pydantic import ValidationError
 
 from gemseo_umdo.formulation.sampling import Sampling
 from gemseo_umdo.formulation.sequential_sampling_settings import (
@@ -59,6 +62,9 @@ if TYPE_CHECKING:
     from gemseo.space import RandomSpace
     from gemseo.util.typing import RealArray
 
+_positive_int_adapter: Final[TypeAdapter[int]] = TypeAdapter(PositiveInt)
+"""The validator of a positive integer, accepting an integral float."""
+
 
 class SequentialSampling(Sampling):
     """Sequential sampling-based U-MDO formulation.
@@ -74,7 +80,11 @@ class SequentialSampling(Sampling):
     )
 
     __final_n_samples: int
-    """The maximum number of samples when evaluating the U-MDO formulation."""
+    """The maximum number of samples.
+
+    It is the `n_samples` of the DOE settings passed at instantiation,
+    as the copy of these settings stores the current number of samples.
+    """
 
     __last_input_point: HashableNdarray | None
     """The last sampled input point, if any.
@@ -95,9 +105,6 @@ class SequentialSampling(Sampling):
         uncertain_space: RandomSpace,
         mdo_formulation_settings: BaseFormulationSettings | None = None,
     ) -> None:
-        settings = create_model(self.settings_class, settings_model=settings)
-        self.__final_n_samples = settings.doe_algo_settings.n_samples
-        settings.doe_algo_settings.n_samples = settings.initial_n_samples
         self.__last_input_point = None
         super().__init__(
             problem,
@@ -106,13 +113,33 @@ class SequentialSampling(Sampling):
             uncertain_space=uncertain_space,
             mdo_formulation_settings=mdo_formulation_settings,
         )
+        # The number of samples starts at initial_n_samples
+        # and increases up to the maximum number of samples.
+        doe_algo_settings = self._settings.doe_algo_settings
+        final_n_samples = self.__final_n_samples = doe_algo_settings.n_samples
+        initial_n_samples = self._settings.initial_n_samples
+        # The settings check the initial sampling size when they are validated,
+        # but not when a field of their DOE settings is changed afterwards.
+        if initial_n_samples > final_n_samples:
+            msg = (
+                "The initial sampling size must be less than or equal to "
+                f"the maximum sampling size ({final_n_samples}); "
+                f"got '{initial_n_samples}'."
+            )
+            raise ValueError(msg)
 
-    def compute_samples(  # noqa: D102
+        doe_algo_settings.n_samples = initial_n_samples
+
+    def compute_samples(
         self,
         problem: EvaluationProblem,
         input_data: RealArray,
         compute_jacobian: bool = False,
     ) -> None:
+        """
+        Raises:
+            ValueError: When the next sampling size is not a positive integer.
+        """  # noqa: D205 D212 D415
         # The input point is copied
         # so that a change of the input array during or after this call
         # does not change the key.
@@ -121,9 +148,23 @@ class SequentialSampling(Sampling):
         if last_input_point is not None and input_point != last_input_point:
             doe_algo_settings = self._settings.doe_algo_settings
             n_samples = doe_algo_settings.n_samples
+            next_n_samples = n_samples + self._settings.n_samples_increment(n_samples)
+            # The size is validated before being bounded by the maximum one,
+            # so that min() hides neither a NaN nor a non-integer value.
+            try:
+                validated_n_samples = _positive_int_adapter.validate_python(
+                    next_n_samples
+                )
+            except ValidationError as err:
+                msg = (
+                    f"The sampling size must be a positive integer; "
+                    f"got '{next_n_samples}' after {n_samples} "
+                    "from the function n_samples_increment."
+                )
+                raise ValueError(msg) from err
+
             doe_algo_settings.n_samples = min(
-                self.__final_n_samples,
-                n_samples + self._settings.n_samples_increment(n_samples),
+                self.__final_n_samples, validated_n_samples
             )
 
         self.__last_input_point = input_point

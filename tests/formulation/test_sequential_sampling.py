@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import logging
+import operator
 
 import pytest
 from gemseo.discipline import AnalyticDiscipline
@@ -27,7 +28,9 @@ from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTNormalDistribution_Settings
 from gemseo.util.testing.helper import assert_exception
 from numpy import array
+from numpy import nan
 from numpy.testing import assert_almost_equal
+from pydantic import ValidationError
 
 from gemseo_umdo.formulation._function import sampling as sampling_function_module
 from gemseo_umdo.formulation.sequential_sampling import SequentialSampling
@@ -47,6 +50,18 @@ def increment(n_samples: int) -> int:
         The increment of the sampling size.
     """
     return 2
+
+
+def increment_as_float(n_samples: int) -> float:
+    """Compute the increment of the sampling size as an integral float.
+
+    Args:
+        n_samples: The current number of samples.
+
+    Returns:
+        The increment of the sampling size.
+    """
+    return 2.0
 
 
 @pytest.fixture
@@ -73,7 +88,11 @@ def uncertain_space() -> RandomSpace:
 
 @pytest.mark.parametrize("add_constraint", [False, True])
 @pytest.mark.parametrize("estimate_statistics_iteratively", [False, True])
-@pytest.mark.parametrize("n_samples_increment", [2, increment])
+@pytest.mark.parametrize(
+    "n_samples_increment",
+    [2, increment, increment_as_float],
+    ids=["integer", "function", "function_returning_integral_float"],
+)
 def test_scenario(
     discipline,
     design_space,
@@ -193,3 +212,116 @@ def test_initial_n_samples_one_variance(formulation_with_one_initial_sample, sna
     function = formulation_with_one_initial_sample.create_objective("y", "Variance")
     with assert_exception(ValueError, snapshot):
         function.evaluate(array([0.5]))
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"n_samples": 3},
+        {"doe_algo_settings": OT_MONTE_CARLO_Settings(n_samples=3)},
+    ],
+    ids=["n_samples", "doe_algo_settings"],
+)
+def test_initial_n_samples_greater_than_n_samples(settings, snapshot):
+    """Check the error when the initial sampling size exceeds the maximum one."""
+    with assert_exception(ValidationError, snapshot):
+        SequentialSampling_Settings(initial_n_samples=4, **settings)
+
+
+def _half(n_samples: int) -> float:
+    """Return a non-integer increment of the sampling size.
+
+    Args:
+        n_samples: The current number of samples.
+
+    Returns:
+        The increment of the sampling size.
+    """
+    return 0.5
+
+
+def _two_and_a_half(n_samples: int) -> float:
+    """Return a non-integer increment of the sampling size above the maximum one.
+
+    Args:
+        n_samples: The current number of samples.
+
+    Returns:
+        The increment of the sampling size.
+    """
+    return 2.5
+
+
+def _nan(n_samples: int) -> float:
+    """Return a NaN increment of the sampling size.
+
+    Args:
+        n_samples: The current number of samples.
+
+    Returns:
+        The increment of the sampling size.
+    """
+    return nan
+
+
+@pytest.mark.parametrize(
+    "n_samples_increment",
+    [operator.neg, _half, _two_and_a_half, _nan],
+    ids=["non_positive", "non_integer", "non_integer_above_maximum", "nan"],
+)
+def test_invalid_n_samples(
+    n_samples_increment, discipline, design_space, uncertain_space, snapshot
+):
+    """Check the error when n_samples_increment makes the sampling size invalid."""
+    formulation = SequentialSampling(
+        OptimizationProblem(design_space),
+        [discipline],
+        SequentialSampling_Settings(
+            doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=4),
+            n_samples_increment=n_samples_increment,
+        ),
+        uncertain_space=uncertain_space,
+    )
+    function = formulation.create_objective("y", "Mean")
+    function.evaluate(array([0.5]))
+    with assert_exception(ValueError, snapshot) as exception_info:
+        function.evaluate(array([0.0]))
+
+    assert isinstance(exception_info.value.__cause__, ValidationError)
+
+
+def test_maximum_n_samples_read_at_instantiation(
+    discipline, design_space, uncertain_space, enable_discipline_statistics
+):
+    """Check that a later change of the DOE settings does not change the sizes."""
+    settings = SequentialSampling_Settings(
+        doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=4), initial_n_samples=3
+    )
+    formulation = SequentialSampling(
+        OptimizationProblem(design_space),
+        [discipline],
+        settings,
+        uncertain_space=uncertain_space,
+    )
+    function = formulation.create_objective("y", "Mean")
+    function.evaluate(array([0.5]))
+    settings.doe_algo_settings.n_samples = 2
+    function.evaluate(array([0.0]))
+    assert discipline.execution_statistics.n_executions == 3 + 4
+
+
+def test_initial_n_samples_greater_than_changed_n_samples(
+    discipline, design_space, uncertain_space, snapshot
+):
+    """Check the error when the DOE settings are changed below the initial size."""
+    settings = SequentialSampling_Settings(
+        doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=4), initial_n_samples=3
+    )
+    settings.doe_algo_settings.n_samples = 1
+    with assert_exception(ValueError, snapshot):
+        SequentialSampling(
+            OptimizationProblem(design_space),
+            [discipline],
+            settings,
+            uncertain_space=uncertain_space,
+        )
