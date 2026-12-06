@@ -691,8 +691,8 @@ wheels = [
 
 [[package]]
 name = "gemseo"
-version = "7.0.0rc1.dev211+ge701df467"
-source = { git = "https://gitlab.com/gemseo/dev/gemseo.git?branch=develop#e701df467553237b5a3e49c43c50028ded36e3eb" }
+version = "7.0.0rc1.dev215+g2cf3a14ef"
+source = { git = "https://gitlab.com/gemseo/dev/gemseo.git?branch=develop#2cf3a14ef6023dd832177881bcb8e7074ddd5ff3" }
 dependencies = [
     { name = "docstring-inheritance" },
     { name = "fastjsonschema" },
@@ -2027,15 +2027,15 @@ wheels = [
 
 [[package]]
 name = "pydoe"
-version = "1.6.0"
+version = "1.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/03/18/c46d2f1a44eef31b6c1cd63f12b653172cbeb3504335221012f46a9e2346/pydoe-1.6.0.tar.gz", hash = "sha256:f08dac190923892f7419744986fdbab28057998128ad4f01061f5dcde81ec7c3", size = 1948832, upload-time = "2026-10-21T17:33:06.802Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4a/2f/3bd820c7a1d10af11824f46a1294e80ffc3cf96c154026a35c5290aedb27/pydoe-1.8.0.tar.gz", hash = "sha256:4d17c287809f97f0d089ab63398ea1dd71a58475b1169783dfe0d643d90298bb", size = 6681611, upload-time = "2026-11-27T10:34:32.841Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/73/1b/09a05798a4c1a1c0bd8ebdd0b3c83429ea5af33dff5ab70aa5c194d184ff/pydoe-1.6.0-py3-none-any.whl", hash = "sha256:5050cd6925db5c83fb3f6a6318b8f7b59250fa2e6f36e27309db8be128fb71ec", size = 131897, upload-time = "2026-10-21T17:33:05.111Z" },
+    { url = "https://files.pythonhosted.org/packages/22/14/c46fb434a89a346e221bcc6e903aebc3c547d2b417584d3c4e56897fb887/pydoe-1.8.0-py3-none-any.whl", hash = "sha256:f59fe68328c97b9fa8b264382ff8a2df133301b6f23c8bd41875981ed87090e7", size = 149790, upload-time = "2026-11-27T10:34:31.345Z" },
 ]
 
 [[package]]
