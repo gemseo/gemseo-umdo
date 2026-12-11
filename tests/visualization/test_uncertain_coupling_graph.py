@@ -158,17 +158,35 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
     "kwargs",
     [
         {},
-        {"maximum_thickness": 10},
+        {"maximum_thickness": 10.5},
         {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV},
+        {"dispersion_measure": "CV"},
         {"variable_names": ["y_21"]},
         {"dispersion_measure": lambda x: x.std(0)},
+        {"edge_encoding": UncertainCouplingGraph.EdgeEncoding.COLOR},
+        {
+            "edge_encoding": UncertainCouplingGraph.EdgeEncoding.COLOR,
+            "color_map": "plasma",
+            "log_scale": True,
+        },
+        {"show_values": True},
+        {"dispersion_measure": lambda x: x.std(0), "show_values": True},
+        {"title": ""},
+        {"title": "Foo"},
     ],
     ids=[
         "default",
         "maximum_thickness",
         "dispersion_measure",
+        "dispersion_measure_name",
         "filter_names",
         "callable_measure",
+        "color",
+        "color_log_scale",
+        "show_values",
+        "show_values_callable_measure",
+        "no_title",
+        "custom_title",
     ],
 )
 def test_draw(uncertain_coupling_graph, kwargs, snapshot):
@@ -176,6 +194,22 @@ def test_draw(uncertain_coupling_graph, kwargs, snapshot):
     digraph = uncertain_coupling_graph.draw(**kwargs)
     assert isinstance(digraph, Digraph)
     assert digraph.source == snapshot
+
+
+def test_log_scale_with_a_single_dispersion(toy_graph, snapshot):
+    """Check that a single dispersion is drawn with the last color of the colormap."""
+    digraph = toy_graph.draw(
+        variable_names=["a"],
+        edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR,
+        log_scale=True,
+    )
+    assert digraph.source == snapshot
+
+
+def test_log_scale_without_color(toy_graph, snapshot):
+    """Check that the logarithmic scale requires the color encoding."""
+    with assert_exception(ValueError, snapshot):
+        toy_graph.draw(log_scale=True)
 
 
 def test_no_coupling_names(uncertain_coupling_graph):

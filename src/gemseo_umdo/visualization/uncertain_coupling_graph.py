@@ -30,11 +30,14 @@ from gemseo.util.discipline import get_all_outputs
 from gemseo.util.string import pretty_repr
 from gemseo.util.string import repr_variable
 from gemseo.util.typing import RealArray
+from matplotlib import colormaps
+from matplotlib.colors import to_hex
 from numpy import absolute
 from numpy import errstate
 from numpy import isfinite
 from numpy import isinf
 from numpy import isnan
+from numpy import log10
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -59,7 +62,8 @@ class UncertainCouplingGraph:
     """An uncertain coupling graph.
 
     A coupling graph whose disciplines are represented by nodes
-    and coupling variables by edges whose thickness is proportional to its dispersion.
+    and coupling variables by edges
+    whose thickness or color shows their dispersion.
 
     The dispersion is computed using a
     [DispersionMeasure][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.DispersionMeasure]
@@ -100,6 +104,15 @@ class UncertainCouplingGraph:
 
         CV = "CV"
         QCD = "QCD"
+
+    class EdgeEncoding(StrEnum):
+        """The encoding of the dispersion of a coupling variable by its edges."""
+
+        THICKNESS = "THICKNESS"
+        """The thickness of the edge is proportional to the dispersion."""
+
+        COLOR = "COLOR"
+        """The color of the edge is given by the dispersion on a colormap."""
 
     def __init__(
         self,
@@ -191,17 +204,17 @@ class UncertainCouplingGraph:
 
         dataset = self.dataset
         with errstate(divide="ignore", invalid="ignore"):
-            if isinstance(dispersion_measure, self.DispersionMeasure):
-                name_to_dispersion = _disp_meas_to_function[dispersion_measure](
-                    EmpiricalStatistics(dataset, variable_names)
-                )
-            else:
+            if callable(dispersion_measure):
                 name_to_dispersion = {
                     name: dispersion_measure(
                         dataset.get_view(variable_names=name).to_numpy()
                     )
                     for name in variable_names
                 }
+            else:
+                name_to_dispersion = _disp_meas_to_function[dispersion_measure](
+                    EmpiricalStatistics(dataset, variable_names)
+                )
 
         return {name: absolute(name_to_dispersion[name]) for name in variable_names}
 
@@ -236,11 +249,16 @@ class UncertainCouplingGraph:
 
     def draw(
         self,
-        maximum_thickness: int = 30,
+        maximum_thickness: float = 30.0,
         dispersion_measure: DispersionMeasure
         | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
         show_degenerate_couplings: bool = True,
+        edge_encoding: EdgeEncoding = EdgeEncoding.THICKNESS,
+        color_map: str = "viridis",
+        log_scale: bool = False,
+        show_values: bool = False,
+        title: str | None = None,
     ) -> Digraph:
         """Draw the uncertain coupling graph.
 
@@ -250,7 +268,8 @@ class UncertainCouplingGraph:
 
         Args:
             maximum_thickness: The maximum thickness of a line,
-                given to the edge of the most dispersed coupling.
+                given to the edge of the most dispersed coupling
+                when the dispersion is encoded by the thickness.
             dispersion_measure: A standardized measure of dispersion
                 or a function computing the dispersion of a variable from its sample.
             variable_names: The names of the coupling variables of interest,
@@ -264,6 +283,23 @@ class UncertainCouplingGraph:
                 a component identically equal to zero,
                 with thin gray dashed edges.
                 Otherwise, leave them out.
+            edge_encoding: The encoding of the dispersion by the edges.
+                The color reads better than the thickness
+                when the dispersions span less than a decade.
+            color_map: The name of the matplotlib colormap
+                used when the dispersion is encoded by the color,
+                from the least dispersed coupling to the most dispersed one.
+            log_scale: Whether to place the dispersions on the colormap
+                with a logarithmic scale;
+                only when the dispersion is encoded by the color.
+            show_values: Whether to write the dispersion
+                under the name of the coupling variable,
+                as a percentage for a standardized measure of dispersion.
+            title: The title of the graph.
+                If `None`,
+                use `"<measure> of the coupling variables"`,
+                e.g. `"CV of the coupling variables"`.
+                If empty, draw no title.
 
         Returns:
             The uncertain coupling graph,
@@ -272,24 +308,35 @@ class UncertainCouplingGraph:
 
         Raises:
             ValueError: When a variable of interest
-                was not defined as such at instantiation
-                or when the multidisciplinary system has not been sampled.
+                was not defined as such at instantiation,
+                when the multidisciplinary system has not been sampled
+                or when `log_scale` is `True`
+                and the dispersion is not encoded by the color.
 
         Note:
             The dispersions are those of
             [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions].
             The thickness of an edge is proportional to the absolute dispersion
             of its coupling,
-            the most dispersed coupling being drawn with the maximum thickness.
+            the most dispersed coupling being drawn with the maximum thickness;
+            likewise,
+            the most dispersed coupling is drawn with the last color of the colormap.
             An infinite dispersion,
             e.g. the coefficient of variation of a non-constant component
             whose mean is zero,
-            is drawn with the maximum thickness,
+            is drawn as the most dispersed coupling,
             while a zero or undefined dispersion,
             e.g. the coefficient of variation of a component equal to zero,
             is drawn with a thin gray dashed edge
             or left out, see `show_degenerate_couplings`.
         """
+        if log_scale and edge_encoding != self.EdgeEncoding.COLOR:
+            msg = (
+                "The logarithmic scale requires to encode the dispersion by the color; "
+                f"got {edge_encoding!r}."
+            )
+            raise ValueError(msg)
+
         variable_names = set(self.__check_variable_names(variable_names))
         dependency_graph = DependencyGraph(self.__scenario.disciplines)
         edges = [
@@ -314,16 +361,45 @@ class UncertainCouplingGraph:
             dispersion_measure, sorted(coupling_names)
         )
 
-        # The absolute measures are scaled by the largest finite one,
-        # so that the most dispersed coupling is drawn with the maximum thickness;
-        # an infinite measure is also drawn with the maximum thickness.
-        largest_finite_measure = max(
-            (
-                measure[isfinite(measure)].max(initial=0.0)
-                for measure in output_names_to_measures.values()
-            ),
-            default=0.0,
-        )
+        # The positive finite measures are mapped to levels in (0, 1],
+        # the largest one to 1, linearly or, with log_scale,
+        # logarithmically from the smallest one (0) to the largest one;
+        # an infinite measure is mapped to 1.
+        positive_finite_measures = [
+            value
+            for measure in output_names_to_measures.values()
+            for value in measure[isfinite(measure) & (measure > 0.0)]
+        ]
+        largest_measure = max(positive_finite_measures, default=1.0)
+        if log_scale:
+            log_largest_measure = log10(largest_measure)
+            log_smallest_measure = log10(min(positive_finite_measures, default=1.0))
+            log_range = log_largest_measure - log_smallest_measure
+
+        def get_level(value: float) -> float:
+            """Return the level of a positive measure.
+
+            Args:
+                value: The positive measure.
+
+            Returns:
+                The level of the measure in (0, 1].
+            """
+            if isinf(value):
+                return 1.0
+
+            if not log_scale:
+                return value / largest_measure
+
+            if log_range == 0.0:
+                return 1.0
+
+            return (log10(value) - log_smallest_measure) / log_range
+
+        is_standardized = not callable(dispersion_measure)
+        value_format = ".1%" if is_standardized else ".3g"
+        if edge_encoding == self.EdgeEncoding.COLOR:
+            colormap = colormaps[color_map]
 
         def get_edges(
             tail: BaseDiscipline | None, head: BaseDiscipline | None, name: str
@@ -355,15 +431,33 @@ class UncertainCouplingGraph:
                         edges.append({"label": label, **_degenerate_edge_attributes})
                     continue
 
-                level = 1.0 if isinf(value) else value / largest_finite_measure
-                edges.append({
-                    "label": label,
-                    "penwidth": str(round(level * maximum_thickness, 2)),
-                })
+                if show_values:
+                    label = f"{label}\\n{value:{value_format}}"
+
+                level = get_level(value)
+                if edge_encoding == self.EdgeEncoding.COLOR:
+                    edges.append({
+                        "label": label,
+                        "color": to_hex(colormap(level)),
+                        "penwidth": _colored_edge_thickness,
+                    })
+                else:
+                    edges.append({
+                        "label": label,
+                        "penwidth": str(round(level * maximum_thickness, 2)),
+                    })
 
             return edges
 
-        return draw_coupling_graph(dependency_graph, get_edges=get_edges)
+        digraph = draw_coupling_graph(dependency_graph, get_edges=get_edges)
+        if title is None:
+            measure_name = dispersion_measure if is_standardized else "Dispersion"
+            title = f"{measure_name} of the coupling variables"
+
+        if title:
+            digraph.attr(label=title, labelloc="t")
+
+        return digraph
 
 
 _disp_meas_to_function: Final[
@@ -387,3 +481,6 @@ _degenerate_edge_attributes: Final[dict[str, str]] = {
     "style": "dashed",
 }
 """The attributes of the edge of a component with a zero or undefined dispersion."""
+
+_colored_edge_thickness: Final[str] = "3"
+"""The thickness of an edge whose color encodes the dispersion."""
