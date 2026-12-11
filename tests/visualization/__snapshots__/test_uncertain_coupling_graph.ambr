@@ -1,4 +1,46 @@
 # serializer version: 1
+# name: test_draw[callable_measure]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=30.0]
+  	d0 -> d2 [label=y_23 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=9.2]
+  	d0 -> d3 [label=y_24 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=0.01]
+  	d1 -> d0 [label="y_12[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=30.0]
+  	d1 -> d0 [label="y_12[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=0.0]
+  	d1 -> d3 [label="y_14[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=30.0]
+  	d1 -> d3 [label="y_14[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=13.36]
+  	d2 -> d0 [label=y_32 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=0.0]
+  	d2 -> d1 [label=y_31 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=16.4]
+  	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=0.0]
+  }
+  
+  '''
+# ---
 # name: test_draw[default]
   '''
   digraph {
@@ -368,6 +410,18 @@
   
   '''
 # ---
-# name: test_unknown_variable_names
+# name: test_unknown_variable_names[compute_dispersions]
   "The variables of interest must be among those defined at instantiation; got unknown ones: 'y_12'."
+# ---
+# name: test_unknown_variable_names[draw]
+  "The variables of interest must be among those defined at instantiation; got unknown ones: 'y_12'."
+# ---
+# name: test_without_samples[compute_dispersions]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_without_samples[dataset]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_without_samples[draw]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---

@@ -31,6 +31,9 @@ from gemseo.util.data_conversion import split_array_to_dict_of_arrays
 from gemseo.util.testing.helper import assert_exception
 from graphviz import Digraph
 from numpy import array
+from numpy import sqrt
+from numpy.testing import assert_allclose
+from numpy.testing import assert_array_equal
 
 from gemseo_umdo.visualization.uncertain_coupling_graph import UncertainCouplingGraph
 
@@ -80,6 +83,77 @@ def uncertain_coupling_graph(disciplines, uncertain_space) -> UncertainCouplingG
     return graph
 
 
+@pytest.fixture(scope="module")
+def toy_graph() -> UncertainCouplingGraph:
+    """An uncertain coupling graph whose couplings are a = u and b = -u.
+
+    The uncertain variable u is sampled at 1 and 2, then at 3 and 4.
+    """
+    disciplines = [
+        AnalyticDiscipline({"a": "u", "b": "-u"}, name="D1"),
+        AnalyticDiscipline({"z": "a+b"}, name="D2"),
+    ]
+    uncertain_space = DesignSpace()
+    uncertain_space.add_variable("u", lower_bound=1.0, upper_bound=4.0)
+    graph = UncertainCouplingGraph(disciplines, uncertain_space)
+    graph.sample(CustomDOE_Settings(samples=array([[1.0], [2.0]])))
+    graph.sample(CustomDOE_Settings(samples=array([[3.0], [4.0]])))
+    return graph
+
+
+def test_dataset(toy_graph):
+    """Check that the dataset gathers the samples of all the calls to sample()."""
+    dataset = toy_graph.dataset
+    assert set(dataset.get_variable_names("inputs")) == {"u"}
+    assert set(dataset.get_variable_names("outputs")) == {"a", "b", "z"}
+    assert_array_equal(
+        dataset.get_view(variable_names="u").to_numpy(), [[1.0], [2.0], [3.0], [4.0]]
+    )
+
+
+@pytest.mark.parametrize(
+    ("dispersion_measure", "expected"),
+    [
+        (UncertainCouplingGraph.DispersionMeasure.CV, sqrt(1.25) / 2.5),
+        (UncertainCouplingGraph.DispersionMeasure.QCD, 0.3),
+        (lambda x: x.min(0) - x.max(0), 3.0),
+    ],
+    ids=["CV", "QCD", "callable"],
+)
+def test_compute_dispersions(toy_graph, dispersion_measure, expected):
+    """Check the absolute dispersions.
+
+    The dispersions of b = -u and the opposite of the range are negative
+    before taking their absolute values.
+    """
+    dispersions = toy_graph.compute_dispersions(dispersion_measure)
+    assert dispersions.keys() == {"a", "b", "z"}
+    assert_allclose(dispersions["a"], [expected])
+    assert_allclose(dispersions["b"], [expected])
+
+
+def test_compute_dispersions_with_variable_names(toy_graph):
+    """Check the dispersions of a selection of variables, without duplicates."""
+    dispersions = toy_graph.compute_dispersions(variable_names=["b", "a", "b"])
+    assert list(dispersions) == ["b", "a"]
+
+
+@pytest.mark.parametrize(
+    "use_samples",
+    [
+        lambda graph: graph.dataset,
+        lambda graph: graph.compute_dispersions(),
+        lambda graph: graph.draw(),
+    ],
+    ids=["dataset", "compute_dispersions", "draw"],
+)
+def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
+    """Check that the samples are required."""
+    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
+    with assert_exception(ValueError, snapshot):
+        use_samples(uncertain_coupling_graph)
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -87,8 +161,15 @@ def uncertain_coupling_graph(disciplines, uncertain_space) -> UncertainCouplingG
         {"maximum_thickness": 10},
         {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV},
         {"variable_names": ["y_21"]},
+        {"dispersion_measure": lambda x: x.std(0)},
     ],
-    ids=["default", "maximum_thickness", "dispersion_measure", "filter_names"],
+    ids=[
+        "default",
+        "maximum_thickness",
+        "dispersion_measure",
+        "filter_names",
+        "callable_measure",
+    ],
 )
 def test_draw(uncertain_coupling_graph, kwargs, snapshot):
     """Check the graph drawn by draw()."""
@@ -103,13 +184,15 @@ def test_no_coupling_names(uncertain_coupling_graph):
     assert "->" not in digraph.source
 
 
-def test_unknown_variable_names(disciplines, uncertain_space, snapshot):
-    """Check that draw() rejects variables not defined at instantiation."""
+@pytest.mark.parametrize("method_name", ["draw", "compute_dispersions"])
+def test_unknown_variable_names(disciplines, uncertain_space, method_name, snapshot):
+    """Check the rejection of the variables not defined at instantiation."""
     uncertain_coupling_graph = UncertainCouplingGraph(
         disciplines, uncertain_space, variable_names=["y_21"]
     )
+    method = getattr(uncertain_coupling_graph, method_name)
     with assert_exception(ValueError, snapshot):
-        uncertain_coupling_graph.draw(variable_names=["y_21", "y_12"])
+        method(variable_names=["y_21", "y_12"])
 
 
 @pytest.mark.parametrize(

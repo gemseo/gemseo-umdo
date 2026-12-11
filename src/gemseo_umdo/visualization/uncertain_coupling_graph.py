@@ -16,36 +16,43 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from typing import Final
+from typing import TypeAlias
 
 from gemseo.core.dependency_graph import DependencyGraph
-from gemseo.dataset.dataset import Dataset
 from gemseo.post.graph import draw_coupling_graph
 from gemseo.scenario import EvaluationScenario
 from gemseo.uncertainty.statistic.empirical import EmpiricalStatistics
 from gemseo.util.discipline import get_all_outputs
 from gemseo.util.string import pretty_repr
 from gemseo.util.string import repr_variable
+from gemseo.util.typing import RealArray
 from numpy import absolute
 from numpy import errstate
-from numpy import hstack
 from numpy import isfinite
 from numpy import isinf
 from numpy import isnan
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from collections.abc import Iterable
     from collections.abc import Sequence
 
     from gemseo.core.discipline.base_discipline import BaseDiscipline
+    from gemseo.dataset.dataset import Dataset
     from gemseo.discipline import Discipline
     from gemseo.doe.core.base_doe_settings import BaseDOESettings
     from gemseo.space.base import BaseVariableSpace
-    from gemseo.util.typing import RealArray
     from graphviz import Digraph
+
+DispersionFunction: TypeAlias = Callable[[RealArray], RealArray]
+"""A function computing the dispersion of a variable from its sample.
+
+It takes the sample of a variable, shaped as `(n_samples, size)`,
+and returns its dispersion, shaped as `(size,)`.
+"""
 
 
 class UncertainCouplingGraph:
@@ -77,6 +84,12 @@ class UncertainCouplingGraph:
 
     If you want to change the dispersion measure or filter the variables,
     repeat Step 3 with another dispersion measure or a list of variable names.
+
+    The values of the dispersions are given by
+    [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+    and the samples by
+    [dataset][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.dataset],
+    e.g. to estimate other statistics without sampling again.
 
     If you want to improve the estimations of the statistics,
     repeat Step 2 with additional evaluations and Step 3.
@@ -119,10 +132,113 @@ class UncertainCouplingGraph:
         """
         self.__scenario.execute(algorithm_settings)
 
+    @property
+    def dataset(self) -> Dataset:
+        """The samples of the uncertain variables and of the variables of interest.
+
+        They gather the samples of all the calls to
+        [sample()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample],
+        the uncertain variables in the group `"inputs"`
+        and the variables of interest in the group `"outputs"`.
+
+        Raises:
+            ValueError: When the multidisciplinary system has not been sampled.
+        """
+        problem = self.__scenario.formulation.problem
+        if not len(problem.database):
+            msg = (
+                "The multidisciplinary system must be sampled with sample() "
+                "before using its samples."
+            )
+            raise ValueError(msg)
+
+        # EvaluationScenario.to_dataset() exports only the samples of the last run,
+        # whereas the database of its problem accumulates those of all the runs.
+        return problem.to_dataset()
+
+    def compute_dispersions(
+        self,
+        dispersion_measure: DispersionMeasure
+        | DispersionFunction = DispersionMeasure.QCD,
+        variable_names: Iterable[str] | None = None,
+    ) -> dict[str, RealArray]:
+        """Compute the absolute dispersions of the variables of interest.
+
+        Args:
+            dispersion_measure: A standardized measure of dispersion
+                or a function computing the dispersion of a variable from its sample.
+            variable_names: The names of the variables of interest,
+                among those defined at instantiation.
+                If `None`,
+                use all the variables of interest defined at instantiation.
+
+        Returns:
+            The component-wise absolute dispersions of the variables of interest,
+            which can be infinite,
+            e.g. the coefficient of variation of a non-constant component
+            whose mean is zero,
+            or undefined (NaN),
+            e.g. the coefficient of variation of a component equal to zero.
+
+        Raises:
+            ValueError: When a variable of interest
+                was not defined as such at instantiation
+                or when the multidisciplinary system has not been sampled.
+        """
+        variable_names = self.__check_variable_names(variable_names)
+        if not variable_names:
+            return {}
+
+        dataset = self.dataset
+        with errstate(divide="ignore", invalid="ignore"):
+            if isinstance(dispersion_measure, self.DispersionMeasure):
+                name_to_dispersion = _disp_meas_to_function[dispersion_measure](
+                    EmpiricalStatistics(dataset, variable_names)
+                )
+            else:
+                name_to_dispersion = {
+                    name: dispersion_measure(
+                        dataset.get_view(variable_names=name).to_numpy()
+                    )
+                    for name in variable_names
+                }
+
+        return {name: absolute(name_to_dispersion[name]) for name in variable_names}
+
+    def __check_variable_names(self, variable_names: Iterable[str] | None) -> list[str]:
+        """Check that the variables of interest were defined at instantiation.
+
+        Args:
+            variable_names: The names of the variables of interest.
+                If `None`,
+                use all the variables of interest defined at instantiation.
+
+        Returns:
+            The names of the variables of interest, without duplicates.
+
+        Raises:
+            ValueError: When a variable of interest
+                was not defined as such at instantiation.
+        """
+        if variable_names is None:
+            return list(self.__output_names)
+
+        variable_names = list(dict.fromkeys(variable_names))
+        unobserved_names = set(variable_names).difference(self.__output_names)
+        if unobserved_names:
+            msg = (
+                "The variables of interest must be among those defined "
+                f"at instantiation; got unknown ones: {pretty_repr(unobserved_names)}."
+            )
+            raise ValueError(msg)
+
+        return variable_names
+
     def draw(
         self,
         maximum_thickness: int = 30,
-        dispersion_measure: DispersionMeasure = DispersionMeasure.QCD,
+        dispersion_measure: DispersionMeasure
+        | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
         show_degenerate_couplings: bool = True,
     ) -> Digraph:
@@ -135,7 +251,8 @@ class UncertainCouplingGraph:
         Args:
             maximum_thickness: The maximum thickness of a line,
                 given to the edge of the most dispersed coupling.
-            dispersion_measure: A standardized measure of dispersion.
+            dispersion_measure: A standardized measure of dispersion
+                or a function computing the dispersion of a variable from its sample.
             variable_names: The names of the coupling variables of interest,
                 among those defined at instantiation.
                 If `None`,
@@ -155,9 +272,12 @@ class UncertainCouplingGraph:
 
         Raises:
             ValueError: When a variable of interest
-                was not defined as such at instantiation.
+                was not defined as such at instantiation
+                or when the multidisciplinary system has not been sampled.
 
         Note:
+            The dispersions are those of
+            [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions].
             The thickness of an edge is proportional to the absolute dispersion
             of its coupling,
             the most dispersed coupling being drawn with the maximum thickness.
@@ -170,18 +290,7 @@ class UncertainCouplingGraph:
             is drawn with a thin gray dashed edge
             or left out, see `show_degenerate_couplings`.
         """
-        if variable_names is None:
-            variable_names = self.__output_names
-
-        variable_names = set(variable_names)
-        unobserved_names = variable_names.difference(self.__output_names)
-        if unobserved_names:
-            msg = (
-                "The variables of interest must be among those defined "
-                f"at instantiation; got unknown ones: {pretty_repr(unobserved_names)}."
-            )
-            raise ValueError(msg)
-
+        variable_names = set(self.__check_variable_names(variable_names))
         dependency_graph = DependencyGraph(self.__scenario.disciplines)
         edges = [
             (head_disc, tail_disc, variable_names.intersection(coupling_names))
@@ -200,32 +309,10 @@ class UncertainCouplingGraph:
             for discipline in dependency_graph.graph.nodes
         )
         coupling_names = set().union(*(names for _, _, names in edges))
-        output_names_to_measures = {}
-        # Skip an empty selection, for which there is no history to stack.
-        if coupling_names:
-            # EvaluationScenario.to_dataset() exports only the last DOE samples,
-            # whereas the database of its problem accumulates those of all the runs;
-            # only the histories of the coupling variables of interest are read.
-            database = self.__scenario.formulation.problem.database
-            name_to_history = {}
-            for name in sorted(coupling_names):
-                history = database.get_function_history(name)
-                name_to_history[name] = history.reshape(len(history), -1)
-
-            dataset = Dataset.from_array(
-                hstack(list(name_to_history.values())),
-                list(name_to_history),
-                {name: history.shape[1] for name, history in name_to_history.items()},
-            )
-            with errstate(divide="ignore", invalid="ignore"):
-                output_names_to_measures = _disp_meas_to_function[dispersion_measure](
-                    EmpiricalStatistics(dataset)
-                )
-
-            output_names_to_measures = {
-                name: absolute(measure)
-                for name, measure in output_names_to_measures.items()
-            }
+        # Only the coupling variables of interest are drawn.
+        output_names_to_measures = self.compute_dispersions(
+            dispersion_measure, sorted(coupling_names)
+        )
 
         # The absolute measures are scaled by the largest finite one,
         # so that the most dispersed coupling is drawn with the maximum thickness;

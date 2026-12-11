@@ -96,6 +96,19 @@ and this project adheres to
   e.g. `from gemseo_umdo.statistic import Margin_Settings`,
   and the U-scenarios from [gemseo_umdo.scenario][gemseo_umdo.scenario],
   e.g. `from gemseo_umdo.scenario import UMDOScenario`.
+- [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+  returns the component-wise absolute dispersions of the variables of interest
+  drawn by
+  [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw],
+  e.g. for a report or a table,
+  and [UncertainCouplingGraph.dataset][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.dataset]
+  the samples of the uncertain variables and of the variables of interest,
+  e.g. to estimate other statistics without sampling again.
+- The argument `dispersion_measure` of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  can be a
+  [DispersionFunction][gemseo_umdo.visualization.uncertain_coupling_graph.DispersionFunction],
+  computing the dispersion of a variable from its sample.
 
 ### Changed
 
