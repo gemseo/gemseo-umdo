@@ -254,6 +254,7 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
         {
             "edge_encoding": UncertainCouplingGraph.EdgeEncoding.COLOR,
             "color_map": "plasma",
+            "color_map_range": (0.0, 0.8),
             "log_scale": True,
         },
         {"show_values": True},
@@ -305,10 +306,20 @@ def test_log_scale_with_a_single_dispersion(toy_graph, snapshot):
     assert digraph.source == snapshot
 
 
-def test_log_scale_without_color(toy_graph, snapshot):
-    """Check that the logarithmic scale requires the color encoding."""
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"log_scale": True},
+        {"color_map_range": (-0.1, 1.0)},
+        {"color_map_range": (0.8, 0.2)},
+        {"color_map_range": (0.0, 1.1)},
+    ],
+    ids=["log_scale_without_color", "negative_lower", "reversed", "upper_above_1"],
+)
+def test_draw_error(toy_graph, kwargs, snapshot):
+    """Check the errors of draw() on the encoding of the dispersions."""
     with assert_exception(ValueError, snapshot):
-        toy_graph.draw(log_scale=True)
+        toy_graph.draw(**kwargs)
 
 
 def test_no_coupling_names(uncertain_coupling_graph):
