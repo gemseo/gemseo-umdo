@@ -37,6 +37,136 @@
   	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
   y_34, y_34, y_34" penwidth=0.0]
+  	label="Dispersion of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw[color]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label=y_21 color="#31668e" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=3]
+  	d0 -> d2 [label=y_23 color="#95d840" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=3]
+  	d0 -> d3 [label=y_24 color="#1e9d89" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=3]
+  	d1 -> d0 [label="y_12[0]" color="#31668e" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=3]
+  	d1 -> d0 [label="y_12[1]" color="#481467" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=3]
+  	d1 -> d3 [label="y_14[0]" color="#31668e" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=3]
+  	d1 -> d3 [label="y_14[1]" color="#423f85" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=3]
+  	d2 -> d0 [label=y_32 color="#dfe318" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=3]
+  	d2 -> d1 [label=y_31 color="#fde725" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=3]
+  	d2 -> d3 [label=y_34 color="#3f4889" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=3]
+  	label="QCD of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw[color_log_scale]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label=y_21 color="#e56b5d" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=3]
+  	d0 -> d2 [label=y_23 color="#f8e125" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=3]
+  	d0 -> d3 [label=y_24 color="#fca835" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=3]
+  	d1 -> d0 [label="y_12[0]" color="#e56b5d" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=3]
+  	d1 -> d0 [label="y_12[1]" color="#0d0887" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=3]
+  	d1 -> d3 [label="y_14[0]" color="#e56b5d" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=3]
+  	d1 -> d3 [label="y_14[1]" color="#ba3388" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=3]
+  	d2 -> d0 [label=y_32 color="#f2f227" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=3]
+  	d2 -> d1 [label=y_31 color="#f0f921" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=3]
+  	d2 -> d3 [label=y_34 color="#c8437b" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=3]
+  	label="QCD of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw[custom_title]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=9.82]
+  	d0 -> d2 [label=y_23 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=25.2]
+  	d0 -> d3 [label=y_24 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=16.62]
+  	d1 -> d0 [label="y_12[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=9.82]
+  	d1 -> d0 [label="y_12[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=1.53]
+  	d1 -> d3 [label="y_14[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=9.82]
+  	d1 -> d3 [label="y_14[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=5.56]
+  	d2 -> d0 [label=y_32 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=28.58]
+  	d2 -> d1 [label=y_31 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=30.0]
+  	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=6.49]
+  	label=Foo labelloc=t
   }
   
   '''
@@ -79,6 +209,7 @@
   	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
   y_34, y_34, y_34" penwidth=6.49]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -121,6 +252,50 @@
   	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
   y_34, y_34, y_34" penwidth=13.26]
+  	label="CV of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw[dispersion_measure_name]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=11.49]
+  	d0 -> d2 [label=y_23 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=28.65]
+  	d0 -> d3 [label=y_24 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=23.03]
+  	d1 -> d0 [label="y_12[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=11.49]
+  	d1 -> d0 [label="y_12[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=2.06]
+  	d1 -> d3 [label="y_14[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=11.49]
+  	d1 -> d3 [label="y_14[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=12.04]
+  	d2 -> d0 [label=y_32 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=28.62]
+  	d2 -> d1 [label=y_31 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=30.0]
+  	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=13.26]
+  	label="CV of the coupling variables" labelloc=t
   }
   
   '''
@@ -136,6 +311,7 @@
   	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
   y_21, y_21, y_21" penwidth=30.0]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -150,37 +326,183 @@
   	d3 [label=SobieskiMission]
   	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
-  y_21, y_21, y_21" penwidth=3.27]
+  y_21, y_21, y_21" penwidth=3.44]
   	d0 -> d2 [label=y_23 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
   
-  y_23, y_23, y_23" penwidth=8.4]
+  y_23, y_23, y_23" penwidth=8.82]
   	d0 -> d3 [label=y_24 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
   
-  y_24, y_24, y_24" penwidth=5.54]
+  y_24, y_24, y_24" penwidth=5.82]
   	d1 -> d0 [label="y_12[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
-  y_12, y_12, y_12" penwidth=3.27]
+  y_12, y_12, y_12" penwidth=3.44]
   	d1 -> d0 [label="y_12[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
-  y_12, y_12, y_12" penwidth=0.51]
+  y_12, y_12, y_12" penwidth=0.54]
   	d1 -> d3 [label="y_14[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
-  y_14, y_14, y_14" penwidth=3.27]
+  y_14, y_14, y_14" penwidth=3.44]
   	d1 -> d3 [label="y_14[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
-  y_14, y_14, y_14" penwidth=1.85]
+  y_14, y_14, y_14" penwidth=1.95]
   	d2 -> d0 [label=y_32 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
   
-  y_32, y_32, y_32" penwidth=9.53]
+  y_32, y_32, y_32" penwidth=10.0]
   	d2 -> d1 [label=y_31 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
   
-  y_31, y_31, y_31" penwidth=10.0]
+  y_31, y_31, y_31" penwidth=10.5]
   	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
-  y_34, y_34, y_34" penwidth=2.16]
+  y_34, y_34, y_34" penwidth=2.27]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
+# ---
+# name: test_draw[no_title]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=9.82]
+  	d0 -> d2 [label=y_23 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=25.2]
+  	d0 -> d3 [label=y_24 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=16.62]
+  	d1 -> d0 [label="y_12[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=9.82]
+  	d1 -> d0 [label="y_12[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=1.53]
+  	d1 -> d3 [label="y_14[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=9.82]
+  	d1 -> d3 [label="y_14[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=5.56]
+  	d2 -> d0 [label=y_32 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=28.58]
+  	d2 -> d1 [label=y_31 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=30.0]
+  	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=6.49]
+  }
+  
+  '''
+# ---
+# name: test_draw[show_values]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label="y_21\n3.2%" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=9.82]
+  	d0 -> d2 [label="y_23\n8.1%" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=25.2]
+  	d0 -> d3 [label="y_24\n5.4%" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=16.62]
+  	d1 -> d0 [label="y_12[0]\n3.2%" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=9.82]
+  	d1 -> d0 [label="y_12[1]\n0.5%" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=1.53]
+  	d1 -> d3 [label="y_14[0]\n3.2%" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=9.82]
+  	d1 -> d3 [label="y_14[1]\n1.8%" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=5.56]
+  	d2 -> d0 [label="y_32\n9.2%" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=28.58]
+  	d2 -> d1 [label="y_31\n9.7%" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=30.0]
+  	d2 -> d3 [label="y_34\n2.1%" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=6.49]
+  	label="QCD of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw[show_values_callable_measure]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=SobieskiAerodynamics]
+  	d1 [label=SobieskiStructure]
+  	d2 [label=SobieskiPropulsion]
+  	d3 [label=SobieskiMission]
+  	d0 -> d1 [label="y_21\n2.21e+03" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  
+  y_21, y_21, y_21" penwidth=30.0]
+  	d0 -> d2 [label="y_23\n678" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  
+  y_23, y_23, y_23" penwidth=9.2]
+  	d0 -> d3 [label="y_24\n0.8" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  
+  y_24, y_24, y_24" penwidth=0.01]
+  	d1 -> d0 [label="y_12[0]\n2.21e+03" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=30.0]
+  	d1 -> d0 [label="y_12[1]\n0.00788" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  
+  y_12, y_12, y_12" penwidth=0.0]
+  	d1 -> d3 [label="y_14[0]\n2.21e+03" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=30.0]
+  	d1 -> d3 [label="y_14[1]\n984" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  
+  y_14, y_14, y_14" penwidth=13.36]
+  	d2 -> d0 [label="y_32\n0.0894" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  
+  y_32, y_32, y_32" penwidth=0.0]
+  	d2 -> d1 [label="y_31\n1.21e+03" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  
+  y_31, y_31, y_31" penwidth=16.4]
+  	d2 -> d3 [label="y_34\n0.0517" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  
+  y_34, y_34, y_34" penwidth=0.0]
+  	label="Dispersion of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_log_scale_with_a_single_dispersion
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d0 -> d1 [label=a color="#fde725" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=3]
+  	label="QCD of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_log_scale_without_color
+  "The logarithmic scale requires to encode the dispersion by the color; got <EdgeEncoding.THICKNESS: 'THICKNESS'>."
 # ---
 # name: test_no_positive_finite_dispersion[CV-left_out]
   '''
@@ -192,6 +514,7 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=10.0]
+  	label="CV of the coupling variables" labelloc=t
   }
   
   '''
@@ -209,6 +532,7 @@
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
   w, w, w" penwidth=1 style=dashed]
+  	label="CV of the coupling variables" labelloc=t
   }
   
   '''
@@ -223,6 +547,7 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=10.0]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -240,6 +565,7 @@
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
   w, w, w" penwidth=1 style=dashed]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -260,6 +586,7 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=30.0]
+  	label="CV of the coupling variables" labelloc=t
   }
   
   '''
@@ -283,6 +610,7 @@
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
   w, w, w" penwidth=1 style=dashed]
+  	label="CV of the coupling variables" labelloc=t
   }
   
   '''
@@ -303,6 +631,7 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=30.0]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -326,6 +655,7 @@
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
   w, w, w" penwidth=1 style=dashed]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -341,6 +671,7 @@
   	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
   y_21, y_21, y_21" penwidth=30.0]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -356,6 +687,7 @@
   	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
   y_21, y_21, y_21" penwidth=30.0]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -371,6 +703,7 @@
   	d0 -> d1 [label=y_21 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
   y_21, y_21, y_21" penwidth=30.0]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -387,6 +720,7 @@
   	d0 -> d0 [label=x labeltooltip="Global name, Output name in discipline 'D1', Input name in discipline 'D1'
   
   x, x, x" penwidth=0.1]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -406,6 +740,7 @@
   	d0 -> d1 [label=c labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
   c, c, c" penwidth=30.0]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''

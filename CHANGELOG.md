@@ -109,6 +109,19 @@ and this project adheres to
   can be a
   [DispersionFunction][gemseo_umdo.visualization.uncertain_coupling_graph.DispersionFunction],
   computing the dispersion of a variable from its sample.
+- [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  can encode the dispersion by the color of the edges
+  instead of their thickness,
+  with `edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR`,
+  on the matplotlib colormap `color_map` (default: `"viridis"`)
+  and with a logarithmic scale if `log_scale` is `True`,
+  which reads better when the dispersions span less than a decade;
+  it writes the dispersions under the names of the coupling variables
+  if `show_values` is `True`;
+  it draws a title naming the dispersion measure,
+  e.g. `"CV of the coupling variables"`,
+  which can be changed with `title`;
+  its argument `maximum_thickness` accepts a float.
 
 ### Changed
 
