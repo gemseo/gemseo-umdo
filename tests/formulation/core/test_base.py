@@ -443,17 +443,20 @@ def test_settings_changed_after_use(
 
 
 _user_statistic_module_name: Final[str] = "user_statistic_for_gemseo_umdo"
-"""The name of the module defining a statistic of the user."""
+"""The name of the module defining a statistic of the user and its estimator."""
+
+_user_iterative_estimator_module_name: Final[str] = (
+    "user_iterative_estimator_for_gemseo_umdo"
+)
+"""The name of the module defining the iterative sampling estimator of the user."""
 
 _user_statistic_module = '''
 from __future__ import annotations
 
 from pydantic import Field
 
+from gemseo_umdo.formulation.estimator.sampling.base import BaseSamplingEstimator
 from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
-from gemseo_umdo.formulation.estimator.sampling.base import (
-    BaseSamplingEstimator,
-)
 
 
 class ScaledMean_Settings(BaseStatisticSettings):
@@ -468,10 +471,7 @@ class ScaledMean_Settings(BaseStatisticSettings):
         return self.model_copy(update={"scale": self.scale})
 
 
-# The base class is not parametrized by the settings class,
-# as the cache of typing would keep the settings class alive after the test,
-# and so registered as a subclass of BaseStatisticSettings.
-class ScaledMean(BaseSamplingEstimator):
+class ScaledMean(BaseSamplingEstimator[ScaledMean_Settings]):
     """Estimator of a shifted and scaled mean."""
 
     def estimate_statistic(self, samples):
@@ -480,24 +480,68 @@ class ScaledMean(BaseSamplingEstimator):
     def compute_jacobian(self, samples, jac_samples):
         return self._settings.scale * jac_samples.mean(0)
 '''
-"""A module defining a statistic of the user."""
+"""A module defining a statistic of the user and its sampling estimator."""
+
+_user_iterative_estimator_module = f'''
+from __future__ import annotations
+
+from numpy import array
+from openturns import IterativeMoments
+
+from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
+    BaseIterativeSamplingEstimator,
+)
+from {_user_statistic_module_name} import ScaledMean_Settings
+
+
+class ScaledMean(BaseIterativeSamplingEstimator[ScaledMean_Settings]):
+    """Iterative estimator of a shifted and scaled mean."""
+
+    can_compute_jacobian = True
+
+    def _create_estimator(self, size):
+        self._estimator = IterativeMoments(1, size)
+
+    def _create_jac_estimator(self, size):
+        self._jac_estimator = IterativeMoments(1, size)
+
+    def _get_estimation(self):
+        settings = self._settings
+        mean = array(self._estimator.getMean())
+        return settings.scale * mean + sum(settings.offsets)
+
+    def _get_estimation_jacobian(self):
+        return self._settings.scale * array(self._jac_estimator.getMean())
+'''
+"""A module defining the iterative sampling estimator of the user."""
 
 
 @pytest.fixture
 def user_statistic_module(tmp_wd, monkeypatch, reset_factory) -> ModuleType:
     """A module of the user defining a statistic, found through GEMSEO_PATH.
 
-    The module is removed from the imported modules after the test.
+    A second module defines its iterative sampling estimator,
+    whose class has the same name as the sampling estimator.
+    The modules are removed from the imported modules after the test.
     """
-    (tmp_wd / f"{_user_statistic_module_name}.py").write_text(
-        dedent(_user_statistic_module)
-    )
+    module_names = (_user_statistic_module_name, _user_iterative_estimator_module_name)
+    for module_name, module in zip(
+        module_names,
+        (_user_statistic_module, _user_iterative_estimator_module),
+        strict=True,
+    ):
+        (tmp_wd / f"{module_name}.py").write_text(dedent(module))
+
     monkeypatch.setenv("GEMSEO_PATH", str(tmp_wd))
     monkeypatch.syspath_prepend(str(tmp_wd))
     yield import_module(_user_statistic_module_name)
-    del sys.modules[_user_statistic_module_name]
+    for module_name in module_names:
+        sys.modules.pop(module_name, None)
 
 
+@pytest.mark.parametrize(
+    "estimate_statistics_iteratively", [False, True], ids=["at_once", "iteratively"]
+)
 @pytest.mark.parametrize(
     ("use_name", "scale", "objective_name"),
     [(False, 3.0, "scaled_mean[f; 3.0]"), (True, 1.0, "scaled_mean[f; 1.0]")],
@@ -511,10 +555,12 @@ def test_user_statistic(
     use_name,
     scale,
     objective_name,
+    estimate_statistics_iteratively,
 ):
-    """Check that a user can add a statistic with its settings and estimator.
+    """Check that a user can add a statistic with its settings and estimators.
 
-    The statistic can be set by its settings or by its name for its default settings.
+    The statistic can be set by its settings or by its name for its default settings,
+    and estimated by sampling at once or iteratively.
     """
 
     def execute(statistic_settings):
@@ -523,7 +569,8 @@ def test_user_statistic(
             design_space,
             uncertain_space,
             statistic_estimation_settings=Sampling_Settings(
-                n_samples=10, estimate_statistics_iteratively=False
+                n_samples=10,
+                estimate_statistics_iteratively=estimate_statistics_iteratively,
             ),
             formulation_settings=MDF_Settings(),
         )
@@ -541,6 +588,10 @@ def test_user_statistic(
     assert_almost_equal(
         problem.database.last_item[objective_name],
         scale * reference_problem.database.last_item["E[f]"],
+    )
+    assert_almost_equal(
+        problem.objective.jac(array([1.0, 1.0, 1.0])),
+        scale * reference_problem.objective.jac(array([1.0, 1.0, 1.0])),
     )
 
 
