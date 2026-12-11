@@ -657,6 +657,8 @@ and this project adheres to
   and a thin gray dashed edge for a zero or undefined dispersion,
   e.g. a constant component
   or the coefficient of variation of a component equal to zero,
+  or for a standardized dispersion below `degeneracy_threshold` (default: `1e-6`),
+  e.g. the round-off error of a constant component,
   or leaves it out with `show_degenerate_couplings=False`;
   previously, the thickness of these edges was `inf`, `0` or `nan`,
   and the label of an edge of zero or undefined thickness was drawn without its line.
