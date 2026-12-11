@@ -296,6 +296,7 @@ class UncertainCouplingGraph:
         | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
         show_degenerate_couplings: bool = True,
+        degeneracy_threshold: float = 1e-6,
         edge_encoding: EdgeEncoding = EdgeEncoding.THICKNESS,
         color_map: str = "YlOrRd",
         color_map_range: tuple[float, float] = (0.35, 1.0),
@@ -322,13 +323,23 @@ class UncertainCouplingGraph:
                 among those defined at instantiation.
                 If `None`,
                 use all the coupling variables of interest defined at instantiation.
-            show_degenerate_couplings: Whether to draw the components of the couplings
+            show_degenerate_couplings: Whether to draw the components of the variables
                 whose dispersion is zero or undefined,
                 e.g. a constant component
                 or, for the coefficient of variation,
                 a component identically equal to zero,
                 with thin gray dashed edges.
-                Otherwise, leave them out.
+                Otherwise, leave them out,
+                as well as the nodes of the input and output variables
+                whose components are all degenerate.
+            degeneracy_threshold: The standardized dispersion
+                below which a component is considered as degenerate,
+                e.g. the coefficient of variation of a constant component
+                computed with round-off errors,
+                or the coefficient of variation of a component
+                computed by an MDA up to its tolerance.
+                It does not apply to the absolute spreads
+                nor to the dispersions computed by a function.
             edge_encoding: The encoding of the dispersion by the edges.
                 The color reads better than the thickness
                 when the dispersions span less than a decade.
@@ -423,7 +434,8 @@ class UncertainCouplingGraph:
             e.g. the coefficient of variation of a non-constant component
             whose mean is zero,
             is drawn as the most dispersed coupling,
-            while a zero or undefined dispersion,
+            while a zero, undefined or small dispersion
+            (see `degeneracy_threshold`),
             e.g. the coefficient of variation of a component equal to zero,
             is drawn with a thin gray dashed edge
             or left out, see `show_degenerate_couplings`.
@@ -483,8 +495,26 @@ class UncertainCouplingGraph:
             absolute_spread_names,
         )
         spread_names = set(absolute_spread_names)
+        is_standardized = not callable(dispersion_measure)
+        # A component is degenerate when its dispersion is zero or undefined,
+        # or when its standardized dispersion is below the threshold.
+        name_to_degeneracy = {}
+        for name, measure in output_names_to_measures.items():
+            is_degenerate = isnan(measure) | (measure == 0.0)
+            if is_standardized and name not in spread_names:
+                is_degenerate |= measure < degeneracy_threshold
 
-        # The positive finite measures are mapped to levels in (0, 1],
+            name_to_degeneracy[name] = is_degenerate
+
+        if not show_degenerate_couplings:
+            input_names = [
+                name for name in input_names if not name_to_degeneracy[name].all()
+            ]
+            output_names = [
+                name for name in output_names if not name_to_degeneracy[name].all()
+            ]
+
+        # The non-degenerate finite measures are mapped to levels in (0, 1],
         # the largest one to 1, linearly or, with log_scale,
         # logarithmically from the smallest one (0) to the largest one;
         # an infinite measure is mapped to 1.
@@ -492,7 +522,7 @@ class UncertainCouplingGraph:
             value
             for name, measure in output_names_to_measures.items()
             if name not in spread_names
-            for value in measure[isfinite(measure) & (measure > 0.0)]
+            for value in measure[isfinite(measure) & ~name_to_degeneracy[name]]
         ]
         largest_measure = max(positive_finite_measures, default=1.0)
         if log_scale:
@@ -550,16 +580,16 @@ class UncertainCouplingGraph:
                 """
                 return {"penwidth": str(round(level * maximum_thickness, 2))}
 
-        is_standardized = not callable(dispersion_measure)
         value_format = ".1%" if is_standardized else ".3g"
 
-        def add_value(label: str, name: str, value: float) -> str:
+        def add_value(label: str, name: str, value: float, is_degenerate: bool) -> str:
             """Add the value of a dispersion to a label if it is to be shown.
 
             Args:
                 label: The label.
                 name: The name of the variable.
                 value: The value of the dispersion.
+                is_degenerate: Whether the dispersion is degenerate.
 
             Returns:
                 The label followed by the value of the dispersion
@@ -567,7 +597,7 @@ class UncertainCouplingGraph:
                 or, if `show_values`, for a non-degenerate dispersion;
                 the label alone otherwise.
             """
-            if isnan(value) or value == 0.0:
+            if is_degenerate:
                 return label
 
             if name in spread_names:
@@ -605,10 +635,11 @@ class UncertainCouplingGraph:
             # as the node is labeled with the name of the variable.
             is_variable_edge = tail is None or head is None
             measure = output_names_to_measures[name]
+            is_degenerate = name_to_degeneracy[name]
             size = measure.size
             edges = []
             for i, value in enumerate(measure):
-                if isnan(value) or value == 0.0:
+                if is_degenerate[i]:
                     if not show_degenerate_couplings:
                         continue
 
@@ -621,7 +652,9 @@ class UncertainCouplingGraph:
                 if is_variable_edge and size == 1:
                     edges.append(dict(attributes))
                 else:
-                    label = add_value(repr_variable(name, i, size), name, value)
+                    label = add_value(
+                        repr_variable(name, i, size), name, value, is_degenerate[i]
+                    )
                     edges.append({"label": label, **attributes})
 
             return edges
@@ -640,7 +673,7 @@ class UncertainCouplingGraph:
             measure = output_names_to_measures[name]
             label = name
             if measure.size == 1:
-                label = add_value(label, name, measure[0])
+                label = add_value(label, name, measure[0], name_to_degeneracy[name][0])
 
             node_attributes = (
                 _input_node_attributes if is_input else _output_node_attributes

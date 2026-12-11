@@ -209,12 +209,47 @@ def test_draw_unknown_input_output(toy_graph, kwargs, snapshot):
 def test_draw_inputs_outputs(toy_graph, show_degenerate_couplings, snapshot):
     """Check the nodes of the input and output variables.
 
-    The output z = a + b = 0 is degenerate.
+    The output z = a + b = 0 is degenerate,
+    so its node is left out with its edge when the degenerate couplings are not shown.
     """
     digraph = toy_graph.draw(
         input_names=["u"],
         output_names=["z"],
         show_degenerate_couplings=show_degenerate_couplings,
+    )
+    assert digraph.source == snapshot
+
+
+@pytest.mark.parametrize(
+    ("degeneracy_threshold", "dispersion_measure"),
+    [
+        (1e-6, UncertainCouplingGraph.DispersionMeasure.CV),
+        (0.0, UncertainCouplingGraph.DispersionMeasure.CV),
+        (1e-6, lambda x: x.std(0) / x.mean(0)),
+    ],
+    ids=["default", "zero", "callable_measure"],
+)
+def test_degeneracy_threshold(degeneracy_threshold, dispersion_measure, snapshot):
+    """Check the threshold below which a standardized dispersion is degenerate.
+
+    The CV of c is about 1e-9, e.g. the round-off error of a constant output,
+    so c is degenerate with the default threshold, but not with a zero threshold
+    nor with a dispersion computed by a function.
+    """
+    disciplines = [
+        AnalyticDiscipline({"y": "u", "c": "1 + 1e-9 * u"}, name="D1"),
+        AnalyticDiscipline({"z": "y + c"}, name="D2"),
+    ]
+    uncertain_space = DesignSpace()
+    uncertain_space.add_variable("u", lower_bound=1.0, upper_bound=3.0)
+    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
+    uncertain_coupling_graph.sample(
+        CustomDOE_Settings(samples=array([[1.0], [2.0], [3.0]]))
+    )
+    digraph = uncertain_coupling_graph.draw(
+        dispersion_measure=dispersion_measure,
+        degeneracy_threshold=degeneracy_threshold,
+        show_values=True,
     )
     assert digraph.source == snapshot
 

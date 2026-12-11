@@ -208,6 +208,13 @@ but the margin $g$ still stretches the color scale.*
 
 The coupling variables with a zero or undefined dispersion
 can be left out with `show_degenerate_couplings=False`.
+A standardized dispersion below `degeneracy_threshold` ($10^{-6}$ by default)
+is also considered as zero,
+e.g. the CV of a constant output computed with round-off errors
+or that of an output computed by an MDA up to its tolerance:
+otherwise,
+it would be drawn as a real coupling
+and would stretch the logarithmic color scale.
 
 The CV and the QCD are relative,
 so they are meaningless for a quantity whose zero is a threshold
