@@ -25,24 +25,11 @@ from gemseo_umdo.formulation._estimator.base import BaseStatisticEstimator
 from gemseo_umdo.formulation._estimator.base import StatisticSettingsT
 
 if TYPE_CHECKING:
-    from gemseo.space import RandomSpace
     from gemseo.util.typing import RealArray
 
 
 class BaseControlVariateEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     """Base statistic estimator for a U-MDO formulation using control variates."""
-
-    def __init__(
-        self,
-        uncertain_space: RandomSpace,
-        settings: StatisticSettingsT,
-    ) -> None:
-        """
-        Args:
-            uncertain_space: The uncertain space.
-        """  # noqa: D205 D212 D415
-        super().__init__(settings)
-        self._uncertain_space = uncertain_space
 
     @abstractmethod
     def estimate_statistic(

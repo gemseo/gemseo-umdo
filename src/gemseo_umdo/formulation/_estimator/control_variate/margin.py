@@ -30,7 +30,6 @@ from gemseo_umdo.statistic.settings.mean import Mean_Settings
 from gemseo_umdo.statistic.settings.standard_deviation import StandardDeviation_Settings
 
 if TYPE_CHECKING:
-    from gemseo.space import RandomSpace
     from gemseo.util.typing import RealArray
 
 
@@ -43,20 +42,14 @@ class Margin(BaseControlVariateEstimator[Margin_Settings]):
     __standard_deviation: StandardDeviation
     """The iterative estimator of the standard deviation."""
 
-    def __init__(
-        self,
-        uncertain_space: RandomSpace,
-        settings: Margin_Settings,
-    ) -> None:
+    def __init__(self, settings: Margin_Settings) -> None:
         """
         Args:
             settings: The settings of the margin.
         """  # noqa: D205 D212 D415
-        super().__init__(uncertain_space, settings)
-        self.__mean = Mean(uncertain_space, Mean_Settings())
-        self.__standard_deviation = StandardDeviation(
-            uncertain_space, StandardDeviation_Settings()
-        )
+        super().__init__(settings)
+        self.__mean = Mean(Mean_Settings())
+        self.__standard_deviation = StandardDeviation(StandardDeviation_Settings())
 
     def estimate_statistic(  # noqa: D102
         self,
