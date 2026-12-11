@@ -132,6 +132,8 @@ class UncertainCouplingGraph:
         else:
             self.__output_names = tuple(variable_names)
 
+        self.__uncertain_names = tuple(uncertain_space)
+
         self.__scenario = EvaluationScenario(disciplines, uncertain_space)
         for output_name in self.__output_names:
             self.__scenario.add_observable(output_name)
@@ -176,16 +178,17 @@ class UncertainCouplingGraph:
         variable_names: Iterable[str] | None = None,
         absolute_spread_names: Iterable[str] = (),
     ) -> dict[str, RealArray]:
-        """Compute the absolute dispersions of the variables of interest.
+        """Compute the absolute dispersions of variables.
 
         Args:
             dispersion_measure: A standardized measure of dispersion
                 or a function computing the dispersion of a variable from its sample.
-            variable_names: The names of the variables of interest,
-                among those defined at instantiation.
+            variable_names: The names of the variables,
+                among the uncertain variables
+                and the variables of interest defined at instantiation.
                 If `None`,
                 use all the variables of interest defined at instantiation.
-            absolute_spread_names: The names of the variables of interest
+            absolute_spread_names: The names of the variables
                 whose absolute spread is computed
                 instead of their standardized dispersion,
                 namely their standard deviation for the coefficient of variation
@@ -194,11 +197,12 @@ class UncertainCouplingGraph:
                 e.g. a constraint margin `g = y - y_max`
                 whose zero is a threshold rather than a physical zero,
                 which makes its standardized dispersion meaningless.
-                They must be among those defined at instantiation,
-                the ones that are not variables of interest being ignored.
+                They must be among the uncertain variables
+                and the variables of interest defined at instantiation,
+                the ones that are not in `variable_names` being ignored.
 
         Returns:
-            The component-wise absolute dispersions of the variables of interest,
+            The component-wise absolute dispersions of the variables,
             which can be infinite,
             e.g. the coefficient of variation of a non-constant component
             whose mean is zero,
@@ -206,14 +210,22 @@ class UncertainCouplingGraph:
             e.g. the coefficient of variation of a component equal to zero.
 
         Raises:
-            ValueError: When a variable of interest
-                was not defined as such at instantiation,
+            ValueError: When a variable is
+                neither an uncertain variable nor a variable of interest,
                 when the multidisciplinary system has not been sampled
                 or when `absolute_spread_names` is used
                 with a function computing the dispersion.
         """
-        variable_names = self.__check_variable_names(variable_names)
-        absolute_spread_names = set(self.__check_variable_names(absolute_spread_names))
+        if variable_names is None:
+            variable_names = self.__output_names
+
+        names = (*self.__output_names, *self.__uncertain_names)
+        variable_names = self.__check_names(
+            variable_names, names, _variable_expectation
+        )
+        absolute_spread_names = set(
+            self.__check_names(absolute_spread_names, names, _variable_expectation)
+        )
         if absolute_spread_names and callable(dispersion_measure):
             msg = (
                 "The absolute spread requires a standardized measure of dispersion, "
@@ -251,34 +263,31 @@ class UncertainCouplingGraph:
 
         return {name: absolute(name_to_dispersion[name]) for name in variable_names}
 
-    def __check_variable_names(self, variable_names: Iterable[str] | None) -> list[str]:
-        """Check that the variables of interest were defined at instantiation.
+    @staticmethod
+    def __check_names(
+        names: Iterable[str], known_names: Iterable[str], expectation: str
+    ) -> list[str]:
+        """Check that variables are known.
 
         Args:
-            variable_names: The names of the variables of interest.
-                If `None`,
-                use all the variables of interest defined at instantiation.
+            names: The names of the variables.
+            known_names: The names of the known variables.
+            expectation: The expectation on the variables,
+                starting the error message.
 
         Returns:
-            The names of the variables of interest, without duplicates.
+            The names of the variables, without duplicates.
 
         Raises:
-            ValueError: When a variable of interest
-                was not defined as such at instantiation.
+            ValueError: When a variable is unknown.
         """
-        if variable_names is None:
-            return list(self.__output_names)
-
-        variable_names = list(dict.fromkeys(variable_names))
-        unobserved_names = set(variable_names).difference(self.__output_names)
-        if unobserved_names:
-            msg = (
-                "The variables of interest must be among those defined "
-                f"at instantiation; got unknown ones: {pretty_repr(unobserved_names)}."
-            )
+        names = list(dict.fromkeys(names))
+        unknown_names = set(names).difference(known_names)
+        if unknown_names:
+            msg = f"{expectation}; got unknown ones: {pretty_repr(unknown_names)}."
             raise ValueError(msg)
 
-        return variable_names
+        return names
 
     def draw(
         self,
@@ -293,6 +302,8 @@ class UncertainCouplingGraph:
         show_values: bool = False,
         title: str | None = None,
         absolute_spread_names: Iterable[str] = (),
+        input_names: Iterable[str] = (),
+        output_names: Iterable[str] = (),
     ) -> Digraph:
         """Draw the uncertain coupling graph.
 
@@ -332,9 +343,11 @@ class UncertainCouplingGraph:
             title: The title of the graph.
                 If `None`,
                 use `"<measure> of the coupling variables"`,
-                e.g. `"CV of the coupling variables"`.
+                e.g. `"CV of the coupling variables"`,
+                or `"<measure> of the variables"`
+                when input or output variables are drawn.
                 If empty, draw no title.
-            absolute_spread_names: The names of the variables of interest
+            absolute_spread_names: The names of the variables
                 whose absolute spread is computed
                 instead of their standardized dispersion,
                 namely their standard deviation for the coefficient of variation
@@ -343,11 +356,27 @@ class UncertainCouplingGraph:
                 e.g. a constraint margin `g = y - y_max`
                 whose zero is a threshold rather than a physical zero,
                 which makes its standardized dispersion meaningless.
-                They must be among those defined at instantiation,
-                the ones that are not variables of interest being ignored.
+                They must be among the uncertain variables
+                and the variables of interest defined at instantiation,
+                the ones that are not drawn being ignored.
                 Their edges are dotted, with a constant thickness,
                 labeled with the value of the absolute spread,
                 and left out of the scale of the other variables.
+            input_names: The names of the uncertain variables to draw
+                as nodes above the disciplines,
+                with an edge to each discipline that has them as inputs,
+                e.g. `list(uncertain_space)`.
+                These edges encode the dispersions of the uncertain variables
+                on the same scale as the coupling variables.
+            output_names: The names of the variables of interest to draw
+                as nodes below the disciplines,
+                with an edge from each discipline that computes them,
+                e.g. the objective and the constraints of a design problem.
+                These edges encode the dispersions of these variables
+                on the same scale as the coupling variables.
+                When not empty,
+                the outputs of the disciplines without successors
+                are no longer drawn as edges.
 
         Returns:
             The uncertain coupling graph,
@@ -357,6 +386,8 @@ class UncertainCouplingGraph:
         Raises:
             ValueError: When a variable of interest
                 was not defined as such at instantiation,
+                when an input variable is not an uncertain variable,
+                when an output variable is not a variable of interest,
                 when the multidisciplinary system has not been sampled,
                 when `log_scale` is `True`
                 and the dispersion is not encoded by the color
@@ -371,6 +402,10 @@ class UncertainCouplingGraph:
             the most dispersed coupling being drawn with the maximum thickness;
             likewise,
             the most dispersed coupling is drawn with the last color of the colormap.
+            The value of the dispersion of a scalar input or output variable
+            is written in the label of its node
+            and that of a vector one in the labels of its edges,
+            one per component.
             An infinite dispersion,
             e.g. the coefficient of variation of a non-constant component
             whose mean is zero,
@@ -387,7 +422,20 @@ class UncertainCouplingGraph:
             )
             raise ValueError(msg)
 
-        variable_names = set(self.__check_variable_names(variable_names))
+        if variable_names is None:
+            variable_names = self.__output_names
+
+        variable_names = set(
+            self.__check_names(
+                variable_names, self.__output_names, _variable_of_interest_expectation
+            )
+        )
+        input_names = self.__check_names(
+            input_names, self.__uncertain_names, _uncertain_variable_expectation
+        )
+        output_names = self.__check_names(
+            output_names, self.__output_names, _output_variable_expectation
+        )
         dependency_graph = DependencyGraph(self.__scenario.disciplines)
         edges = [
             (head_disc, tail_disc, variable_names.intersection(coupling_names))
@@ -406,9 +454,12 @@ class UncertainCouplingGraph:
             for discipline in dependency_graph.graph.nodes
         )
         coupling_names = set().union(*(names for _, _, names in edges))
-        # Only the coupling variables of interest are drawn.
+        # Only the coupling variables of interest
+        # and the input and output variables are drawn.
         output_names_to_measures = self.compute_dispersions(
-            dispersion_measure, sorted(coupling_names), absolute_spread_names
+            dispersion_measure,
+            sorted(coupling_names.union(input_names, output_names)),
+            absolute_spread_names,
         )
         spread_names = set(absolute_spread_names)
 
@@ -479,53 +530,111 @@ class UncertainCouplingGraph:
         is_standardized = not callable(dispersion_measure)
         value_format = ".1%" if is_standardized else ".3g"
 
+        def add_value(label: str, name: str, value: float) -> str:
+            """Add the value of a dispersion to a label if it is to be shown.
+
+            Args:
+                label: The label.
+                name: The name of the variable.
+                value: The value of the dispersion.
+
+            Returns:
+                The label followed by the value of the dispersion
+                for an absolute spread
+                or, if `show_values`, for a non-degenerate dispersion;
+                the label alone otherwise.
+            """
+            if isnan(value) or value == 0.0:
+                return label
+
+            if name in spread_names:
+                return f"{label}\\n{value:.3g}"
+
+            if show_values:
+                return f"{label}\\n{value:{value_format}}"
+
+            return label
+
         def get_edges(
             tail: BaseDiscipline | None, head: BaseDiscipline | None, name: str
         ) -> list[dict[str, str]]:
-            """Return the attributes of the edges of a coupling variable.
+            """Return the attributes of the edges of a variable.
 
             Args:
-                tail: The tail discipline of the edges.
+                tail: The tail discipline of the edges,
+                    `None` for the node of an input variable.
                 head: The head discipline of the edges,
-                    `None` for the outputs of a leaf discipline.
-                name: The name of the coupling variable.
+                    `None` for the node of an output variable
+                    or for the outputs of a leaf discipline.
+                name: The name of the variable.
 
             Returns:
                 The attributes of the edges, one edge per component,
                 none for an output of a leaf discipline,
-                a variable that is not of interest
+                a variable that is not drawn
                 or a degenerate component that is not shown.
             """
-            if head is None or name not in output_names_to_measures:
+            is_leaf_output = head is None and not output_names
+            if is_leaf_output or name not in output_names_to_measures:
                 return []
 
+            # The edges of a variable node are labeled only for a vector variable,
+            # as the node is labeled with the name of the variable.
+            is_variable_edge = tail is None or head is None
             measure = output_names_to_measures[name]
             size = measure.size
             edges = []
             for i, value in enumerate(measure):
-                label = repr_variable(name, i, size)
                 if isnan(value) or value == 0.0:
                     if not show_degenerate_couplings:
                         continue
 
                     attributes = _degenerate_edge_attributes
                 elif name in spread_names:
-                    label = f"{label}\\n{value:.3g}"
                     attributes = _absolute_spread_edge_attributes
                 else:
-                    if show_values:
-                        label = f"{label}\\n{value:{value_format}}"
-
                     attributes = get_encoding_attributes(get_level(value))
 
-                edges.append({"label": label, **attributes})
+                if is_variable_edge and size == 1:
+                    edges.append(dict(attributes))
+                else:
+                    label = add_value(repr_variable(name, i, size), name, value)
+                    edges.append({"label": label, **attributes})
 
             return edges
 
-        digraph = draw_coupling_graph(dependency_graph, get_edges=get_edges)
+        def get_node_attributes(name: str, is_input: bool) -> dict[str, str]:
+            """Return the attributes of the node of an input or output variable.
+
+            Args:
+                name: The name of the variable.
+                is_input: Whether the variable is an input.
+
+            Returns:
+                The attributes of the node,
+                labeled with the value of the dispersion of a scalar variable.
+            """
+            measure = output_names_to_measures[name]
+            label = name
+            if measure.size == 1:
+                label = add_value(label, name, measure[0])
+
+            node_attributes = (
+                _input_node_attributes if is_input else _output_node_attributes
+            )
+            return {"label": label, **node_attributes}
+
+        digraph = draw_coupling_graph(
+            dependency_graph,
+            get_edges=get_edges,
+            input_names=input_names,
+            output_names=output_names,
+            get_node_attributes=get_node_attributes,
+        )
         if title is None:
             measure_name = dispersion_measure if is_standardized else "Dispersion"
-            title = f"{measure_name} of the coupling variables"
+            kind = "" if input_names or output_names else "coupling "
+            title = f"{measure_name} of the {kind}variables"
 
         if title:
             digraph.attr(label=title, labelloc="t")
@@ -557,6 +666,42 @@ For each measure,
 the function computing the standardized dispersion
 and the one computing the associated absolute spread.
 """
+
+_variable_of_interest_expectation: Final[str] = (
+    "The variables of interest must be among those defined at instantiation"
+)
+"""The expectation on the names of variables of interest."""
+
+_uncertain_variable_expectation: Final[str] = (
+    "The input variables must be among the uncertain variables"
+)
+"""The expectation on the names of input variables."""
+
+_output_variable_expectation: Final[str] = (
+    "The output variables must be among the variables of interest "
+    "defined at instantiation"
+)
+"""The expectation on the names of output variables."""
+
+_variable_expectation: Final[str] = (
+    "The variables must be among the uncertain variables "
+    "and the variables of interest defined at instantiation"
+)
+"""The expectation on the names of variables whose dispersions are computed."""
+
+_input_node_attributes: Final[dict[str, str]] = {
+    "fillcolor": "lightblue",
+    "shape": "box",
+    "style": "filled",
+}
+"""The attributes of the node of an input variable."""
+
+_output_node_attributes: Final[dict[str, str]] = {
+    "fillcolor": "white",
+    "shape": "box",
+    "style": "filled",
+}
+"""The attributes of the node of an output variable."""
 
 _absolute_spread_edge_attributes: Final[dict[str, str]] = {
     "penwidth": "1",

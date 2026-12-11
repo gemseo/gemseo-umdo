@@ -134,6 +134,15 @@ and this project adheres to
   [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   draws their edges dotted, labeled with their absolute spread
   and off the scale of the other variables.
+- The arguments `input_names` and `output_names` of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  draw uncertain variables as nodes above the disciplines
+  and variables of interest,
+  e.g. the objective and the constraints of a design problem,
+  as nodes below the disciplines,
+  with edges encoding their dispersions on the same scale as the coupling variables;
+  [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+  computes the dispersions of uncertain variables too.
 
 ### Changed
 
