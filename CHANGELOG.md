@@ -146,6 +146,13 @@ and this project adheres to
   with edges encoding their dispersions on the same scale as the coupling variables;
   [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
   computes the dispersions of uncertain variables too.
+- The argument `show_degenerate_couplings` (default: `True`) of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  is whether to draw the components whose dispersion is zero or undefined
+  with thin gray dashed edges or to leave them out,
+  and its argument `degeneracy_threshold` (default: `1e-6`)
+  is the standardized dispersion below which a component is considered as such,
+  e.g. a constant component computed with round-off errors.
 
 ### Changed
 
