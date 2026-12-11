@@ -603,9 +603,12 @@ and this project adheres to
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   draws an edge of maximum thickness for an infinite dispersion,
   e.g. the coefficient of variation of a non-constant component whose mean is zero,
-  and an edge of zero thickness for an undefined dispersion,
-  e.g. the coefficient of variation of a component equal to zero;
-  previously, the thickness of this edge was `inf` or `nan`.
+  and a thin gray dashed edge for a zero or undefined dispersion,
+  e.g. a constant component
+  or the coefficient of variation of a component equal to zero,
+  or leaves it out with `show_degenerate_couplings=False`;
+  previously, the thickness of these edges was `inf`, `0` or `nan`,
+  and the label of an edge of zero or undefined thickness was drawn without its line.
 
 ## Version 4.3.0 (October 2025)
 

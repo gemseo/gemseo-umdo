@@ -113,15 +113,19 @@ def test_unknown_variable_names(disciplines, uncertain_space, snapshot):
 
 
 @pytest.mark.parametrize(
+    "show_degenerate_couplings", [True, False], ids=["shown", "left_out"]
+)
+@pytest.mark.parametrize(
     "dispersion_measure", list(UncertainCouplingGraph.DispersionMeasure)
 )
-def test_non_finite_dispersion(dispersion_measure, snapshot):
+def test_non_finite_dispersion(dispersion_measure, show_degenerate_couplings, snapshot):
     """Check the thickness of the edges for a non-finite dispersion.
 
     The coupling variable y has a zero mean and a non-zero standard deviation,
     so its infinite dispersion is drawn with the maximum thickness,
     while w is constant equal to zero,
-    so its undefined dispersion is drawn with zero thickness.
+    so its zero or undefined dispersion is drawn with a gray dashed edge
+    or left out.
     The finite dispersion of x is greater than 1 and the largest one,
     so it is also drawn with the maximum thickness,
     and the one of v is drawn proportionally.
@@ -137,19 +141,27 @@ def test_non_finite_dispersion(dispersion_measure, snapshot):
     uncertain_coupling_graph.sample(CustomDOE_Settings(samples=array([[-1.0], [1.0]])))
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
-        digraph = uncertain_coupling_graph.draw(dispersion_measure=dispersion_measure)
+        digraph = uncertain_coupling_graph.draw(
+            dispersion_measure=dispersion_measure,
+            show_degenerate_couplings=show_degenerate_couplings,
+        )
 
     assert digraph.source == snapshot
 
 
 @pytest.mark.parametrize(
+    "show_degenerate_couplings", [True, False], ids=["shown", "left_out"]
+)
+@pytest.mark.parametrize(
     "dispersion_measure", list(UncertainCouplingGraph.DispersionMeasure)
 )
-def test_no_positive_finite_dispersion(dispersion_measure, snapshot):
+def test_no_positive_finite_dispersion(
+    dispersion_measure, show_degenerate_couplings, snapshot
+):
     """Check the thickness of the edges when no dispersion is positive and finite.
 
     The infinite dispersion of y is drawn with the maximum thickness
-    and the undefined dispersion of w with zero thickness,
+    and the zero or undefined dispersion of w with a gray dashed edge or left out,
     although there is no finite dispersion to scale them.
     """
     disciplines = [
@@ -164,7 +176,9 @@ def test_no_positive_finite_dispersion(dispersion_measure, snapshot):
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         digraph = uncertain_coupling_graph.draw(
-            maximum_thickness=10, dispersion_measure=dispersion_measure
+            maximum_thickness=10,
+            dispersion_measure=dispersion_measure,
+            show_degenerate_couplings=show_degenerate_couplings,
         )
 
     assert digraph.source == snapshot
