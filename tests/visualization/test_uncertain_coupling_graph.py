@@ -133,32 +133,50 @@ def test_compute_dispersions(toy_graph, dispersion_measure, expected):
 
 
 @pytest.mark.parametrize(
-    ("dispersion_measure", "expected_relative", "expected_absolute"),
+    ("dispersion_measure", "variable_names", "absolute_spread_names", "expected"),
     [
-        (UncertainCouplingGraph.DispersionMeasure.CV, sqrt(1.25) / 2.5, sqrt(1.25)),
-        (UncertainCouplingGraph.DispersionMeasure.QCD, 0.3, 1.5),
+        (
+            UncertainCouplingGraph.DispersionMeasure.CV,
+            ["a", "b"],
+            ["b", "z"],
+            {"a": sqrt(1.25) / 2.5, "b": sqrt(1.25)},
+        ),
+        (
+            UncertainCouplingGraph.DispersionMeasure.QCD,
+            ["a", "b"],
+            ["b", "z"],
+            {"a": 0.3, "b": 1.5},
+        ),
+        (UncertainCouplingGraph.DispersionMeasure.QCD, ["b"], ["b"], {"b": 1.5}),
     ],
-    ids=["CV", "QCD"],
+    ids=["CV", "QCD", "absolute_spread_only"],
 )
 def test_compute_dispersions_with_absolute_spread(
-    toy_graph, dispersion_measure, expected_relative, expected_absolute
+    toy_graph, dispersion_measure, variable_names, absolute_spread_names, expected
 ):
-    """Check the absolute spread of b, i.e. its standard deviation or its IQR."""
+    """Check the absolute spread of b, i.e. its standard deviation or its IQR.
+
+    The absolute spread of z is ignored as z is not among the variable names.
+    """
     dispersions = toy_graph.compute_dispersions(
-        dispersion_measure, variable_names=["a", "b"], absolute_spread_names=["b", "z"]
+        dispersion_measure,
+        variable_names=variable_names,
+        absolute_spread_names=absolute_spread_names,
     )
-    assert dispersions.keys() == {"a", "b"}
-    assert_allclose(dispersions["a"], [expected_relative])
-    assert_allclose(dispersions["b"], [expected_absolute])
+    assert dispersions.keys() == expected.keys()
+    for name, value in expected.items():
+        assert_allclose(dispersions[name], [value])
 
 
-def test_compute_dispersions_with_absolute_spread_only(toy_graph):
-    """Check the dispersions when all the variables use their absolute spread."""
-    dispersions = toy_graph.compute_dispersions(
-        variable_names=["b"], absolute_spread_names=["b"]
-    )
-    assert dispersions.keys() == {"b"}
-    assert_allclose(dispersions["b"], [1.5])
+@pytest.mark.parametrize(
+    "dispersion_measure", ["cv", "foo"], ids=["lower_case", "unknown"]
+)
+def test_compute_dispersions_with_wrong_measure_name(
+    toy_graph, dispersion_measure, snapshot
+):
+    """Check the error raised with a wrong name of dispersion measure."""
+    with assert_exception(ValueError, snapshot):
+        toy_graph.compute_dispersions(dispersion_measure)
 
 
 @pytest.mark.parametrize(
@@ -175,14 +193,20 @@ def test_absolute_spread_error(toy_graph, kwargs, snapshot):
         toy_graph.compute_dispersions(**kwargs)
 
 
-@pytest.mark.parametrize("show_values", [False, True], ids=["no_values", "values"])
-def test_draw_absolute_spread(toy_graph, show_values, snapshot):
+@pytest.mark.parametrize(
+    ("absolute_spread_names", "show_values"),
+    [(["b"], False), (["b"], True), ((name for name in ["b"]), False)],
+    ids=["no_values", "values", "generator"],
+)
+def test_draw_absolute_spread(toy_graph, absolute_spread_names, show_values, snapshot):
     """Check the dotted edge of b labeled with its absolute spread.
 
     The absolute spread of b is left out of the scale,
     so a is drawn with the maximum thickness.
     """
-    digraph = toy_graph.draw(absolute_spread_names=["b"], show_values=show_values)
+    digraph = toy_graph.draw(
+        absolute_spread_names=absolute_spread_names, show_values=show_values
+    )
     assert digraph.source == snapshot
 
 
@@ -217,6 +241,16 @@ def test_draw_inputs_outputs(toy_graph, show_degenerate_couplings, snapshot):
         output_names=["z"],
         show_degenerate_couplings=show_degenerate_couplings,
     )
+    assert digraph.source == snapshot
+
+
+def test_draw_output_coupling_not_of_interest(toy_graph, snapshot):
+    """Check that an output coupling left out of the variable names is not a coupling.
+
+    The coupling b is drawn as an output variable
+    but not as a coupling between D1 and D2.
+    """
+    digraph = toy_graph.draw(variable_names=["a"], output_names=["b"])
     assert digraph.source == snapshot
 
 
@@ -260,20 +294,25 @@ def test_compute_dispersions_with_variable_names(toy_graph):
     assert list(dispersions) == ["b", "a"]
 
 
-@pytest.mark.parametrize(
-    "use_samples",
-    [
-        lambda graph: graph.dataset,
-        lambda graph: graph.compute_dispersions(),
-        lambda graph: graph.draw(),
-    ],
-    ids=["dataset", "compute_dispersions", "draw"],
-)
-def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
-    """Check that the samples are required."""
+def test_dataset_without_samples(disciplines, uncertain_space, snapshot):
+    """Check that the dataset requires the samples."""
     uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
     with assert_exception(ValueError, snapshot):
-        use_samples(uncertain_coupling_graph)
+        uncertain_coupling_graph.dataset  # noqa: B018
+
+
+def test_compute_dispersions_without_samples(disciplines, uncertain_space, snapshot):
+    """Check that compute_dispersions() requires the samples."""
+    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
+    with assert_exception(ValueError, snapshot):
+        uncertain_coupling_graph.compute_dispersions()
+
+
+def test_draw_without_samples(disciplines, uncertain_space, snapshot):
+    """Check that draw() requires the samples."""
+    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
+    with assert_exception(ValueError, snapshot):
+        uncertain_coupling_graph.draw()
 
 
 @pytest.mark.parametrize(
@@ -363,15 +402,24 @@ def test_no_coupling_names(uncertain_coupling_graph):
     assert "->" not in digraph.source
 
 
-@pytest.mark.parametrize("method_name", ["draw", "compute_dispersions"])
-def test_unknown_variable_names(disciplines, uncertain_space, method_name, snapshot):
-    """Check the rejection of the variables not defined at instantiation."""
+def test_draw_unknown_variable_names(disciplines, uncertain_space, snapshot):
+    """Check that draw() rejects the variables not defined at instantiation."""
     uncertain_coupling_graph = UncertainCouplingGraph(
         disciplines, uncertain_space, variable_names=["y_21"]
     )
-    method = getattr(uncertain_coupling_graph, method_name)
     with assert_exception(ValueError, snapshot):
-        method(variable_names=["y_21", "y_12"])
+        uncertain_coupling_graph.draw(variable_names=["y_21", "y_12"])
+
+
+def test_compute_dispersions_unknown_variable_names(
+    disciplines, uncertain_space, snapshot
+):
+    """Check that compute_dispersions() rejects the unknown variables."""
+    uncertain_coupling_graph = UncertainCouplingGraph(
+        disciplines, uncertain_space, variable_names=["y_21"]
+    )
+    with assert_exception(ValueError, snapshot):
+        uncertain_coupling_graph.compute_dispersions(variable_names=["y_21", "y_12"])
 
 
 @pytest.mark.parametrize(

@@ -5,6 +5,21 @@
 # name: test_absolute_spread_error[unknown_name]
   "The variables must be among the uncertain variables and the variables of interest defined at instantiation; got unknown ones: 'foo'."
 # ---
+# name: test_compute_dispersions_unknown_variable_names
+  "The variables must be among the uncertain variables and the variables of interest defined at instantiation; got unknown ones: 'y_12'."
+# ---
+# name: test_compute_dispersions_with_wrong_measure_name[lower_case]
+  "The dispersion measure must be a function or one of 'CV' and 'QCD'; got 'cv'."
+# ---
+# name: test_compute_dispersions_with_wrong_measure_name[unknown]
+  "The dispersion measure must be a function or one of 'CV' and 'QCD'; got 'foo'."
+# ---
+# name: test_compute_dispersions_without_samples
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_dataset_without_samples
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
 # name: test_degeneracy_threshold[callable_measure]
   '''
   digraph {
@@ -13,7 +28,7 @@
   	d1 [label=D2]
   	d0 -> d1 [label="c\n8.16e-10" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
-  c, c, c" penwidth=0.0]
+  c, c, c" penwidth=0.1]
   	d0 -> d1 [label="y\n0.408" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
   y, y, y" penwidth=5.0]
@@ -47,7 +62,7 @@
   	d1 [label=D2]
   	d0 -> d1 [label="c\n0.0%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
-  c, c, c" penwidth=0.0]
+  c, c, c" penwidth=0.1]
   	d0 -> d1 [label="y\n40.8%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
   y, y, y" penwidth=5.0]
@@ -72,13 +87,13 @@
   y_23, y_23, y_23" penwidth=1.53]
   	d0 -> d3 [label=y_24 labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
   
-  y_24, y_24, y_24" penwidth=0.0]
+  y_24, y_24, y_24" penwidth=0.1]
   	d1 -> d0 [label="y_12[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=5.0]
   	d1 -> d0 [label="y_12[1]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
-  y_12, y_12, y_12" penwidth=0.0]
+  y_12, y_12, y_12" penwidth=0.1]
   	d1 -> d3 [label="y_14[0]" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=5.0]
@@ -87,13 +102,13 @@
   y_14, y_14, y_14" penwidth=2.23]
   	d2 -> d0 [label=y_32 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
   
-  y_32, y_32, y_32" penwidth=0.0]
+  y_32, y_32, y_32" penwidth=0.1]
   	d2 -> d1 [label=y_31 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
   
   y_31, y_31, y_31" penwidth=2.73]
   	d2 -> d3 [label=y_34 labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
-  y_34, y_34, y_34" penwidth=0.0]
+  y_34, y_34, y_34" penwidth=0.1]
   	label="Dispersion of the coupling variables" labelloc=t
   }
   
@@ -560,7 +575,7 @@
   y_12, y_12, y_12" penwidth=0.23]
   	d1 -> d0 [label="y_12[1]\n0.5%" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
-  y_12, y_12, y_12" penwidth=0.04]
+  y_12, y_12, y_12" penwidth=0.1]
   	d1 -> d3 [label="y_14[0]\n3.2%" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=0.23]
@@ -827,13 +842,13 @@
   y_23, y_23, y_23" penwidth=1.53]
   	d0 -> d3 [label="y_24\n0.8" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
   
-  y_24, y_24, y_24" penwidth=0.0]
+  y_24, y_24, y_24" penwidth=0.1]
   	d1 -> d0 [label="y_12[0]\n2.21e+03" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=5.0]
   	d1 -> d0 [label="y_12[1]\n0.00788" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
-  y_12, y_12, y_12" penwidth=0.0]
+  y_12, y_12, y_12" penwidth=0.1]
   	d1 -> d3 [label="y_14[0]\n2.21e+03" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=5.0]
@@ -842,14 +857,31 @@
   y_14, y_14, y_14" penwidth=2.23]
   	d2 -> d0 [label="y_32\n0.0894" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
   
-  y_32, y_32, y_32" penwidth=0.0]
+  y_32, y_32, y_32" penwidth=0.1]
   	d2 -> d1 [label="y_31\n1.21e+03" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
   
   y_31, y_31, y_31" penwidth=2.73]
   	d2 -> d3 [label="y_34\n0.0517" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
-  y_34, y_34, y_34" penwidth=0.0]
+  y_34, y_34, y_34" penwidth=0.1]
   	label="Dispersion of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw_absolute_spread[generator]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=5.0]
+  	d0 -> d1 [label="b\n1.5" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  b, b, b" penwidth=1 style=dotted]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
@@ -955,11 +987,38 @@
   
   '''
 # ---
+# name: test_draw_output_coupling_not_of_interest
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	subgraph sink_nodes {
+  		rank=sink
+  		out0 [label=b fillcolor=white shape=box style=filled]
+  	}
+  	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=5.0]
+  	d0 -> out0 [edgetooltip="Global name, Name in discipline 'D1'
+  
+  b, b" penwidth=5.0]
+  	label="QCD of the variables" labelloc=t
+  }
+  
+  '''
+# ---
 # name: test_draw_unknown_input_output[input_not_uncertain]
   "The input variables must be among the uncertain variables; got unknown ones: 'a'."
 # ---
 # name: test_draw_unknown_input_output[output_not_of_interest]
   "The output variables must be among the variables of interest defined at instantiation; got unknown ones: 'u'."
+# ---
+# name: test_draw_unknown_variable_names
+  "The variables of interest must be among those defined at instantiation; got unknown ones: 'y_12'."
+# ---
+# name: test_draw_without_samples
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---
 # name: test_log_scale_with_a_single_dispersion
   '''
@@ -1215,19 +1274,4 @@
   }
   
   '''
-# ---
-# name: test_unknown_variable_names[compute_dispersions]
-  "The variables must be among the uncertain variables and the variables of interest defined at instantiation; got unknown ones: 'y_12'."
-# ---
-# name: test_unknown_variable_names[draw]
-  "The variables of interest must be among those defined at instantiation; got unknown ones: 'y_12'."
-# ---
-# name: test_without_samples[compute_dispersions]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
-# name: test_without_samples[dataset]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
-# name: test_without_samples[draw]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---

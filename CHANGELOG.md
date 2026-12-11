@@ -112,7 +112,8 @@ and this project adheres to
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   can encode the dispersion by the color of the edges
   instead of their thickness,
-  with `edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR`,
+  with `edge_encoding` set to `COLOR`, a member of
+  [UncertainCouplingGraph.EdgeEncoding][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.EdgeEncoding],
   on the part `color_map_range` (default: `(0.35, 1.0)`)
   of the matplotlib colormap `color_map` (default: `"YlOrRd"`),
   from the least to the most dispersed coupling,
@@ -405,7 +406,8 @@ and this project adheres to
   and raised a `KeyError` otherwise.
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   scales the thickness of the edges by the largest finite absolute dispersion,
-  so that the most dispersed coupling is drawn with `maximum_thickness`;
+  so that the most dispersed coupling is drawn with `maximum_thickness`
+  and the other non-degenerate couplings with a thickness of at least 0.1;
   previously, the thickness was the dispersion times `maximum_thickness`,
   which could exceed `maximum_thickness`
   as a dispersion measure can be greater than 1;

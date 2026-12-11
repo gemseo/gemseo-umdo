@@ -174,6 +174,7 @@ class UncertainCouplingGraph:
     def compute_dispersions(
         self,
         dispersion_measure: DispersionMeasure
+        | str
         | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
         absolute_spread_names: Iterable[str] = (),
@@ -181,7 +182,8 @@ class UncertainCouplingGraph:
         """Compute the absolute dispersions of variables.
 
         Args:
-            dispersion_measure: A standardized measure of dispersion
+            dispersion_measure: A standardized measure of dispersion, or its name,
+                e.g. `"CV"`,
                 or a function computing the dispersion of a variable from its sample.
             variable_names: The names of the variables,
                 among the uncertain variables
@@ -210,12 +212,17 @@ class UncertainCouplingGraph:
             e.g. the coefficient of variation of a component equal to zero.
 
         Raises:
-            ValueError: When a variable is
+            ValueError: When `dispersion_measure` is neither the name
+                of a standardized measure of dispersion nor a function,
+                when a variable is
                 neither an uncertain variable nor a variable of interest,
                 when the multidisciplinary system has not been sampled
                 or when `absolute_spread_names` is used
                 with a function computing the dispersion.
         """
+        if not callable(dispersion_measure):
+            dispersion_measure = self.__get_dispersion_measure(dispersion_measure)
+
         if variable_names is None:
             variable_names = self.__output_names
 
@@ -263,6 +270,30 @@ class UncertainCouplingGraph:
 
         return {name: absolute(name_to_dispersion[name]) for name in variable_names}
 
+    @classmethod
+    def __get_dispersion_measure(cls, name: str) -> DispersionMeasure:
+        """Return a standardized measure of dispersion from its name.
+
+        Args:
+            name: The name of the standardized measure of dispersion.
+
+        Returns:
+            The standardized measure of dispersion.
+
+        Raises:
+            ValueError: When the name is not that of
+                a standardized measure of dispersion.
+        """
+        try:
+            return cls.DispersionMeasure(name)
+        except ValueError as error:
+            names = pretty_repr([measure.value for measure in cls.DispersionMeasure])
+            msg = (
+                "The dispersion measure must be a function or one of "
+                f"{names}; got {name!r}."
+            )
+            raise ValueError(msg) from error
+
     @staticmethod
     def __check_names(
         names: Iterable[str], known_names: Iterable[str], expectation: str
@@ -293,6 +324,7 @@ class UncertainCouplingGraph:
         self,
         maximum_thickness: float = 5.0,
         dispersion_measure: DispersionMeasure
+        | str
         | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
         show_degenerate_couplings: bool = True,
@@ -317,7 +349,11 @@ class UncertainCouplingGraph:
             maximum_thickness: The maximum thickness of a line,
                 given to the edge of the most dispersed coupling
                 when the dispersion is encoded by the thickness.
-            dispersion_measure: A standardized measure of dispersion
+                The edges of the other non-degenerate components
+                are at least 0.1 thick, or `maximum_thickness` if smaller,
+                so that they remain visible.
+            dispersion_measure: A standardized measure of dispersion, or its name,
+                e.g. `"CV"`,
                 or a function computing the dispersion of a variable from its sample.
             variable_names: The names of the coupling variables of interest,
                 among those defined at instantiation.
@@ -406,7 +442,9 @@ class UncertainCouplingGraph:
             [draw_coupling_graph()][gemseo.post.graph.draw_coupling_graph].
 
         Raises:
-            ValueError: When a variable of interest
+            ValueError: When `dispersion_measure` is neither the name
+                of a standardized measure of dispersion nor a function,
+                when a variable of interest
                 was not defined as such at instantiation,
                 when an input variable is not an uncertain variable,
                 when an output variable is not a variable of interest,
@@ -440,6 +478,8 @@ class UncertainCouplingGraph:
             is drawn with a thin gray dashed edge
             or left out, see `show_degenerate_couplings`.
         """
+        # absolute_spread_names is read twice, so an iterator must not be consumed.
+        absolute_spread_names = tuple(absolute_spread_names)
         if log_scale and edge_encoding != self.EdgeEncoding.COLOR:
             msg = (
                 "The logarithmic scale requires to encode the dispersion by the color; "
@@ -568,6 +608,7 @@ class UncertainCouplingGraph:
                 }
 
         else:
+            minimum_thickness = min(_minimum_edge_thickness, maximum_thickness)
 
             def get_encoding_attributes(level: float) -> dict[str, str]:
                 """Return the attributes of an edge encoding a level by its thickness.
@@ -578,7 +619,8 @@ class UncertainCouplingGraph:
                 Returns:
                     The attributes of the edge.
                 """
-                return {"penwidth": str(round(level * maximum_thickness, 2))}
+                thickness = max(round(level * maximum_thickness, 2), minimum_thickness)
+                return {"penwidth": str(thickness)}
 
         value_format = ".1%" if is_standardized else ".3g"
 
@@ -624,16 +666,22 @@ class UncertainCouplingGraph:
             Returns:
                 The attributes of the edges, one edge per component,
                 none for an output of a leaf discipline,
-                a variable that is not drawn
+                a variable that is not drawn,
+                e.g. an input or output variable between two disciplines
+                that is not among the coupling variables of interest,
                 or a degenerate component that is not shown.
             """
             is_leaf_output = head is None and not output_names
-            if is_leaf_output or name not in output_names_to_measures:
+            is_variable_edge = tail is None or head is None
+            if (
+                is_leaf_output
+                or name not in output_names_to_measures
+                or (not is_variable_edge and name not in coupling_names)
+            ):
                 return []
 
             # The edges of a variable node are labeled only for a vector variable,
             # as the node is labeled with the name of the variable.
-            is_variable_edge = tail is None or head is None
             measure = output_names_to_measures[name]
             is_degenerate = name_to_degeneracy[name]
             size = measure.size
@@ -774,3 +822,9 @@ _degenerate_edge_attributes: Final[dict[str, str]] = {
 
 _colored_edge_thickness: Final[str] = "3"
 """The thickness of an edge whose color encodes the dispersion."""
+
+_minimum_edge_thickness: Final[float] = 0.1
+"""The minimum thickness of an edge whose thickness encodes a positive dispersion.
+
+It prevents a small dispersion from being drawn with an invisible edge.
+"""
