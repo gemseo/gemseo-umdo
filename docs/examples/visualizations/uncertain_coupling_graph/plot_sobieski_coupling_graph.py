@@ -81,3 +81,15 @@ uncertain_coupling_graph.draw()
 # Use [save_graph()][gemseo.post.graph.save_graph]
 # to save it on the disk,
 # e.g. `save_graph(uncertain_coupling_graph.draw(), "graph.pdf")`.
+
+# %%
+# The dispersions of a few percent are hard to rank by eye from the thicknesses;
+# we can encode them by the color of the edges
+# and write their values in the labels:
+uncertain_coupling_graph.draw(
+    edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR, show_values=True
+)
+
+# %%
+# The values of the dispersions are also available:
+uncertain_coupling_graph.compute_dispersions()
