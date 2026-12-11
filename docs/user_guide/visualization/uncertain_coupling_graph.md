@@ -161,6 +161,26 @@ with the argument `variable_names` (all coupling variables are displayed by defa
 The float argument `maximum_thickness` can be used
 to set the maximum edge thickness.
 
+The following figures illustrate these options
+on a toy problem with three disciplines `D1`, `D2` and `D3`
+and two standard Gaussian uncertain variables $u_1$ and $u_2$,
+sampled 200 times
+and drawn with the CV:
+
+- $y_1=1+0.05u_1$, $y_4=1+0.02u_2$ and $y_5=y_1(1+0.03u_2)$,
+  whose CVs are between 2 % and 6 %,
+- $y_2=2$, which is constant,
+- $y_3=0$, which is identically zero,
+- $g=y_1+y_4-1.95$, a margin whose zero is a threshold.
+
+![Uncertain coupling graph with the thickness encoding](../../images/uncertain_coupling_graph_thickness.png)
+
+*`graph.draw(dispersion_measure="CV")`:
+the constant coupling $y_2$ and the zero coupling $y_3$
+are drawn with gray dashed edges,
+and the large CV of the margin $g$ (about 108 %)
+makes the other edges thin.*
+
 When the dispersions span less than a decade,
 the thicknesses are hard to rank by eye
 and the color reads better:
@@ -172,6 +192,12 @@ with a logarithmic scale if `log_scale` is `True`.
 The argument `show_values` writes the dispersions
 under the names of the coupling variables,
 so that the graph can be read without a legend.
+
+![Uncertain coupling graph with the color encoding](../../images/uncertain_coupling_graph_color.png)
+
+*`graph.draw(dispersion_measure="CV", edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR, show_values=True)`:
+the CVs are written in the labels,
+but the margin $g$ still stretches the color scale.*
 
 The coupling variables with a zero or undefined dispersion
 can be left out with `show_degenerate_couplings=False`.
@@ -189,6 +215,12 @@ and the interquartile range for the QCD;
 their edges are dotted,
 labeled with the value of the absolute spread
 and left out of the scale of the other variables.
+
+![Uncertain coupling graph with an absolute spread](../../images/uncertain_coupling_graph_absolute_spread.png)
+
+*`graph.draw(dispersion_measure="CV", edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR, show_values=True, absolute_spread_names=["g"])`:
+the margin $g$ is drawn dotted with its standard deviation,
+so that the CVs between 2 % and 6 % span the colormap.*
 
 ### Values
 
