@@ -159,7 +159,7 @@ It is also possible to filter some coupling variables
 with the argument `variable_names` (all coupling variables are displayed by default).
 
 The float argument `maximum_thickness` can be used
-to set the maximum edge thickness.
+to set the maximum edge thickness (5 by default).
 
 The following figures illustrate these options
 on a toy problem with three disciplines `D1`, `D2` and `D3`
