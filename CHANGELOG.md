@@ -122,6 +122,18 @@ and this project adheres to
   e.g. `"CV of the coupling variables"`,
   which can be changed with `title`;
   its argument `maximum_thickness` accepts a float.
+- The argument `absolute_spread_names` of
+  [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+  and
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  lists the variables whose absolute spread is used
+  instead of their standardized dispersion,
+  namely the standard deviation instead of the coefficient of variation
+  and the interquartile range instead of the quartile coefficient of dispersion,
+  e.g. for a constraint margin whose zero is a threshold;
+  [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  draws their edges dotted, labeled with their absolute spread
+  and off the scale of the other variables.
 
 ### Changed
 

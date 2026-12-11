@@ -132,6 +132,60 @@ def test_compute_dispersions(toy_graph, dispersion_measure, expected):
     assert_allclose(dispersions["b"], [expected])
 
 
+@pytest.mark.parametrize(
+    ("dispersion_measure", "expected_relative", "expected_absolute"),
+    [
+        (UncertainCouplingGraph.DispersionMeasure.CV, sqrt(1.25) / 2.5, sqrt(1.25)),
+        (UncertainCouplingGraph.DispersionMeasure.QCD, 0.3, 1.5),
+    ],
+    ids=["CV", "QCD"],
+)
+def test_compute_dispersions_with_absolute_spread(
+    toy_graph, dispersion_measure, expected_relative, expected_absolute
+):
+    """Check the absolute spread of b, i.e. its standard deviation or its IQR."""
+    dispersions = toy_graph.compute_dispersions(
+        dispersion_measure, variable_names=["a", "b"], absolute_spread_names=["b", "z"]
+    )
+    assert dispersions.keys() == {"a", "b"}
+    assert_allclose(dispersions["a"], [expected_relative])
+    assert_allclose(dispersions["b"], [expected_absolute])
+
+
+def test_compute_dispersions_with_absolute_spread_only(toy_graph):
+    """Check the dispersions when all the variables use their absolute spread."""
+    dispersions = toy_graph.compute_dispersions(
+        variable_names=["b"], absolute_spread_names=["b"]
+    )
+    assert dispersions.keys() == {"b"}
+    assert_allclose(dispersions["b"], [1.5])
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"absolute_spread_names": ["foo"]},
+        {"absolute_spread_names": ["b"], "dispersion_measure": lambda x: x.std(0)},
+    ],
+    ids=["unknown_name", "callable_measure"],
+)
+def test_absolute_spread_error(toy_graph, kwargs, snapshot):
+    """Check the errors raised with absolute_spread_names."""
+    with assert_exception(ValueError, snapshot):
+        toy_graph.compute_dispersions(**kwargs)
+
+
+@pytest.mark.parametrize("show_values", [False, True], ids=["no_values", "values"])
+def test_draw_absolute_spread(toy_graph, show_values, snapshot):
+    """Check the dotted edge of b labeled with its absolute spread.
+
+    The absolute spread of b is left out of the scale,
+    so a is drawn with the maximum thickness.
+    """
+    digraph = toy_graph.draw(absolute_spread_names=["b"], show_values=show_values)
+    assert digraph.source == snapshot
+
+
 def test_compute_dispersions_with_variable_names(toy_graph):
     """Check the dispersions of a selection of variables, without duplicates."""
     dispersions = toy_graph.compute_dispersions(variable_names=["b", "a", "b"])
