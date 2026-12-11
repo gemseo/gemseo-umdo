@@ -140,7 +140,7 @@
   
   '''
 # ---
-# name: test_no_positive_finite_dispersion[CV]
+# name: test_no_positive_finite_dispersion[CV-left_out]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -150,14 +150,11 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=10.0]
-  	d1 -> d2 [label=w labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
-  
-  w, w, w" penwidth=0.0]
   }
   
   '''
 # ---
-# name: test_no_positive_finite_dispersion[QCD]
+# name: test_no_positive_finite_dispersion[CV-shown]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -167,14 +164,45 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=10.0]
-  	d1 -> d2 [label=w labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
+  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
-  w, w, w" penwidth=0.0]
+  w, w, w" penwidth=1 style=dashed]
   }
   
   '''
 # ---
-# name: test_non_finite_dispersion[CV]
+# name: test_no_positive_finite_dispersion[QCD-left_out]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=10.0]
+  }
+  
+  '''
+# ---
+# name: test_no_positive_finite_dispersion[QCD-shown]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=10.0]
+  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
+  
+  w, w, w" penwidth=1 style=dashed]
+  }
+  
+  '''
+# ---
+# name: test_non_finite_dispersion[CV-left_out]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -190,14 +218,11 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=30.0]
-  	d1 -> d2 [label=w labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
-  
-  w, w, w" penwidth=0.0]
   }
   
   '''
 # ---
-# name: test_non_finite_dispersion[QCD]
+# name: test_non_finite_dispersion[CV-shown]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -213,9 +238,52 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=30.0]
-  	d1 -> d2 [label=w labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
+  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
-  w, w, w" penwidth=0.0]
+  w, w, w" penwidth=1 style=dashed]
+  }
+  
+  '''
+# ---
+# name: test_non_finite_dispersion[QCD-left_out]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=v labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  v, v, v" penwidth=1.88]
+  	d0 -> d2 [label=x labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  x, x, x" penwidth=30.0]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=30.0]
+  }
+  
+  '''
+# ---
+# name: test_non_finite_dispersion[QCD-shown]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=v labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  v, v, v" penwidth=1.88]
+  	d0 -> d2 [label=x labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  x, x, x" penwidth=30.0]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=30.0]
+  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
+  
+  w, w, w" penwidth=1 style=dashed]
   }
   
   '''

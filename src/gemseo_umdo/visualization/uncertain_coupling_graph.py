@@ -31,9 +31,9 @@ from gemseo.util.string import repr_variable
 from numpy import absolute
 from numpy import errstate
 from numpy import hstack
-from numpy import inf
 from numpy import isfinite
-from numpy import nan_to_num
+from numpy import isinf
+from numpy import isnan
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -124,6 +124,7 @@ class UncertainCouplingGraph:
         maximum_thickness: int = 30,
         dispersion_measure: DispersionMeasure = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
+        show_degenerate_couplings: bool = True,
     ) -> Digraph:
         """Draw the uncertain coupling graph.
 
@@ -139,6 +140,13 @@ class UncertainCouplingGraph:
                 among those defined at instantiation.
                 If `None`,
                 use all the coupling variables of interest defined at instantiation.
+            show_degenerate_couplings: Whether to draw the components of the couplings
+                whose dispersion is zero or undefined,
+                e.g. a constant component
+                or, for the coefficient of variation,
+                a component identically equal to zero,
+                with thin gray dashed edges.
+                Otherwise, leave them out.
 
         Returns:
             The uncertain coupling graph,
@@ -157,9 +165,10 @@ class UncertainCouplingGraph:
             e.g. the coefficient of variation of a non-constant component
             whose mean is zero,
             is drawn with the maximum thickness,
-            while an undefined dispersion,
+            while a zero or undefined dispersion,
             e.g. the coefficient of variation of a component equal to zero,
-            is drawn with zero thickness.
+            is drawn with a thin gray dashed edge
+            or left out, see `show_degenerate_couplings`.
         """
         if variable_names is None:
             variable_names = self.__output_names
@@ -213,28 +222,21 @@ class UncertainCouplingGraph:
                     EmpiricalStatistics(dataset)
                 )
 
-            # The absolute measures are scaled by the largest finite one,
-            # so that the most dispersed coupling is drawn with the maximum thickness;
-            # an infinite measure is also drawn with the maximum thickness
-            # and an undefined one with zero thickness.
             output_names_to_measures = {
-                name: nan_to_num(absolute(measure), nan=0.0, posinf=inf)
+                name: absolute(measure)
                 for name, measure in output_names_to_measures.items()
             }
-            largest_finite_measure = max(
-                (
-                    measure[isfinite(measure)].max(initial=0.0)
-                    for measure in output_names_to_measures.values()
-                ),
-                default=0.0,
-            )
-            if largest_finite_measure == 0.0:
-                largest_finite_measure = 1.0
 
-            output_names_to_measures = {
-                name: nan_to_num(measure / largest_finite_measure, posinf=1.0)
-                for name, measure in output_names_to_measures.items()
-            }
+        # The absolute measures are scaled by the largest finite one,
+        # so that the most dispersed coupling is drawn with the maximum thickness;
+        # an infinite measure is also drawn with the maximum thickness.
+        largest_finite_measure = max(
+            (
+                measure[isfinite(measure)].max(initial=0.0)
+                for measure in output_names_to_measures.values()
+            ),
+            default=0.0,
+        )
 
         def get_edges(
             tail: BaseDiscipline | None, head: BaseDiscipline | None, name: str
@@ -249,21 +251,30 @@ class UncertainCouplingGraph:
 
             Returns:
                 The attributes of the edges, one edge per component,
-                none for an output of a leaf discipline
-                or a variable that is not of interest.
+                none for an output of a leaf discipline,
+                a variable that is not of interest
+                or a degenerate component that is not shown.
             """
             if head is None or name not in output_names_to_measures:
                 return []
 
             measure = output_names_to_measures[name]
             size = measure.size
-            return [
-                {
-                    "label": repr_variable(name, i, size),
-                    "penwidth": str(round(measure[i] * maximum_thickness, 2)),
-                }
-                for i in range(size)
-            ]
+            edges = []
+            for i, value in enumerate(measure):
+                label = repr_variable(name, i, size)
+                if isnan(value) or value == 0.0:
+                    if show_degenerate_couplings:
+                        edges.append({"label": label, **_degenerate_edge_attributes})
+                    continue
+
+                level = 1.0 if isinf(value) else value / largest_finite_measure
+                edges.append({
+                    "label": label,
+                    "penwidth": str(round(level * maximum_thickness, 2)),
+                })
+
+            return edges
 
         return draw_coupling_graph(dependency_graph, get_edges=get_edges)
 
@@ -282,3 +293,10 @@ _disp_meas_to_function: Final[
     ),
 }
 """The functions computing the dispersion measures from empirical statistics."""
+
+_degenerate_edge_attributes: Final[dict[str, str]] = {
+    "color": "gray",
+    "penwidth": "1",
+    "style": "dashed",
+}
+"""The attributes of the edge of a component with a zero or undefined dispersion."""
