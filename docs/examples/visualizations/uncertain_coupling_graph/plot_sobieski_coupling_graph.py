@@ -91,5 +91,17 @@ uncertain_coupling_graph.draw(
 )
 
 # %%
+# We can also draw where the uncertainty enters the process,
+# here the uncertain variables `x_2` and `x_3` above the disciplines,
+# and which outputs of interest it reaches,
+# here the range `y_4` below the disciplines:
+uncertain_coupling_graph.draw(
+    edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR,
+    show_values=True,
+    input_names=["x_2", "x_3"],
+    output_names=["y_4"],
+)
+
+# %%
 # The values of the dispersions are also available:
 uncertain_coupling_graph.compute_dispersions()

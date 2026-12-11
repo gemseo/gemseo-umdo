@@ -163,12 +163,13 @@ to set the maximum edge thickness (5 by default).
 
 The following figures illustrate these options
 on a toy problem with three disciplines `D1`, `D2` and `D3`
-and two standard Gaussian uncertain variables $u_1$ and $u_2$,
+and two Gaussian uncertain variables
+$u_1\sim\mathcal{N}(1,0.05^2)$ and $u_2\sim\mathcal{N}(1,0.03^2)$,
 sampled 200 times
 and drawn with the CV:
 
-- $y_1=1+0.05u_1$, $y_4=1+0.02u_2$ and $y_5=y_1(1+0.03u_2)$,
-  whose CVs are between 2 % and 6 %,
+- $y_1=u_1$, $y_4=\sqrt{u_2}$ and $y_5=y_1u_2$,
+  whose CVs are between 1.5 % and 6 %,
 - $y_2=2$, which is constant,
 - $y_3=0$, which is identically zero,
 - $g=y_1+y_4-1.95$, a margin whose zero is a threshold.
@@ -178,7 +179,7 @@ and drawn with the CV:
 *`graph.draw(dispersion_measure="CV")`:
 the constant coupling $y_2$ and the zero coupling $y_3$
 are drawn with gray dashed edges,
-and the large CV of the margin $g$ (about 108 %)
+and the large CV of the margin $g$ (about 105 %)
 makes the other edges thin.*
 
 When the dispersions span less than a decade,
@@ -220,13 +221,36 @@ and left out of the scale of the other variables.
 
 *`graph.draw(dispersion_measure="CV", edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR, show_values=True, absolute_spread_names=["g"])`:
 the margin $g$ is drawn dotted with its standard deviation,
-so that the CVs between 2 % and 6 % span the colormap.*
+so that the CVs between 1.5 % and 6 % span the colormap.*
+
+The coupling graph shows how the uncertainty propagates between the disciplines.
+To also show where it enters the process
+and which outputs of interest it reaches,
+the argument `input_names` draws uncertain variables
+as nodes above the disciplines,
+with an edge to each discipline that has them as inputs,
+and the argument `output_names` draws variables of interest,
+e.g. the objective and the constraints of a design problem,
+as nodes below the disciplines,
+with an edge from each discipline that computes them.
+These edges encode the dispersions of these variables
+on the same scale as the coupling variables,
+and the dispersion of a scalar variable is written in its node
+when `show_values` is `True`.
+
+![Uncertain coupling graph with input and output variables](../../images/uncertain_coupling_graph_inputs_outputs.png)
+
+*`graph.draw(dispersion_measure="CV", edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR, show_values=True, absolute_spread_names=["g"], input_names=["u1", "u2"], output_names=["g", "z"])`:
+the uncertain variables $u_1$ and $u_2$ enter `D1` and `D2`
+and the output $z$ is computed by `D3`.*
 
 ### Values
 
 The method
 [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
-returns the absolute dispersions drawn by
+returns the absolute dispersions,
+of variables of interest or uncertain variables,
+drawn by
 [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw],
 for a report, a table or a test:
 
