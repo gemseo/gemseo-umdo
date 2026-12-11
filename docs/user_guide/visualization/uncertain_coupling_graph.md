@@ -44,6 +44,10 @@ A node connected only by ultra-thin edges
 will therefore be judged to be very insensitive
 to uncertain inputs.
 
+A coupling variable with a zero or undefined dispersion,
+e.g. a constant coupling variable,
+is drawn with a thin gray dashed edge.
+
 ### Dispersion measures
 
 The dispersion of a coupling variable is computed using a
@@ -141,12 +145,66 @@ to the method
 [sample()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample].
 
 At the drawing stage,
-the string argument `dispersion_measure`
-allows to change the dispersion measure (QCD by default).
+the argument `dispersion_measure`
+allows to change the dispersion measure (QCD by default),
+e.g. `"CV"`,
+or to pass a function computing the dispersion of a variable
+from its sample shaped as `(n_samples, size)`,
+e.g. `lambda x: x.std(0)`.
+The title of the graph names the dispersion measure;
+the argument `title` changes it
+and an empty string removes it.
 
 It is also possible to filter some coupling variables
 with the argument `variable_names` (all coupling variables are displayed by default).
 
-Lastly,
-the float argument `maximum_thickness` can be used
+The float argument `maximum_thickness` can be used
 to set the maximum edge thickness.
+
+When the dispersions span less than a decade,
+the thicknesses are hard to rank by eye
+and the color reads better:
+`edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR`
+draws edges of constant thickness
+whose color is given by the dispersion on the matplotlib colormap `color_map`
+(`"viridis"` by default),
+with a logarithmic scale if `log_scale` is `True`.
+The argument `show_values` writes the dispersions
+under the names of the coupling variables,
+so that the graph can be read without a legend.
+
+The coupling variables with a zero or undefined dispersion
+can be left out with `show_degenerate_couplings=False`.
+
+The CV and the QCD are relative,
+so they are meaningless for a quantity whose zero is a threshold
+rather than a physical zero,
+e.g. a constraint margin $g=y-y_{\max}$:
+its standardized dispersion depends on an arbitrary origin
+and can stretch the scale of the other variables.
+The argument `absolute_spread_names` lists such variables,
+whose absolute spread is drawn instead,
+namely the standard deviation for the CV
+and the interquartile range for the QCD;
+their edges are dotted,
+labeled with the value of the absolute spread
+and left out of the scale of the other variables.
+
+### Values
+
+The method
+[compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+returns the absolute dispersions drawn by
+[draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw],
+for a report, a table or a test:
+
+``` py
+dispersions = graph.compute_dispersions("CV")
+```
+
+The property
+[dataset][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.dataset]
+returns the samples of the uncertain variables and of the variables of interest,
+gathered from all the calls to
+[sample()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample],
+to estimate other statistics without sampling again.
