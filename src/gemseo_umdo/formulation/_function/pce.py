@@ -31,8 +31,8 @@ from numpy import array
 from numpy import vstack
 from scipy.linalg import solve
 
-from gemseo_umdo.formulation._estimator.pce.base import BasePCEEstimator
 from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurrogate
+from gemseo_umdo.formulation.estimator.pce.base import BasePCEEstimator
 
 if TYPE_CHECKING:
     from collections.abc import MutableMapping

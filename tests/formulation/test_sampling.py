@@ -49,36 +49,36 @@ from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 from pandas._testing import assert_frame_equal
 
-from gemseo_umdo.formulation._estimator.iterative_sampling.base import (
-    BaseIterativeSamplingEstimator,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.margin import (
-    Margin as IterativeMargin,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.mean import (
-    Mean as IterativeMean,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.probability import (
-    Probability as IterativeProbability,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.standard_deviation import (
-    StandardDeviation as IterativeStandardDeviation,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.variance import (
-    Variance as IterativeVariance,
-)
-from gemseo_umdo.formulation._estimator.sampling.base import BaseSamplingEstimator
-from gemseo_umdo.formulation._estimator.sampling.margin import Margin
-from gemseo_umdo.formulation._estimator.sampling.mean import Mean
-from gemseo_umdo.formulation._estimator.sampling.probability import Probability
-from gemseo_umdo.formulation._estimator.sampling.quantile import Quantile
-from gemseo_umdo.formulation._estimator.sampling.standard_deviation import (
-    StandardDeviation,
-)
-from gemseo_umdo.formulation._estimator.sampling.variance import Variance
 from gemseo_umdo.formulation._function import sampling as sampling_function_module
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 from gemseo_umdo.formulation._function.iterative_estimation import IterativeEstimation
+from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
+    BaseIterativeSamplingEstimator,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.margin import (
+    Margin as IterativeMargin,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.mean import (
+    Mean as IterativeMean,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.probability import (
+    Probability as IterativeProbability,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.standard_deviation import (
+    StandardDeviation as IterativeStandardDeviation,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.variance import (
+    Variance as IterativeVariance,
+)
+from gemseo_umdo.formulation.estimator.sampling.base import BaseSamplingEstimator
+from gemseo_umdo.formulation.estimator.sampling.margin import Margin
+from gemseo_umdo.formulation.estimator.sampling.mean import Mean
+from gemseo_umdo.formulation.estimator.sampling.probability import Probability
+from gemseo_umdo.formulation.estimator.sampling.quantile import Quantile
+from gemseo_umdo.formulation.estimator.sampling.standard_deviation import (
+    StandardDeviation,
+)
+from gemseo_umdo.formulation.estimator.sampling.variance import Variance
 from gemseo_umdo.formulation.sampling import Sampling
 from gemseo_umdo.formulation.sampling_settings import Sampling_Settings
 from gemseo_umdo.scenario.mdo import UMDOScenario
@@ -1284,7 +1284,7 @@ def test_quantile_warning(caplog):
     estimator.estimate_statistic(samples)
     assert caplog.record_tuples == [
         (
-            "gemseo_umdo.formulation._estimator.sampling.quantile",
+            "gemseo_umdo.formulation.estimator.sampling.quantile",
             logging.WARNING,
             (
                 "The estimation of the 0.95-quantile from 20 samples may be inaccurate "

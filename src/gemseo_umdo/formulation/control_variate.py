@@ -44,14 +44,14 @@ from gemseo.doe.factory import DOELibraryFactory
 from gemseo.util.logging import LoggingContext
 from gemseo.util.pydantic import create_model
 
-from gemseo_umdo.formulation._estimator.control_variate.factory import (
-    ControlVariateEstimatorFactory,
-)
 from gemseo_umdo.formulation._function.control_variate import (
     StatisticFunctionForControlVariate,
 )
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
+from gemseo_umdo.formulation.estimator.control_variate.factory import (
+    ControlVariateEstimatorFactory,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

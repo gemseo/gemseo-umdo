@@ -50,10 +50,10 @@ from numpy import ones
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
-from gemseo_umdo.formulation._estimator.pce.margin import Margin
-from gemseo_umdo.formulation._estimator.pce.mean import Mean
-from gemseo_umdo.formulation._estimator.pce.standard_deviation import StandardDeviation
-from gemseo_umdo.formulation._estimator.pce.variance import Variance
+from gemseo_umdo.formulation.estimator.pce.margin import Margin
+from gemseo_umdo.formulation.estimator.pce.mean import Mean
+from gemseo_umdo.formulation.estimator.pce.standard_deviation import StandardDeviation
+from gemseo_umdo.formulation.estimator.pce.variance import Variance
 from gemseo_umdo.formulation.pce import PCE
 from gemseo_umdo.formulation.pce_settings import PCE_Settings
 from gemseo_umdo.scenario.mdo import UMDOScenario

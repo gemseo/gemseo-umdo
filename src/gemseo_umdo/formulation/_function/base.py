@@ -37,8 +37,8 @@ if TYPE_CHECKING:
     from gemseo.doe import EvaluationProblem
     from gemseo.util.typing import RealArray
 
-    from gemseo_umdo.formulation._estimator.base import BaseStatisticEstimator
     from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
+    from gemseo_umdo.formulation.estimator.base import BaseStatisticEstimator
     from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
 
 UMDOFormulationT = TypeVar("UMDOFormulationT", bound="BaseUMDOFormulation")

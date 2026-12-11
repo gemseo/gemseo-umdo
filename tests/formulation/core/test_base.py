@@ -42,10 +42,10 @@ from numpy import array_equal
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
-from gemseo_umdo.formulation._estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
 from gemseo_umdo.formulation.core.base import _copy_settings
+from gemseo_umdo.formulation.estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.pce_settings import PCE_Settings
 from gemseo_umdo.formulation.sampling_settings import Sampling_Settings
 from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
@@ -451,7 +451,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
-from gemseo_umdo.formulation._estimator.sampling.base import (
+from gemseo_umdo.formulation.estimator.sampling.base import (
     BaseSamplingEstimator,
 )
 

@@ -692,7 +692,7 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
       e.g. `class Foo(BaseSamplingEstimator)`
       for [Sampling][gemseo_umdo.formulation.sampling.Sampling],
       with `BaseSamplingEstimator` imported
-      from `gemseo_umdo.formulation._estimator.sampling.base`,
+      from `gemseo_umdo.formulation.estimator.sampling.base`,
       in a module found by GEMSEO,
       e.g. in a directory listed in the environment variable `GEMSEO_PATH`
       or in a GEMSEO plugin.
