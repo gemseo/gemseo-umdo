@@ -30,6 +30,8 @@ from gemseo.space import DesignSpace
 from gemseo.util.data_conversion import split_array_to_dict_of_arrays
 from gemseo.util.testing.helper import assert_exception
 from graphviz import Digraph
+from matplotlib import colormaps
+from matplotlib.colors import to_hex
 from numpy import array
 from numpy import sqrt
 from numpy.testing import assert_allclose
@@ -117,19 +119,21 @@ def test_dataset(toy_graph):
         (UncertainCouplingGraph.DispersionMeasure.CV, sqrt(1.25) / 2.5),
         (UncertainCouplingGraph.DispersionMeasure.QCD, 0.3),
         (lambda x: x.min(0) - x.max(0), 3.0),
+        (lambda x: float(x.min() - x.max()), 3.0),
     ],
-    ids=["CV", "QCD", "callable"],
+    ids=["CV", "QCD", "callable", "callable_scalar"],
 )
 def test_compute_dispersions(toy_graph, dispersion_measure, expected):
     """Check the absolute dispersions.
 
     The dispersions of b = -u and the opposite of the range are negative
     before taking their absolute values.
+    A scalar returned by a function for a variable of size 1 is made 1-d.
     """
     dispersions = toy_graph.compute_dispersions(dispersion_measure)
     assert dispersions.keys() == {"a", "b", "z"}
-    assert_allclose(dispersions["a"], [expected])
-    assert_allclose(dispersions["b"], [expected])
+    assert_allclose(dispersions["a"], [expected], rtol=1e-12, atol=0.0)
+    assert_allclose(dispersions["b"], [expected], rtol=1e-12, atol=0.0)
 
 
 @pytest.mark.parametrize(
@@ -165,30 +169,28 @@ def test_compute_dispersions_with_absolute_spread(
     )
     assert dispersions.keys() == expected.keys()
     for name, value in expected.items():
-        assert_allclose(dispersions[name], [value])
-
-
-@pytest.mark.parametrize(
-    "dispersion_measure", ["cv", "foo"], ids=["lower_case", "unknown"]
-)
-def test_compute_dispersions_with_wrong_measure_name(
-    toy_graph, dispersion_measure, snapshot
-):
-    """Check the error raised with a wrong name of dispersion measure."""
-    with assert_exception(ValueError, snapshot):
-        toy_graph.compute_dispersions(dispersion_measure)
+        assert_allclose(dispersions[name], [value], rtol=1e-12, atol=0.0)
 
 
 @pytest.mark.parametrize(
     "kwargs",
     [
+        {"dispersion_measure": "cv"},
+        {"dispersion_measure": "foo"},
         {"absolute_spread_names": ["foo"]},
         {"absolute_spread_names": ["b"], "dispersion_measure": lambda x: x.std(0)},
+        {"dispersion_measure": lambda x: x.std(0)[[0, 0]]},
     ],
-    ids=["unknown_name", "callable_measure"],
+    ids=[
+        "lower_case_measure_name",
+        "unknown_measure_name",
+        "unknown_absolute_spread_name",
+        "absolute_spread_with_callable_measure",
+        "callable_measure_wrong_size",
+    ],
 )
-def test_absolute_spread_error(toy_graph, kwargs, snapshot):
-    """Check the errors raised with absolute_spread_names."""
+def test_compute_dispersions_error(toy_graph, kwargs, snapshot):
+    """Check the errors raised by compute_dispersions()."""
     with assert_exception(ValueError, snapshot):
         toy_graph.compute_dispersions(**kwargs)
 
@@ -213,18 +215,7 @@ def test_draw_absolute_spread(toy_graph, absolute_spread_names, show_values, sna
 def test_compute_dispersions_of_uncertain_variable(toy_graph):
     """Check the dispersion of an uncertain variable."""
     dispersions = toy_graph.compute_dispersions(variable_names=["u"])
-    assert_allclose(dispersions["u"], [0.3])
-
-
-@pytest.mark.parametrize(
-    "kwargs",
-    [{"input_names": ["a"]}, {"output_names": ["u"]}],
-    ids=["input_not_uncertain", "output_not_of_interest"],
-)
-def test_draw_unknown_input_output(toy_graph, kwargs, snapshot):
-    """Check the rejection of unknown input and output variables."""
-    with assert_exception(ValueError, snapshot):
-        toy_graph.draw(**kwargs)
+    assert_allclose(dispersions["u"], [0.3], rtol=1e-12, atol=0.0)
 
 
 @pytest.mark.parametrize(
@@ -380,6 +371,43 @@ def test_log_scale_with_a_single_dispersion(toy_graph, snapshot):
     assert digraph.source == snapshot
 
 
+@pytest.mark.parametrize("log_scale", [False, True], ids=["linear", "log"])
+@pytest.mark.parametrize(
+    ("variable_names", "expected_levels"),
+    [(["a", "b", "c"], {"a": 1.0, "c": 0.0}), (["b"], {"b": 1.0})],
+    ids=["several", "single"],
+)
+def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
+    """Check the colors of the least and most dispersed couplings.
+
+    The CVs of a = u, b = u + 1 and c = u + 2 are distinct,
+    so a gets the upper bound of the color map range and c its lower bound,
+    whatever the scale;
+    a single coupling gets the upper bound.
+    """
+    disciplines = [
+        AnalyticDiscipline({"a": "u", "b": "u+1", "c": "u+2"}, name="D1"),
+        AnalyticDiscipline({"z": "a+b+c"}, name="D2"),
+    ]
+    uncertain_space = DesignSpace()
+    uncertain_space.add_variable("u", lower_bound=1.0, upper_bound=3.0)
+    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
+    uncertain_coupling_graph.sample(
+        CustomDOE_Settings(samples=array([[1.0], [2.0], [3.0]]))
+    )
+    color_map_range = (0.2, 0.9)
+    source = uncertain_coupling_graph.draw(
+        variable_names=variable_names,
+        edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR,
+        color_map_range=color_map_range,
+        log_scale=log_scale,
+    ).source
+    lower, upper = color_map_range
+    for name, level in expected_levels.items():
+        color = to_hex(colormaps["YlOrRd"](lower + (upper - lower) * level))
+        assert f'label={name} color="{color}"' in source
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -387,11 +415,20 @@ def test_log_scale_with_a_single_dispersion(toy_graph, snapshot):
         {"color_map_range": (-0.1, 1.0)},
         {"color_map_range": (0.8, 0.2)},
         {"color_map_range": (0.0, 1.1)},
+        {"input_names": ["a"]},
+        {"output_names": ["u"]},
     ],
-    ids=["log_scale_without_color", "negative_lower", "reversed", "upper_above_1"],
+    ids=[
+        "log_scale_without_color",
+        "negative_lower",
+        "reversed",
+        "upper_above_1",
+        "input_not_uncertain",
+        "output_not_of_interest",
+    ],
 )
 def test_draw_error(toy_graph, kwargs, snapshot):
-    """Check the errors of draw() on the encoding of the dispersions."""
+    """Check the errors raised by draw()."""
     with assert_exception(ValueError, snapshot):
         toy_graph.draw(**kwargs)
 

@@ -33,6 +33,7 @@ from gemseo.util.typing import RealArray
 from matplotlib import colormaps
 from matplotlib.colors import to_hex
 from numpy import absolute
+from numpy import asarray
 from numpy import errstate
 from numpy import isfinite
 from numpy import isinf
@@ -54,7 +55,8 @@ DispersionFunction: TypeAlias = Callable[[RealArray], RealArray]
 """A function computing the dispersion of a variable from its sample.
 
 It takes the sample of a variable, shaped as `(n_samples, size)`,
-and returns its dispersion, shaped as `(size,)`.
+and returns its dispersion, shaped as `(size,)`,
+or as any shape with `size` elements, e.g. a scalar for a variable of size 1.
 """
 
 
@@ -216,9 +218,11 @@ class UncertainCouplingGraph:
                 of a standardized measure of dispersion nor a function,
                 when a variable is
                 neither an uncertain variable nor a variable of interest,
-                when the multidisciplinary system has not been sampled
-                or when `absolute_spread_names` is used
-                with a function computing the dispersion.
+                when the multidisciplinary system has not been sampled,
+                when `absolute_spread_names` is used
+                with a function computing the dispersion
+                or when this function returns an array
+                whose size is not that of the variable.
         """
         if not callable(dispersion_measure):
             dispersion_measure = self.__get_dispersion_measure(dispersion_measure)
@@ -236,7 +240,8 @@ class UncertainCouplingGraph:
         if absolute_spread_names and callable(dispersion_measure):
             msg = (
                 "The absolute spread requires a standardized measure of dispersion, "
-                "not a function computing the dispersion."
+                "not a function computing the dispersion; "
+                f"got absolute_spread_names={pretty_repr(absolute_spread_names)}."
             )
             raise ValueError(msg)
 
@@ -246,12 +251,20 @@ class UncertainCouplingGraph:
         dataset = self.dataset
         with errstate(divide="ignore", invalid="ignore"):
             if callable(dispersion_measure):
-                name_to_dispersion = {
-                    name: dispersion_measure(
-                        dataset.get_view(variable_names=name).to_numpy()
-                    )
-                    for name in variable_names
-                }
+                name_to_dispersion = {}
+                for name in variable_names:
+                    sample = dataset.get_view(variable_names=name).to_numpy()
+                    dispersion = asarray(dispersion_measure(sample))
+                    size = sample.shape[1]
+                    if dispersion.size != size:
+                        msg = (
+                            "The function computing the dispersion must return "
+                            f"an array of size {size} for the variable {name!r}; "
+                            f"got an array of shape {dispersion.shape}."
+                        )
+                        raise ValueError(msg)
+
+                    name_to_dispersion[name] = dispersion.reshape(size)
             else:
                 name_to_dispersion = {}
                 for use_spread, compute in enumerate(
@@ -451,9 +464,11 @@ class UncertainCouplingGraph:
                 when the multidisciplinary system has not been sampled,
                 when `color_map_range` is not an interval of $[0, 1]$,
                 when `log_scale` is `True`
-                and the dispersion is not encoded by the color
-                or when `absolute_spread_names` is used
-                with a function computing the dispersion.
+                and the dispersion is not encoded by the color,
+                when `absolute_spread_names` is used
+                with a function computing the dispersion
+                or when this function returns an array
+                whose size is not that of the variable.
 
         Note:
             The dispersions are those of
@@ -463,7 +478,9 @@ class UncertainCouplingGraph:
             the most dispersed coupling being drawn with the maximum thickness;
             likewise,
             the most dispersed coupling is drawn
-            with the color at the upper bound of `color_map_range`.
+            with the color at the upper bound of `color_map_range`
+            and the least dispersed one with the color at its lower bound,
+            or at its upper bound when all the dispersions are equal.
             The value of the dispersion of a scalar input or output variable
             is written in the label of its node
             and that of a vector one in the labels of its edges,
@@ -554,10 +571,12 @@ class UncertainCouplingGraph:
                 name for name in output_names if not name_to_degeneracy[name].all()
             ]
 
-        # The non-degenerate finite measures are mapped to levels in (0, 1],
-        # the largest one to 1, linearly or, with log_scale,
-        # logarithmically from the smallest one (0) to the largest one;
-        # an infinite measure is mapped to 1.
+        # The non-degenerate finite measures are mapped to levels in [0, 1],
+        # the largest one to 1:
+        # for the thickness, proportionally to the measure;
+        # for the color, linearly or, with log_scale, logarithmically,
+        # from the smallest one (0) to the largest one.
+        # An infinite measure is mapped to 1, as any measure when they are all equal.
         positive_finite_measures = [
             value
             for name, measure in output_names_to_measures.items()
@@ -565,12 +584,12 @@ class UncertainCouplingGraph:
             for value in measure[isfinite(measure) & ~name_to_degeneracy[name]]
         ]
         largest_measure = max(positive_finite_measures, default=1.0)
-        if log_scale:
-            transform = log10
-            offset = log10(min(positive_finite_measures, default=1.0))
-            scale = log10(largest_measure) - offset
+        smallest_measure = min(positive_finite_measures, default=1.0)
+        transform = log10 if log_scale else float
+        if edge_encoding == self.EdgeEncoding.COLOR:
+            offset = transform(smallest_measure)
+            scale = transform(largest_measure) - offset
         else:
-            transform = float
             offset = 0.0
             scale = largest_measure
 
@@ -581,7 +600,7 @@ class UncertainCouplingGraph:
                 value: The positive measure.
 
             Returns:
-                The level of the measure in (0, 1].
+                The level of the measure in [0, 1].
             """
             if isinf(value) or scale == 0.0:
                 return 1.0
