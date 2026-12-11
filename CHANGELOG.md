@@ -397,7 +397,9 @@ and this project adheres to
   so that the most dispersed coupling is drawn with `maximum_thickness`;
   previously, the thickness was the dispersion times `maximum_thickness`,
   which could exceed `maximum_thickness`
-  as a dispersion measure can be greater than 1.
+  as a dispersion measure can be greater than 1;
+  the default value of `maximum_thickness` is 5 instead of 30,
+  which was too thick for the most dispersed coupling.
 
 ### Removed
 

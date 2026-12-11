@@ -282,7 +282,7 @@ class UncertainCouplingGraph:
 
     def draw(
         self,
-        maximum_thickness: float = 30.0,
+        maximum_thickness: float = 5.0,
         dispersion_measure: DispersionMeasure
         | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
