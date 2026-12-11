@@ -185,7 +185,8 @@ makes the other edges thin.*
 When the dispersions span less than a decade,
 the thicknesses are hard to rank by eye
 and the color reads better:
-`edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR`
+`edge_encoding` set to `COLOR`, a member of
+[UncertainCouplingGraph.EdgeEncoding][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.EdgeEncoding],
 draws edges of constant thickness
 whose color is given by the dispersion on the matplotlib colormap `color_map`,
 with a logarithmic scale if `log_scale` is `True`.
