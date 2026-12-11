@@ -113,7 +113,9 @@ and this project adheres to
   can encode the dispersion by the color of the edges
   instead of their thickness,
   with `edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR`,
-  on the matplotlib colormap `color_map` (default: `"viridis"`)
+  on the part `color_map_range` (default: `(0.35, 1.0)`)
+  of the matplotlib colormap `color_map` (default: `"YlOrRd"`),
+  from the least to the most dispersed coupling,
   and with a logarithmic scale if `log_scale` is `True`,
   which reads better when the dispersions span less than a decade;
   it writes the dispersions under the names of the coupling variables

@@ -297,7 +297,8 @@ class UncertainCouplingGraph:
         variable_names: Iterable[str] | None = None,
         show_degenerate_couplings: bool = True,
         edge_encoding: EdgeEncoding = EdgeEncoding.THICKNESS,
-        color_map: str = "viridis",
+        color_map: str = "YlOrRd",
+        color_map_range: tuple[float, float] = (0.35, 1.0),
         log_scale: bool = False,
         show_values: bool = False,
         title: str | None = None,
@@ -334,6 +335,16 @@ class UncertainCouplingGraph:
             color_map: The name of the matplotlib colormap
                 used when the dispersion is encoded by the color,
                 from the least dispersed coupling to the most dispersed one.
+                The default one goes from yellow to red,
+                so that the most dispersed couplings are the darkest
+                and stand out on a white background.
+            color_map_range: The part of the colormap that is used,
+                as the lower and upper bounds of an interval of $[0, 1]$,
+                given to the least and most dispersed couplings.
+                The default lower bound leaves out the lightest colors
+                of the default colormap,
+                which would make the least dispersed couplings vanish
+                on a white background.
             log_scale: Whether to place the dispersions on the colormap
                 with a logarithmic scale;
                 only when the dispersion is encoded by the color.
@@ -389,6 +400,7 @@ class UncertainCouplingGraph:
                 when an input variable is not an uncertain variable,
                 when an output variable is not a variable of interest,
                 when the multidisciplinary system has not been sampled,
+                when `color_map_range` is not an interval of $[0, 1]$,
                 when `log_scale` is `True`
                 and the dispersion is not encoded by the color
                 or when `absolute_spread_names` is used
@@ -401,7 +413,8 @@ class UncertainCouplingGraph:
             of its coupling,
             the most dispersed coupling being drawn with the maximum thickness;
             likewise,
-            the most dispersed coupling is drawn with the last color of the colormap.
+            the most dispersed coupling is drawn
+            with the color at the upper bound of `color_map_range`.
             The value of the dispersion of a scalar input or output variable
             is written in the label of its node
             and that of a vector one in the labels of its edges,
@@ -419,6 +432,14 @@ class UncertainCouplingGraph:
             msg = (
                 "The logarithmic scale requires to encode the dispersion by the color; "
                 f"got {edge_encoding!r}."
+            )
+            raise ValueError(msg)
+
+        lower_color, upper_color = color_map_range
+        if not 0.0 <= lower_color <= upper_color <= 1.0:
+            msg = (
+                "The range of the colormap must be an interval of [0, 1]; "
+                f"got {color_map_range!r}."
             )
             raise ValueError(msg)
 
@@ -510,7 +531,9 @@ class UncertainCouplingGraph:
                     The attributes of the edge.
                 """
                 return {
-                    "color": to_hex(colormap(level)),
+                    "color": to_hex(
+                        colormap(lower_color + (upper_color - lower_color) * level)
+                    ),
                     "penwidth": _colored_edge_thickness,
                 }
 

@@ -56,34 +56,34 @@
   	d1 [label=SobieskiStructure]
   	d2 [label=SobieskiPropulsion]
   	d3 [label=SobieskiMission]
-  	d0 -> d1 [label=y_21 color="#31668e" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  	d0 -> d1 [label=y_21 color="#fc6c33" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
   y_21, y_21, y_21" penwidth=3]
-  	d0 -> d2 [label=y_23 color="#95d840" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  	d0 -> d2 [label=y_23 color="#b20026" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
   
   y_23, y_23, y_23" penwidth=3]
-  	d0 -> d3 [label=y_24 color="#1e9d89" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  	d0 -> d3 [label=y_24 color="#eb2b21" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
   
   y_24, y_24, y_24" penwidth=3]
-  	d1 -> d0 [label="y_12[0]" color="#31668e" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  	d1 -> d0 [label="y_12[0]" color="#fc6c33" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=3]
-  	d1 -> d0 [label="y_12[1]" color="#481467" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  	d1 -> d0 [label="y_12[1]" color="#feaf4b" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=3]
-  	d1 -> d3 [label="y_14[0]" color="#31668e" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  	d1 -> d3 [label="y_14[0]" color="#fc6c33" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=3]
-  	d1 -> d3 [label="y_14[1]" color="#423f85" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  	d1 -> d3 [label="y_14[1]" color="#fd9640" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=3]
-  	d2 -> d0 [label=y_32 color="#dfe318" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  	d2 -> d0 [label=y_32 color="#8d0026" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
   
   y_32, y_32, y_32" penwidth=3]
-  	d2 -> d1 [label=y_31 color="#fde725" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  	d2 -> d1 [label=y_31 color="#800026" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
   
   y_31, y_31, y_31" penwidth=3]
-  	d2 -> d3 [label=y_34 color="#3f4889" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  	d2 -> d3 [label=y_34 color="#fd903d" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
   y_34, y_34, y_34" penwidth=3]
   	label="QCD of the coupling variables" labelloc=t
@@ -99,34 +99,34 @@
   	d1 [label=SobieskiStructure]
   	d2 [label=SobieskiPropulsion]
   	d3 [label=SobieskiMission]
-  	d0 -> d1 [label=y_21 color="#e56b5d" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  	d0 -> d1 [label=y_21 color="#cb4679" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
   y_21, y_21, y_21" penwidth=3]
-  	d0 -> d2 [label=y_23 color="#f8e125" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  	d0 -> d2 [label=y_23 color="#f89540" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
   
   y_23, y_23, y_23" penwidth=3]
-  	d0 -> d3 [label=y_24 color="#fca835" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  	d0 -> d3 [label=y_24 color="#e97158" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
   
   y_24, y_24, y_24" penwidth=3]
-  	d1 -> d0 [label="y_12[0]" color="#e56b5d" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  	d1 -> d0 [label="y_12[0]" color="#cb4679" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=3]
   	d1 -> d0 [label="y_12[1]" color="#0d0887" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=3]
-  	d1 -> d3 [label="y_14[0]" color="#e56b5d" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  	d1 -> d3 [label="y_14[0]" color="#cb4679" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=3]
-  	d1 -> d3 [label="y_14[1]" color="#ba3388" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  	d1 -> d3 [label="y_14[1]" color="#a01a9c" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=3]
-  	d2 -> d0 [label=y_32 color="#f2f227" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  	d2 -> d0 [label=y_32 color="#fba238" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
   
   y_32, y_32, y_32" penwidth=3]
-  	d2 -> d1 [label=y_31 color="#f0f921" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  	d2 -> d1 [label=y_31 color="#fca636" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
   
   y_31, y_31, y_31" penwidth=3]
-  	d2 -> d3 [label=y_34 color="#c8437b" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  	d2 -> d3 [label=y_34 color="#ad2793" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
   y_34, y_34, y_34" penwidth=3]
   	label="QCD of the coupling variables" labelloc=t
@@ -340,136 +340,136 @@
   		out0 [label=g_1 fillcolor=white shape=box style=filled]
   		out1 [label=y_4 fillcolor=white shape=box style=filled]
   	}
-  	d0 -> d1 [label=y_21 color="#471164" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
+  	d0 -> d1 [label=y_21 color="#feb04b" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
   y_21, y_21, y_21" penwidth=3]
-  	d0 -> d2 [label=y_23 color="#472a7a" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
+  	d0 -> d2 [label=y_23 color="#fea245" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiPropulsion'
   
   y_23, y_23, y_23" penwidth=3]
-  	d0 -> d3 [label=y_24 color="#481d6f" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
+  	d0 -> d3 [label=y_24 color="#feab49" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiMission'
   
   y_24, y_24, y_24" penwidth=3]
-  	d1 -> d0 [label="y_12[0]" color="#471164" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  	d1 -> d0 [label="y_12[0]" color="#feb04b" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=3]
-  	d1 -> d0 [label="y_12[1]" color="#440256" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
+  	d1 -> d0 [label="y_12[1]" color="#feb953" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiAerodynamics'
   
   y_12, y_12, y_12" penwidth=3]
-  	d1 -> d3 [label="y_14[0]" color="#471164" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  	d1 -> d3 [label="y_14[0]" color="#feb04b" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=3]
-  	d1 -> d3 [label="y_14[1]" color="#460a5d" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
+  	d1 -> d3 [label="y_14[1]" color="#feb54f" labeltooltip="Global name, Name in discipline 'SobieskiStructure', Name in discipline 'SobieskiMission'
   
   y_14, y_14, y_14" penwidth=3]
-  	d2 -> d0 [label=y_32 color="#472f7d" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
+  	d2 -> d0 [label=y_32 color="#fd9f44" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiAerodynamics'
   
   y_32, y_32, y_32" penwidth=3]
-  	d2 -> d1 [label=y_31 color="#46327e" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
+  	d2 -> d1 [label=y_31 color="#fd9e43" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiStructure'
   
   y_31, y_31, y_31" penwidth=3]
-  	d2 -> d3 [label=y_34 color="#460b5e" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
+  	d2 -> d3 [label=y_34 color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion', Name in discipline 'SobieskiMission'
   
   y_34, y_34, y_34" penwidth=3]
-  	in0 -> d1 [label="x_1[0]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in0 -> d1 [label="x_1[0]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_1, x_1" penwidth=3]
-  	in0 -> d1 [label="x_1[1]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in0 -> d1 [label="x_1[1]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_1, x_1" penwidth=3]
-  	in1 -> d0 [label="x_shared[0]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
+  	in1 -> d0 [label="x_shared[0]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d0 [label="x_shared[1]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
+  	in1 -> d0 [label="x_shared[1]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d0 [label="x_shared[2]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
+  	in1 -> d0 [label="x_shared[2]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d0 [label="x_shared[3]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
+  	in1 -> d0 [label="x_shared[3]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d0 [label="x_shared[4]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
+  	in1 -> d0 [label="x_shared[4]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d0 [label="x_shared[5]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
+  	in1 -> d0 [label="x_shared[5]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d1 [label="x_shared[0]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in1 -> d1 [label="x_shared[0]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d1 [label="x_shared[1]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in1 -> d1 [label="x_shared[1]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d1 [label="x_shared[2]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in1 -> d1 [label="x_shared[2]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d1 [label="x_shared[3]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in1 -> d1 [label="x_shared[3]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d1 [label="x_shared[4]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in1 -> d1 [label="x_shared[4]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d1 [label="x_shared[5]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	in1 -> d1 [label="x_shared[5]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d2 [label="x_shared[0]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
+  	in1 -> d2 [label="x_shared[0]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d2 [label="x_shared[1]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
+  	in1 -> d2 [label="x_shared[1]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d2 [label="x_shared[2]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
+  	in1 -> d2 [label="x_shared[2]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d2 [label="x_shared[3]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
+  	in1 -> d2 [label="x_shared[3]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d2 [label="x_shared[4]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
+  	in1 -> d2 [label="x_shared[4]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d2 [label="x_shared[5]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
+  	in1 -> d2 [label="x_shared[5]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiPropulsion'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d3 [label="x_shared[0]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiMission'
+  	in1 -> d3 [label="x_shared[0]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiMission'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d3 [label="x_shared[1]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiMission'
+  	in1 -> d3 [label="x_shared[1]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiMission'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d3 [label="x_shared[2]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiMission'
+  	in1 -> d3 [label="x_shared[2]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiMission'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d3 [label="x_shared[3]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiMission'
+  	in1 -> d3 [label="x_shared[3]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiMission'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d3 [label="x_shared[4]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiMission'
+  	in1 -> d3 [label="x_shared[4]" color="#feb44e" labeltooltip="Global name, Name in discipline 'SobieskiMission'
   
   x_shared, x_shared" penwidth=3]
-  	in1 -> d3 [label="x_shared[5]" color="#470d60" labeltooltip="Global name, Name in discipline 'SobieskiMission'
+  	in1 -> d3 [label="x_shared[5]" color="#feb34d" labeltooltip="Global name, Name in discipline 'SobieskiMission'
   
   x_shared, x_shared" penwidth=3]
-  	d1 -> out0 [label="g_1[0]" color="#fde725" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	d1 -> out0 [label="g_1[0]" color="#800026" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   g_1, g_1" penwidth=3]
-  	d1 -> out0 [label="g_1[1]" color="#23898e" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	d1 -> out0 [label="g_1[1]" color="#f64227" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   g_1, g_1" penwidth=3]
-  	d1 -> out0 [label="g_1[2]" color="#375b8d" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	d1 -> out0 [label="g_1[2]" color="#fd7c37" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   g_1, g_1" penwidth=3]
-  	d1 -> out0 [label="g_1[3]" color="#414287" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	d1 -> out0 [label="g_1[3]" color="#fd933f" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   g_1, g_1" penwidth=3]
-  	d1 -> out0 [label="g_1[4]" color="#463480" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	d1 -> out0 [label="g_1[4]" color="#fd9d43" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   g_1, g_1" penwidth=3]
-  	d1 -> out0 [label="g_1[5]" color="#471365" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	d1 -> out0 [label="g_1[5]" color="#feb04b" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   g_1, g_1" penwidth=3]
-  	d1 -> out0 [label="g_1[6]" color="#481769" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
+  	d1 -> out0 [label="g_1[6]" color="#feae4a" labeltooltip="Global name, Name in discipline 'SobieskiStructure'
   
   g_1, g_1" penwidth=3]
-  	d3 -> out1 [color="#460b5e" edgetooltip="Global name, Name in discipline 'SobieskiMission'
+  	d3 -> out1 [color="#feb44e" edgetooltip="Global name, Name in discipline 'SobieskiMission'
   
   y_4, y_4" penwidth=3]
   	label="QCD of the variables" labelloc=t
@@ -837,6 +837,18 @@
   
   '''
 # ---
+# name: test_draw_error[log_scale_without_color]
+  "The logarithmic scale requires to encode the dispersion by the color; got <EdgeEncoding.THICKNESS: 'THICKNESS'>."
+# ---
+# name: test_draw_error[negative_lower]
+  'The range of the colormap must be an interval of [0, 1]; got (-0.1, 1.0).'
+# ---
+# name: test_draw_error[reversed]
+  'The range of the colormap must be an interval of [0, 1]; got (0.8, 0.2).'
+# ---
+# name: test_draw_error[upper_above_1]
+  'The range of the colormap must be an interval of [0, 1]; got (0.0, 1.1).'
+# ---
 # name: test_draw_inputs_outputs[left_out]
   '''
   digraph {
@@ -908,16 +920,13 @@
   	node [fillcolor=white style=filled]
   	d0 [label=D1]
   	d1 [label=D2]
-  	d0 -> d1 [label=a color="#fde725" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  	d0 -> d1 [label=a color="#800026" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
   a, a, a" penwidth=3]
   	label="QCD of the coupling variables" labelloc=t
   }
   
   '''
-# ---
-# name: test_log_scale_without_color
-  "The logarithmic scale requires to encode the dispersion by the color; got <EdgeEncoding.THICKNESS: 'THICKNESS'>."
 # ---
 # name: test_no_positive_finite_dispersion[CV-left_out]
   '''

@@ -187,9 +187,15 @@ the thicknesses are hard to rank by eye
 and the color reads better:
 `edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR`
 draws edges of constant thickness
-whose color is given by the dispersion on the matplotlib colormap `color_map`
-(`"viridis"` by default),
+whose color is given by the dispersion on the matplotlib colormap `color_map`,
 with a logarithmic scale if `log_scale` is `True`.
+The default colormap `"YlOrRd"` goes from yellow to red,
+so that the most dispersed couplings are the darkest
+and stand out on the white background;
+the argument `color_map_range` sets the part of the colormap that is used,
+$[0.35, 1]$ by default,
+which leaves out its lightest colors
+on which the least dispersed couplings would vanish.
 The argument `show_values` writes the dispersions
 under the names of the coupling variables,
 so that the graph can be read without a legend.
