@@ -186,6 +186,39 @@ def test_draw_absolute_spread(toy_graph, show_values, snapshot):
     assert digraph.source == snapshot
 
 
+def test_compute_dispersions_of_uncertain_variable(toy_graph):
+    """Check the dispersion of an uncertain variable."""
+    dispersions = toy_graph.compute_dispersions(variable_names=["u"])
+    assert_allclose(dispersions["u"], [0.3])
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"input_names": ["a"]}, {"output_names": ["u"]}],
+    ids=["input_not_uncertain", "output_not_of_interest"],
+)
+def test_draw_unknown_input_output(toy_graph, kwargs, snapshot):
+    """Check the rejection of unknown input and output variables."""
+    with assert_exception(ValueError, snapshot):
+        toy_graph.draw(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "show_degenerate_couplings", [True, False], ids=["shown", "left_out"]
+)
+def test_draw_inputs_outputs(toy_graph, show_degenerate_couplings, snapshot):
+    """Check the nodes of the input and output variables.
+
+    The output z = a + b = 0 is degenerate.
+    """
+    digraph = toy_graph.draw(
+        input_names=["u"],
+        output_names=["z"],
+        show_degenerate_couplings=show_degenerate_couplings,
+    )
+    assert digraph.source == snapshot
+
+
 def test_compute_dispersions_with_variable_names(toy_graph):
     """Check the dispersions of a selection of variables, without duplicates."""
     dispersions = toy_graph.compute_dispersions(variable_names=["b", "a", "b"])
@@ -227,6 +260,16 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
         {"dispersion_measure": lambda x: x.std(0), "show_values": True},
         {"title": ""},
         {"title": "Foo"},
+        {
+            "input_names": ["x_1", "x_shared"],
+            "output_names": ["y_4", "g_1"],
+            "show_values": True,
+        },
+        {
+            "input_names": ["x_1", "x_shared"],
+            "output_names": ["y_4", "g_1"],
+            "edge_encoding": UncertainCouplingGraph.EdgeEncoding.COLOR,
+        },
     ],
     ids=[
         "default",
@@ -241,6 +284,8 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
         "show_values_callable_measure",
         "no_title",
         "custom_title",
+        "inputs_outputs_values",
+        "inputs_outputs_color",
     ],
 )
 def test_draw(uncertain_coupling_graph, kwargs, snapshot):
