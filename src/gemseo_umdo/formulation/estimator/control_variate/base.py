@@ -29,7 +29,16 @@ if TYPE_CHECKING:
 
 
 class BaseControlVariateEstimator(BaseStatisticEstimator[StatisticSettingsT]):
-    """Base statistic estimator for a U-MDO formulation using control variates."""
+    """Base statistic estimator for a U-MDO formulation using control variates.
+
+    The statistic is estimated from samples of the output
+    and from a surrogate model used as control variate,
+    namely a first-order Taylor polynomial or a regressor.
+
+    A subclass implements
+    `estimate_statistic(evaluations, mean, variance, some_predictions,
+    many_predictions)`.
+    """
 
     @abstractmethod
     def estimate_statistic(
@@ -42,11 +51,18 @@ class BaseControlVariateEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     ) -> RealArray:
         """
         Args:
-            evaluations: The output evaluations arranged in rows.
-            mean: The mean of the regressor's output vector.
-            variance: The variance of the regressor's output vector.
-            some_predictions: Some output evaluations of the regressor arranged in rows.
-            many_predictions: Many output evaluations of the regressor arranged in rows.
+            evaluations: The samples of the output,
+                shaped as `(n_samples, output_size)`.
+            mean: The mean of the output of the surrogate model,
+                shaped as `(output_size,)`.
+            variance: The variance of the output of the surrogate model,
+                shaped as `(output_size,)`.
+            some_predictions: The predictions of the surrogate model
+                at the samples of `evaluations`,
+                shaped as `(n_samples, output_size)`.
+            many_predictions: The predictions of the surrogate model
+                at many other samples,
+                shaped as `(n_many_samples, output_size)`.
         """  # noqa: D205 D212 D415
 
     @staticmethod

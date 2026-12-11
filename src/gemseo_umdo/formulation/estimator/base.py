@@ -38,10 +38,35 @@ StatisticSettingsT = TypeVar("StatisticSettingsT", bound="BaseStatisticSettings"
 class BaseStatisticEstimator(
     Generic[StatisticSettingsT], metaclass=ABCGoogleDocstringInheritanceMeta
 ):
-    """The base statistic estimator for U-MDO formulations."""
+    """The base statistic estimator for U-MDO formulations.
+
+    A statistic `X` is estimated by a class `X`
+    deriving from the base estimator of a statistic estimation technique,
+    e.g.
+    [BaseSamplingEstimator][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator],
+    and parametrized by the settings of the statistic,
+    e.g. `class X(BaseSamplingEstimator[X_Settings])`.
+    The constructor receives these settings as argument `settings`,
+    stored in `_settings`.
+
+    The estimator implements `estimate_statistic`
+    and, when
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.can_compute_jacobian]
+    is `True`,
+    `compute_jacobian`,
+    whose arguments depend on the statistic estimation technique.
+    """
 
     can_compute_jacobian: ClassVar[bool] = False
-    """Whether the estimator can estimate the Jacobian of the statistic."""
+    """Whether the estimator can estimate the Jacobian of the statistic.
+
+    This Jacobian is taken with respect to the design variables
+    and only the sampling and PCE techniques use it.
+    When it cannot be estimated,
+    requesting it raises a `NotImplementedError`;
+    the Jacobian can then be approximated by finite differences,
+    with `set_differentiation_method()` of the scenario.
+    """
 
     _settings: StatisticSettingsT
     """The settings of the statistic."""

@@ -28,7 +28,35 @@ if TYPE_CHECKING:
 
 
 class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
-    """Base statistic iterative estimator for a U-MDO formulation using sampling."""
+    """Base statistic iterative estimator for a U-MDO formulation using sampling.
+
+    The statistic is updated after each sample of the output,
+    when `estimate_statistics_iteratively` is `True`
+    in the settings of
+    [Sampling][gemseo_umdo.formulation.sampling.Sampling],
+    which is the default.
+    The samples are not stored.
+
+    The estimation is delegated to an iterative algorithm of OpenTURNS,
+    e.g. `openturns.IterativeMoments`.
+    A subclass implements the following hooks:
+
+    - `_create_estimator(size)` sets `_estimator`
+      to an iterative algorithm for an output of dimension `size`,
+    - `_get_estimation()` returns the current estimation from `_estimator`,
+
+    and, when `can_compute_jacobian` is `True`:
+
+    - `_create_jac_estimator(size)` sets `_jac_estimator`
+      to an iterative algorithm for a flattened Jacobian of size `size`,
+    - `_get_estimation_jacobian()` returns the current estimation
+      of the Jacobian of the statistic from `_jac_estimator`.
+
+    Alternatively,
+    a subclass can override `estimate_statistic`, `compute_jacobian`
+    and `reset`,
+    e.g. to combine other iterative estimators.
+    """
 
     can_compute_jacobian: ClassVar[bool] = True
 
@@ -96,7 +124,8 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     def estimate_statistic(self, value: RealArray) -> RealArray:
         """
         Args:
-            value: The value of the function output.
+            value: The value of the output at a new sample,
+                shaped as `(output_size,)`.
         """  # noqa: D205 D212
         if self._estimator is None:
             self.shape = value.shape
@@ -108,12 +137,15 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     def compute_jacobian(self, value: RealArray, jac_value: RealArray) -> RealArray:
         """
         Args:
-            value: The value of the function output.
+            value: The value of the output at a new sample,
+                shaped as `(output_size,)`.
                 `estimate_statistic(value)` must be called just before,
                 as the estimation of the Jacobian may use
                 the estimation of the statistic
                 from the samples up to `value` included.
-            jac_value: The value of the Jacobian.
+            jac_value: The value of the Jacobian of the output
+                with respect to the design variables at this sample,
+                shaped as `(output_size, n_design_variables)`.
         """  # noqa: D205 D212
         if self._jac_estimator is None:
             self.jac_shape = jac_value.shape

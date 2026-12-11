@@ -28,7 +28,23 @@ if TYPE_CHECKING:
 
 
 class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
-    """Base statistic estimator for a U-MDO formulation using sampling."""
+    """Base statistic estimator for a U-MDO formulation using sampling.
+
+    The statistic is estimated at once from all the samples of the output,
+    when `estimate_statistics_iteratively` is `False`
+    in the settings of
+    [Sampling][gemseo_umdo.formulation.sampling.Sampling].
+    The estimators of
+    [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
+    are also the ones of this technique,
+    the samples being predictions of the surrogate model.
+
+    A subclass implements `estimate_statistic(samples)`
+    and, optionally,
+    `compute_jacobian(samples, jac_samples)`.
+    It can also override `min_n_samples`,
+    e.g. 2 for a variance.
+    """
 
     can_compute_jacobian: ClassVar[bool] = True
 
@@ -36,13 +52,17 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     def estimate_statistic(self, samples: RealArray) -> RealArray:
         """
         Args:
-            samples: The samples to estimate the statistic.
+            samples: The samples of the output,
+                shaped as `(n_samples, output_size)`.
         """  # noqa: D205 D212
 
     def compute_jacobian(self, samples: RealArray, jac_samples: RealArray) -> RealArray:
         """
         Args:
-            samples: The samples to estimate the statistic.
-            jac_samples: The samples to estimate the Jacobian of the statistic.
+            samples: The samples of the output,
+                shaped as `(n_samples, output_size)`.
+            jac_samples: The samples of the Jacobian of the output
+                with respect to the design variables,
+                shaped as `(n_samples, output_size, n_design_variables)`.
         """  # noqa: D205 D212
         raise NotImplementedError

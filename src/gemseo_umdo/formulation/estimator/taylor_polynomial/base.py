@@ -28,7 +28,18 @@ if TYPE_CHECKING:
 
 
 class BaseTaylorPolynomialEstimator(BaseStatisticEstimator[StatisticSettingsT]):
-    """Base statistic estimator for a U-MDO formulation using Taylor polynomials."""
+    """Base statistic estimator for a U-MDO formulation using Taylor polynomials.
+
+    The statistic is estimated from the Taylor polynomial of the output
+    at the mean of the uncertain variables.
+
+    Contrary to the estimators of the other techniques,
+    the constructor takes the uncertain space before the settings;
+    the standard deviations of the uncertain variables
+    are stored in `_standard_deviations`.
+
+    A subclass implements `estimate_statistic(func, jac, hess)`.
+    """
 
     _standard_deviations: RealArray
     """The standard deviations associated with each component of the uncertain space."""
@@ -54,7 +65,18 @@ class BaseTaylorPolynomialEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     ) -> RealArray:
         """
         Args:
-            func: The output value at the mean value of the uncertain variables.
-            jac: The Jacobian value at the mean value of the uncertain variables.
-            hess: The Hessian value at the mean value of the uncertain variables.
+            func: The value of the output
+                at the mean of the uncertain variables,
+                shaped as `(output_size,)`.
+            jac: The Jacobian of the output
+                with respect to the uncertain variables
+                at the mean of the uncertain variables,
+                shaped as `(output_size, n_uncertain_variables)`.
+            hess: The Hessian of the output
+                with respect to the uncertain variables
+                at the mean of the uncertain variables,
+                shaped as
+                `(output_size, n_uncertain_variables, n_uncertain_variables)`,
+                if the Taylor polynomial is of second order;
+                otherwise `None`.
         """  # noqa: D205 D212 D415 E112
