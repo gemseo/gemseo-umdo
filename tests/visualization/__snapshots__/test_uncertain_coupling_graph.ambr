@@ -1,4 +1,10 @@
 # serializer version: 1
+# name: test_absolute_spread_error[callable_measure]
+  'The absolute spread requires a standardized measure of dispersion, not a function computing the dispersion.'
+# ---
+# name: test_absolute_spread_error[unknown_name]
+  "The variables of interest must be among those defined at instantiation; got unknown ones: 'foo'."
+# ---
 # name: test_draw[callable_measure]
   '''
   digraph {
@@ -483,6 +489,40 @@
   
   y_34, y_34, y_34" penwidth=0.0]
   	label="Dispersion of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw_absolute_spread[no_values]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=30.0]
+  	d0 -> d1 [label="b\n1.5" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  b, b, b" penwidth=1 style=dotted]
+  	label="QCD of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw_absolute_spread[values]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d0 -> d1 [label="a\n30.0%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=30.0]
+  	d0 -> d1 [label="b\n1.5" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  b, b, b" penwidth=1 style=dotted]
+  	label="QCD of the coupling variables" labelloc=t
   }
   
   '''

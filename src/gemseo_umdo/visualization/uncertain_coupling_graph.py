@@ -174,6 +174,7 @@ class UncertainCouplingGraph:
         dispersion_measure: DispersionMeasure
         | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
+        absolute_spread_names: Iterable[str] = (),
     ) -> dict[str, RealArray]:
         """Compute the absolute dispersions of the variables of interest.
 
@@ -184,6 +185,17 @@ class UncertainCouplingGraph:
                 among those defined at instantiation.
                 If `None`,
                 use all the variables of interest defined at instantiation.
+            absolute_spread_names: The names of the variables of interest
+                whose absolute spread is computed
+                instead of their standardized dispersion,
+                namely their standard deviation for the coefficient of variation
+                and their interquartile range
+                for the quartile coefficient of dispersion,
+                e.g. a constraint margin `g = y - y_max`
+                whose zero is a threshold rather than a physical zero,
+                which makes its standardized dispersion meaningless.
+                They must be among those defined at instantiation,
+                the ones that are not variables of interest being ignored.
 
         Returns:
             The component-wise absolute dispersions of the variables of interest,
@@ -195,10 +207,20 @@ class UncertainCouplingGraph:
 
         Raises:
             ValueError: When a variable of interest
-                was not defined as such at instantiation
-                or when the multidisciplinary system has not been sampled.
+                was not defined as such at instantiation,
+                when the multidisciplinary system has not been sampled
+                or when `absolute_spread_names` is used
+                with a function computing the dispersion.
         """
         variable_names = self.__check_variable_names(variable_names)
+        absolute_spread_names = set(self.__check_variable_names(absolute_spread_names))
+        if absolute_spread_names and callable(dispersion_measure):
+            msg = (
+                "The absolute spread requires a standardized measure of dispersion, "
+                "not a function computing the dispersion."
+            )
+            raise ValueError(msg)
+
         if not variable_names:
             return {}
 
@@ -212,9 +234,26 @@ class UncertainCouplingGraph:
                     for name in variable_names
                 }
             else:
-                name_to_dispersion = _disp_meas_to_function[dispersion_measure](
-                    EmpiricalStatistics(dataset, variable_names)
-                )
+                name_to_dispersion = {}
+                relative_names = [
+                    name for name in variable_names if name not in absolute_spread_names
+                ]
+                if relative_names:
+                    name_to_dispersion.update(
+                        _disp_meas_to_function[dispersion_measure](
+                            EmpiricalStatistics(dataset, relative_names)
+                        )
+                    )
+
+                spread_names = [
+                    name for name in variable_names if name in absolute_spread_names
+                ]
+                if spread_names:
+                    name_to_dispersion.update(
+                        _disp_meas_to_spread_function[dispersion_measure](
+                            EmpiricalStatistics(dataset, spread_names)
+                        )
+                    )
 
         return {name: absolute(name_to_dispersion[name]) for name in variable_names}
 
@@ -259,6 +298,7 @@ class UncertainCouplingGraph:
         log_scale: bool = False,
         show_values: bool = False,
         title: str | None = None,
+        absolute_spread_names: Iterable[str] = (),
     ) -> Digraph:
         """Draw the uncertain coupling graph.
 
@@ -300,6 +340,20 @@ class UncertainCouplingGraph:
                 use `"<measure> of the coupling variables"`,
                 e.g. `"CV of the coupling variables"`.
                 If empty, draw no title.
+            absolute_spread_names: The names of the variables of interest
+                whose absolute spread is computed
+                instead of their standardized dispersion,
+                namely their standard deviation for the coefficient of variation
+                and their interquartile range
+                for the quartile coefficient of dispersion,
+                e.g. a constraint margin `g = y - y_max`
+                whose zero is a threshold rather than a physical zero,
+                which makes its standardized dispersion meaningless.
+                They must be among those defined at instantiation,
+                the ones that are not variables of interest being ignored.
+                Their edges are dotted, with a constant thickness,
+                labeled with the value of the absolute spread,
+                and left out of the scale of the other variables.
 
         Returns:
             The uncertain coupling graph,
@@ -309,9 +363,11 @@ class UncertainCouplingGraph:
         Raises:
             ValueError: When a variable of interest
                 was not defined as such at instantiation,
-                when the multidisciplinary system has not been sampled
-                or when `log_scale` is `True`
-                and the dispersion is not encoded by the color.
+                when the multidisciplinary system has not been sampled,
+                when `log_scale` is `True`
+                and the dispersion is not encoded by the color
+                or when `absolute_spread_names` is used
+                with a function computing the dispersion.
 
         Note:
             The dispersions are those of
@@ -358,8 +414,9 @@ class UncertainCouplingGraph:
         coupling_names = set().union(*(names for _, _, names in edges))
         # Only the coupling variables of interest are drawn.
         output_names_to_measures = self.compute_dispersions(
-            dispersion_measure, sorted(coupling_names)
+            dispersion_measure, sorted(coupling_names), absolute_spread_names
         )
+        absolute_spread_names = set(absolute_spread_names)
 
         # The positive finite measures are mapped to levels in (0, 1],
         # the largest one to 1, linearly or, with log_scale,
@@ -367,7 +424,8 @@ class UncertainCouplingGraph:
         # an infinite measure is mapped to 1.
         positive_finite_measures = [
             value
-            for measure in output_names_to_measures.values()
+            for name, measure in output_names_to_measures.items()
+            if name not in absolute_spread_names
             for value in measure[isfinite(measure) & (measure > 0.0)]
         ]
         largest_measure = max(positive_finite_measures, default=1.0)
@@ -431,6 +489,13 @@ class UncertainCouplingGraph:
                         edges.append({"label": label, **_degenerate_edge_attributes})
                     continue
 
+                if name in absolute_spread_names:
+                    edges.append({
+                        "label": f"{label}\\n{value:.3g}",
+                        **_absolute_spread_edge_attributes,
+                    })
+                    continue
+
                 if show_values:
                     label = f"{label}\\n{value:{value_format}}"
 
@@ -474,6 +539,27 @@ _disp_meas_to_function: Final[
     ),
 }
 """The functions computing the dispersion measures from empirical statistics."""
+
+_disp_meas_to_spread_function: Final[
+    dict[
+        UncertainCouplingGraph.DispersionMeasure,
+        Callable[[EmpiricalStatistics], dict[str, RealArray]],
+    ]
+] = {
+    UncertainCouplingGraph.DispersionMeasure.CV: (
+        EmpiricalStatistics.compute_standard_deviation
+    ),
+    UncertainCouplingGraph.DispersionMeasure.QCD: (
+        EmpiricalStatistics.compute_interquartile_range
+    ),
+}
+"""The functions computing the absolute spreads associated with the measures."""
+
+_absolute_spread_edge_attributes: Final[dict[str, str]] = {
+    "penwidth": "1",
+    "style": "dotted",
+}
+"""The attributes of the edge of a component whose absolute spread is drawn."""
 
 _degenerate_edge_attributes: Final[dict[str, str]] = {
     "color": "gray",
