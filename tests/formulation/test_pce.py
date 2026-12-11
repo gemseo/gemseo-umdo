@@ -44,12 +44,14 @@ from gemseo.space import DesignSpace
 from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTNormalDistribution_Settings
 from gemseo.util.testing.helper import assert_exception
+from gemseo.util.testing.helper import concretize_classes
 from numpy import array
 from numpy import full
 from numpy import ones
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
+from gemseo_umdo.formulation.estimator.pce.base import BasePCEEstimator
 from gemseo_umdo.formulation.estimator.pce.margin import Margin
 from gemseo_umdo.formulation.estimator.pce.mean import Mean
 from gemseo_umdo.formulation.estimator.pce.standard_deviation import StandardDeviation
@@ -165,6 +167,12 @@ def test_margin(mean, standard_deviation):
         Margin(Margin_Settings(factor=3)).estimate_statistic(mean, standard_deviation),
         mean + 3 * standard_deviation,
     )
+
+
+def test_base_estimator_jacobian(mean):
+    """Check that the base PCE-based estimator does not compute the Jacobian."""
+    with concretize_classes(BasePCEEstimator), pytest.raises(NotImplementedError):
+        BasePCEEstimator(Mean_Settings()).compute_jacobian(mean)
 
 
 @pytest.fixture(scope="module")
