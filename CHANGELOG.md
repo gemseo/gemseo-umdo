@@ -121,9 +121,8 @@ and this project adheres to
   which reads better when the dispersions span less than a decade;
   it writes the dispersions under the names of the coupling variables
   if `show_values` is `True`;
-  it draws a title naming the dispersion measure,
-  e.g. `"CV of the coupling variables"`,
-  which can be changed with `title`;
+  its argument `title` sets the title of the graph,
+  an empty string drawing none;
   its argument `maximum_thickness` accepts a float.
 - The argument `absolute_spread_names` of
   [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
@@ -191,6 +190,11 @@ and this project adheres to
   The nodes are named `"d<i>"` for the discipline at position `i`,
   as described in [draw_coupling_graph()][gemseo.post.graph.draw_coupling_graph],
   and the edges show the tooltips of the coupling variables.
+- [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  draws a title naming the dispersion measure by default,
+  e.g. `"CV of the coupling variables"`,
+  or `"CV of the variables"` when input or output variables are drawn;
+  pass `title=""` to draw none.
 - [AdvancedBeamRandomSpace][gemseo_umdo.problem.beam_model.advanced_random_space.AdvancedBeamRandomSpace]
   raises a `ValueError`
   when a name in `nominal_values` or in the dispersions is not an uncertain variable,
