@@ -89,6 +89,37 @@ so that the links of the API names of the intros are not mistaken for examples.
   font-size: 0.9em;
 }
 
+/*
+The complexity level declared by an example, as a badge after its title, in a
+violet hue distinct from the accent color of the title.
+*/
+.md-typeset .gallery-item-title .complexity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 0 8px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  background-color: rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.md-typeset .gallery-item-title .complexity :is(.twemoji, svg) {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+/* A lighter violet, legible on the dark page. */
+[data-md-color-scheme="slate"] .md-typeset .gallery-item-title .complexity {
+  background-color: color-mix(in srgb, #a78bfa 18%, transparent);
+  color: #c4b5fd;
+}
+
 /* Only in the entries of the examples which produced a figure. */
 .gallery-item-thumb {
   flex: 0 0 5em;
