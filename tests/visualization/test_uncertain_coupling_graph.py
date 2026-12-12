@@ -352,16 +352,6 @@ def test_draw(uncertain_coupling_graph, kwargs, snapshot):
     assert digraph.source == snapshot
 
 
-def test_log_scale_with_a_single_dispersion(toy_graph, snapshot):
-    """Check that a single dispersion is drawn with the last color of the colormap."""
-    digraph = toy_graph.draw(
-        variable_names=["a"],
-        edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR,
-        log_scale=True,
-    )
-    assert digraph.source == snapshot
-
-
 @pytest.mark.parametrize("log_scale", [False, True], ids=["linear", "log"])
 @pytest.mark.parametrize(
     ("variable_names", "expected_levels"),

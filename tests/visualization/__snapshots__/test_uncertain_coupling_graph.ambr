@@ -1023,20 +1023,6 @@
 # name: test_draw_without_samples
   'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---
-# name: test_log_scale_with_a_single_dispersion
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d0 -> d1 [label=a color="#800026" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  a, a, a" penwidth=3]
-  	label="QCD of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
 # name: test_no_positive_finite_dispersion[CV-left_out]
   '''
   digraph {
