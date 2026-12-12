@@ -14,8 +14,8 @@
 # name: test_compute_dispersions_error[unknown_measure_name]
   "The dispersion measure must be a function or one of 'CV' and 'QCD'; got 'foo'."
 # ---
-# name: test_compute_dispersions_unknown_variable_names
-  "The variables must be among the uncertain variables and the variables of interest defined at instantiation; got unknown ones: 'y_12'."
+# name: test_compute_dispersions_error[unknown_variable_name]
+  "The variables must be among the uncertain variables and the variables of interest defined at instantiation; got unknown ones: 'foo'."
 # ---
 # name: test_compute_dispersions_without_samples
   'The multidisciplinary system must be sampled with sample() before using its samples.'
@@ -872,7 +872,28 @@
   
   '''
 # ---
-# name: test_draw_absolute_spread[generator]
+# name: test_draw_error[input_not_uncertain]
+  "The input variables must be among the uncertain variables; got unknown ones: 'a'."
+# ---
+# name: test_draw_error[log_scale_without_color]
+  'The logarithmic scale requires to encode the dispersion by the color; got EdgeEncoding.THICKNESS.'
+# ---
+# name: test_draw_error[negative_lower]
+  'The range of the colormap must be an interval of [0, 1]; got (-0.1, 1.0).'
+# ---
+# name: test_draw_error[output_not_of_interest]
+  "The output variables must be among the variables of interest defined at instantiation; got unknown ones: 'u'."
+# ---
+# name: test_draw_error[reversed]
+  'The range of the colormap must be an interval of [0, 1]; got (0.8, 0.2).'
+# ---
+# name: test_draw_error[upper_above_1]
+  'The range of the colormap must be an interval of [0, 1]; got (0.0, 1.1).'
+# ---
+# name: test_draw_error[variable_not_of_interest]
+  "The variables of interest must be among those defined at instantiation; got unknown ones: 'foo'."
+# ---
+# name: test_draw_toy_graph[absolute_spread]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -889,7 +910,7 @@
   
   '''
 # ---
-# name: test_draw_absolute_spread[no_values]
+# name: test_draw_toy_graph[absolute_spread_generator]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -906,7 +927,7 @@
   
   '''
 # ---
-# name: test_draw_absolute_spread[values]
+# name: test_draw_toy_graph[absolute_spread_values]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -923,49 +944,7 @@
   
   '''
 # ---
-# name: test_draw_error[input_not_uncertain]
-  "The input variables must be among the uncertain variables; got unknown ones: 'a'."
-# ---
-# name: test_draw_error[log_scale_without_color]
-  "The logarithmic scale requires to encode the dispersion by the color; got <EdgeEncoding.THICKNESS: 'THICKNESS'>."
-# ---
-# name: test_draw_error[negative_lower]
-  'The range of the colormap must be an interval of [0, 1]; got (-0.1, 1.0).'
-# ---
-# name: test_draw_error[output_not_of_interest]
-  "The output variables must be among the variables of interest defined at instantiation; got unknown ones: 'u'."
-# ---
-# name: test_draw_error[reversed]
-  'The range of the colormap must be an interval of [0, 1]; got (0.8, 0.2).'
-# ---
-# name: test_draw_error[upper_above_1]
-  'The range of the colormap must be an interval of [0, 1]; got (0.0, 1.1).'
-# ---
-# name: test_draw_inputs_outputs[left_out]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	subgraph source_nodes {
-  		rank=source
-  		in0 [label=u fillcolor=lightblue shape=box style=filled]
-  	}
-  	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  a, a, a" penwidth=5.0]
-  	d0 -> d1 [label=b labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  b, b, b" penwidth=5.0]
-  	in0 -> d0 [edgetooltip="Global name, Name in discipline 'D1'
-  
-  u, u" penwidth=5.0]
-  	label="QCD of the variables" labelloc=t
-  }
-  
-  '''
-# ---
-# name: test_draw_inputs_outputs[shown]
+# name: test_draw_toy_graph[inputs_outputs]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -996,7 +975,31 @@
   
   '''
 # ---
-# name: test_draw_output_coupling_not_of_interest
+# name: test_draw_toy_graph[inputs_outputs_without_degenerate]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	subgraph source_nodes {
+  		rank=source
+  		in0 [label=u fillcolor=lightblue shape=box style=filled]
+  	}
+  	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=5.0]
+  	d0 -> d1 [label=b labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  b, b, b" penwidth=5.0]
+  	in0 -> d0 [edgetooltip="Global name, Name in discipline 'D1'
+  
+  u, u" penwidth=5.0]
+  	label="QCD of the variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw_toy_graph[output_coupling_not_of_interest]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -1016,9 +1019,6 @@
   }
   
   '''
-# ---
-# name: test_draw_unknown_variable_names
-  "The variables of interest must be among those defined at instantiation; got unknown ones: 'y_12'."
 # ---
 # name: test_draw_without_samples
   'The multidisciplinary system must be sampled with sample() before using its samples.'

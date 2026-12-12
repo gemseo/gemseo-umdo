@@ -17,7 +17,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from enum import Enum
 from enum import StrEnum
+from enum import auto
 from typing import TYPE_CHECKING
 from typing import Final
 from typing import TypeAlias
@@ -51,7 +53,7 @@ if TYPE_CHECKING:
     from gemseo.space.base import BaseVariableSpace
     from graphviz import Digraph
 
-DispersionFunction: TypeAlias = Callable[[RealArray], RealArray]
+DispersionFunction: TypeAlias = Callable[[RealArray], RealArray | float]
 """A function computing the dispersion of a variable from its sample.
 
 It takes the sample of a variable, shaped as `(n_samples, size)`,
@@ -107,13 +109,13 @@ class UncertainCouplingGraph:
         CV = "CV"
         QCD = "QCD"
 
-    class EdgeEncoding(StrEnum):
+    class EdgeEncoding(Enum):
         """The encoding of the dispersion of a coupling variable by its edges."""
 
-        THICKNESS = "THICKNESS"
+        THICKNESS = auto()
         """The thickness of the edge is proportional to the dispersion."""
 
-        COLOR = "COLOR"
+        COLOR = auto()
         """The color of the edge is given by the dispersion on a colormap."""
 
     def __init__(
@@ -500,7 +502,7 @@ class UncertainCouplingGraph:
         if log_scale and edge_encoding != self.EdgeEncoding.COLOR:
             msg = (
                 "The logarithmic scale requires to encode the dispersion by the color; "
-                f"got {edge_encoding!r}."
+                f"got {edge_encoding}."
             )
             raise ValueError(msg)
 

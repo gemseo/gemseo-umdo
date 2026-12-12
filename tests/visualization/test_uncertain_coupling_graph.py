@@ -152,8 +152,9 @@ def test_compute_dispersions(toy_graph, dispersion_measure, expected):
             {"a": 0.3, "b": 1.5},
         ),
         (UncertainCouplingGraph.DispersionMeasure.QCD, ["b"], ["b"], {"b": 1.5}),
+        (UncertainCouplingGraph.DispersionMeasure.QCD, ["u"], [], {"u": 0.3}),
     ],
-    ids=["CV", "QCD", "absolute_spread_only"],
+    ids=["CV", "QCD", "absolute_spread_only", "uncertain_variable"],
 )
 def test_compute_dispersions_with_absolute_spread(
     toy_graph, dispersion_measure, variable_names, absolute_spread_names, expected
@@ -161,6 +162,7 @@ def test_compute_dispersions_with_absolute_spread(
     """Check the absolute spread of b, i.e. its standard deviation or its IQR.
 
     The absolute spread of z is ignored as z is not among the variable names.
+    The uncertain variable u can be selected.
     """
     dispersions = toy_graph.compute_dispersions(
         dispersion_measure,
@@ -180,6 +182,7 @@ def test_compute_dispersions_with_absolute_spread(
         {"absolute_spread_names": ["foo"]},
         {"absolute_spread_names": ["b"], "dispersion_measure": lambda x: x.std(0)},
         {"dispersion_measure": lambda x: x.std(0)[[0, 0]]},
+        {"variable_names": ["a", "foo"]},
     ],
     ids=[
         "lower_case_measure_name",
@@ -187,6 +190,7 @@ def test_compute_dispersions_with_absolute_spread(
         "unknown_absolute_spread_name",
         "absolute_spread_with_callable_measure",
         "callable_measure_wrong_size",
+        "unknown_variable_name",
     ],
 )
 def test_compute_dispersions_error(toy_graph, kwargs, snapshot):
@@ -196,52 +200,39 @@ def test_compute_dispersions_error(toy_graph, kwargs, snapshot):
 
 
 @pytest.mark.parametrize(
-    ("absolute_spread_names", "show_values"),
-    [(["b"], False), (["b"], True), ((name for name in ["b"]), False)],
-    ids=["no_values", "values", "generator"],
+    "kwargs",
+    [
+        {"absolute_spread_names": ["b"]},
+        {"absolute_spread_names": ["b"], "show_values": True},
+        {"absolute_spread_names": (name for name in ["b"])},
+        {"input_names": ["u"], "output_names": ["z"]},
+        {
+            "input_names": ["u"],
+            "output_names": ["z"],
+            "show_degenerate_couplings": False,
+        },
+        {"variable_names": ["a"], "output_names": ["b"]},
+    ],
+    ids=[
+        "absolute_spread",
+        "absolute_spread_values",
+        "absolute_spread_generator",
+        "inputs_outputs",
+        "inputs_outputs_without_degenerate",
+        "output_coupling_not_of_interest",
+    ],
 )
-def test_draw_absolute_spread(toy_graph, absolute_spread_names, show_values, snapshot):
-    """Check the dotted edge of b labeled with its absolute spread.
+def test_draw_toy_graph(toy_graph, kwargs, snapshot):
+    """Check the graph drawn by draw() for the toy problem.
 
-    The absolute spread of b is left out of the scale,
-    so a is drawn with the maximum thickness.
-    """
-    digraph = toy_graph.draw(
-        absolute_spread_names=absolute_spread_names, show_values=show_values
-    )
-    assert digraph.source == snapshot
-
-
-def test_compute_dispersions_of_uncertain_variable(toy_graph):
-    """Check the dispersion of an uncertain variable."""
-    dispersions = toy_graph.compute_dispersions(variable_names=["u"])
-    assert_allclose(dispersions["u"], [0.3], rtol=1e-12, atol=0.0)
-
-
-@pytest.mark.parametrize(
-    "show_degenerate_couplings", [True, False], ids=["shown", "left_out"]
-)
-def test_draw_inputs_outputs(toy_graph, show_degenerate_couplings, snapshot):
-    """Check the nodes of the input and output variables.
-
+    The absolute spread of b is drawn with a dotted edge labeled with its value
+    and left out of the scale, so a is drawn with the maximum thickness.
     The output z = a + b = 0 is degenerate,
     so its node is left out with its edge when the degenerate couplings are not shown.
+    An output coupling left out of the variable names, e.g. b,
+    is drawn as an output variable but not as a coupling between D1 and D2.
     """
-    digraph = toy_graph.draw(
-        input_names=["u"],
-        output_names=["z"],
-        show_degenerate_couplings=show_degenerate_couplings,
-    )
-    assert digraph.source == snapshot
-
-
-def test_draw_output_coupling_not_of_interest(toy_graph, snapshot):
-    """Check that an output coupling left out of the variable names is not a coupling.
-
-    The coupling b is drawn as an output variable
-    but not as a coupling between D1 and D2.
-    """
-    digraph = toy_graph.draw(variable_names=["a"], output_names=["b"])
+    digraph = toy_graph.draw(**kwargs)
     assert digraph.source == snapshot
 
 
@@ -417,6 +408,7 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
         {"color_map_range": (0.0, 1.1)},
         {"input_names": ["a"]},
         {"output_names": ["u"]},
+        {"variable_names": ["a", "foo"]},
     ],
     ids=[
         "log_scale_without_color",
@@ -425,6 +417,7 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
         "upper_above_1",
         "input_not_uncertain",
         "output_not_of_interest",
+        "variable_not_of_interest",
     ],
 )
 def test_draw_error(toy_graph, kwargs, snapshot):
@@ -437,26 +430,6 @@ def test_no_coupling_names(uncertain_coupling_graph):
     """Check the graph without coupling variables of interest."""
     digraph = uncertain_coupling_graph.draw(variable_names=[])
     assert "->" not in digraph.source
-
-
-def test_draw_unknown_variable_names(disciplines, uncertain_space, snapshot):
-    """Check that draw() rejects the variables not defined at instantiation."""
-    uncertain_coupling_graph = UncertainCouplingGraph(
-        disciplines, uncertain_space, variable_names=["y_21"]
-    )
-    with assert_exception(ValueError, snapshot):
-        uncertain_coupling_graph.draw(variable_names=["y_21", "y_12"])
-
-
-def test_compute_dispersions_unknown_variable_names(
-    disciplines, uncertain_space, snapshot
-):
-    """Check that compute_dispersions() rejects the unknown variables."""
-    uncertain_coupling_graph = UncertainCouplingGraph(
-        disciplines, uncertain_space, variable_names=["y_21"]
-    )
-    with assert_exception(ValueError, snapshot):
-        uncertain_coupling_graph.compute_dispersions(variable_names=["y_21", "y_12"])
 
 
 @pytest.mark.parametrize(
