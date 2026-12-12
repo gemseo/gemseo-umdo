@@ -876,7 +876,7 @@
   "The input variables must be among the uncertain variables; got unknown ones: 'a'."
 # ---
 # name: test_draw_error[log_scale_without_color]
-  'The logarithmic scale requires to encode the dispersion by the color; got EdgeEncoding.THICKNESS.'
+  'The logarithmic scale requires encoding the dispersion by the color; got edge_encoding=EdgeEncoding.THICKNESS.'
 # ---
 # name: test_draw_error[negative_lower]
   'The range of the colormap must be an interval of [0, 1]; got (-0.1, 1.0).'

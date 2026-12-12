@@ -501,8 +501,8 @@ class UncertainCouplingGraph:
         absolute_spread_names = tuple(absolute_spread_names)
         if log_scale and edge_encoding != self.EdgeEncoding.COLOR:
             msg = (
-                "The logarithmic scale requires to encode the dispersion by the color; "
-                f"got {edge_encoding}."
+                "The logarithmic scale requires encoding the dispersion by the color; "
+                f"got edge_encoding={edge_encoding}."
             )
             raise ValueError(msg)
 
