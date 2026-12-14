@@ -128,8 +128,10 @@ class UncertainCouplingGraph:
         Args:
             disciplines: The coupled disciplines.
             uncertain_space: The space of the uncertain variables.
-            variable_names: The names of the coupling variables of interest.
-                If `None`, use all the coupling variables.
+            variable_names: The names of the variables of interest,
+                among the outputs of the disciplines,
+                e.g. the coupling variables, the objective and the constraints.
+                If `None`, use all the outputs of the disciplines.
         """  # noqa: D205 D212 D415
         if variable_names is None:
             self.__output_names = get_all_outputs(disciplines)
@@ -183,17 +185,19 @@ class UncertainCouplingGraph:
         variable_names: Iterable[str] | None = None,
         absolute_spread_names: Iterable[str] = (),
     ) -> dict[str, RealArray]:
-        """Compute the absolute dispersions of variables.
+        """Compute the dispersions of variables.
 
         Args:
             dispersion_measure: A standardized measure of dispersion, or its name,
                 e.g. `"CV"`,
                 or a function computing the dispersion of a variable from its sample.
-            variable_names: The names of the variables,
+            variable_names: The names of the variables
+                whose dispersions are computed,
                 among the uncertain variables
                 and the variables of interest defined at instantiation.
                 If `None`,
-                use all the variables of interest defined at instantiation.
+                use all the variables of interest defined at instantiation,
+                but not the uncertain variables.
             absolute_spread_names: The names of the variables
                 whose absolute spread is computed
                 instead of their standardized dispersion,
@@ -208,7 +212,8 @@ class UncertainCouplingGraph:
                 the ones that are not in `variable_names` being ignored.
 
         Returns:
-            The component-wise absolute dispersions of the variables,
+            The component-wise dispersions of the variables,
+            made non-negative,
             which can be infinite,
             e.g. the coefficient of variation of a non-constant component
             whose mean is zero,

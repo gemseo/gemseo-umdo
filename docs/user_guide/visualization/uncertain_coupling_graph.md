@@ -271,9 +271,9 @@ and the output $z$ is computed by `D3`.*
 
 The method
 [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
-returns the absolute dispersions,
+returns the dispersions, made non-negative,
 of variables of interest or uncertain variables,
-drawn by
+as encoded by
 [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw],
 for a report, a table or a test:
 

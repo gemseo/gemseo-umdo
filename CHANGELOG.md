@@ -97,8 +97,9 @@ and this project adheres to
   and the U-scenarios from [gemseo_umdo.scenario][gemseo_umdo.scenario],
   e.g. `from gemseo_umdo.scenario import UMDOScenario`.
 - [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
-  returns the component-wise absolute dispersions of the variables of interest
-  drawn by
+  returns the component-wise dispersions, made non-negative,
+  of the variables of interest and of the uncertain variables,
+  as encoded by
   [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw],
   e.g. for a report or a table,
   and [UncertainCouplingGraph.dataset][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.dataset]
@@ -429,7 +430,8 @@ and this project adheres to
   previously, such a variable was ignored if it was not a coupling variable
   and raised a `KeyError` otherwise.
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
-  scales the thickness of the edges by the largest finite absolute dispersion,
+  scales the thickness of the edges by the largest finite dispersion,
+  made non-negative,
   so that the most dispersed coupling is drawn with the maximum thickness
   and the other non-degenerate couplings with a thickness of at least
   `minimum_thickness` (default: 0.1), a field of
