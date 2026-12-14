@@ -40,6 +40,9 @@ from numpy.testing import assert_array_equal
 from gemseo_umdo.visualization.uncertain_coupling_graph import UncertainCouplingGraph
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from collections.abc import Sequence
+
     from gemseo.problem.mdo.sobieski.discipline import SobieskiDiscipline
 
 
@@ -85,20 +88,42 @@ def uncertain_coupling_graph(disciplines, uncertain_space) -> UncertainCouplingG
     return graph
 
 
+def _create_graph(
+    *expressions: Mapping[str, str],
+    bounds: tuple[float, float] = (1.0, 3.0),
+    samples: Sequence[float] = (1.0, 2.0, 3.0),
+) -> UncertainCouplingGraph:
+    """Create and sample an uncertain coupling graph of analytic disciplines.
+
+    Args:
+        *expressions: The expressions of the disciplines named D1, D2, ...
+        bounds: The bounds of the scalar uncertain variable u.
+        samples: The values of u at which the disciplines are sampled.
+
+    Returns:
+        The sampled uncertain coupling graph.
+    """
+    disciplines = [
+        AnalyticDiscipline(expressions_, name=f"D{i}")
+        for i, expressions_ in enumerate(expressions, 1)
+    ]
+    uncertain_space = DesignSpace()
+    lower_bound, upper_bound = bounds
+    uncertain_space.add_variable("u", lower_bound=lower_bound, upper_bound=upper_bound)
+    graph = UncertainCouplingGraph(disciplines, uncertain_space)
+    graph.sample(CustomDOE_Settings(samples=array(samples)[:, None]))
+    return graph
+
+
 @pytest.fixture(scope="module")
 def toy_graph() -> UncertainCouplingGraph:
     """An uncertain coupling graph whose couplings are a = u and b = -u.
 
     The uncertain variable u is sampled at 1 and 2, then at 3 and 4.
     """
-    disciplines = [
-        AnalyticDiscipline({"a": "u", "b": "-u"}, name="D1"),
-        AnalyticDiscipline({"z": "a+b"}, name="D2"),
-    ]
-    uncertain_space = DesignSpace()
-    uncertain_space.add_variable("u", lower_bound=1.0, upper_bound=4.0)
-    graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    graph.sample(CustomDOE_Settings(samples=array([[1.0], [2.0]])))
+    graph = _create_graph(
+        {"a": "u", "b": "-u"}, {"z": "a+b"}, bounds=(1.0, 4.0), samples=(1.0, 2.0)
+    )
     graph.sample(CustomDOE_Settings(samples=array([[3.0], [4.0]])))
     return graph
 
@@ -132,8 +157,8 @@ def test_compute_dispersions(toy_graph, dispersion_measure, expected):
     """
     dispersions = toy_graph.compute_dispersions(dispersion_measure)
     assert dispersions.keys() == {"a", "b", "z"}
-    assert_allclose(dispersions["a"], [expected], rtol=1e-12, atol=0.0)
-    assert_allclose(dispersions["b"], [expected], rtol=1e-12, atol=0.0)
+    for name in ["a", "b"]:
+        assert_allclose(dispersions[name], [expected], rtol=1e-12, atol=0.0)
 
 
 @pytest.mark.parametrize(
@@ -252,15 +277,8 @@ def test_degeneracy_threshold(degeneracy_threshold, dispersion_measure, snapshot
     so c is degenerate with the default threshold, but not with a zero threshold
     nor with a dispersion computed by a function.
     """
-    disciplines = [
-        AnalyticDiscipline({"y": "u", "c": "1 + 1e-9 * u"}, name="D1"),
-        AnalyticDiscipline({"z": "y + c"}, name="D2"),
-    ]
-    uncertain_space = DesignSpace()
-    uncertain_space.add_variable("u", lower_bound=1.0, upper_bound=3.0)
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    uncertain_coupling_graph.sample(
-        CustomDOE_Settings(samples=array([[1.0], [2.0], [3.0]]))
+    uncertain_coupling_graph = _create_graph(
+        {"y": "u", "c": "1 + 1e-9 * u"}, {"z": "y + c"}
     )
     digraph = uncertain_coupling_graph.draw(
         dispersion_measure=dispersion_measure,
@@ -276,25 +294,20 @@ def test_compute_dispersions_with_variable_names(toy_graph):
     assert list(dispersions) == ["b", "a"]
 
 
-def test_dataset_without_samples(disciplines, uncertain_space, snapshot):
-    """Check that the dataset requires the samples."""
+@pytest.mark.parametrize(
+    "use_samples",
+    [
+        lambda graph: graph.dataset,
+        UncertainCouplingGraph.compute_dispersions,
+        UncertainCouplingGraph.draw,
+    ],
+    ids=["dataset", "compute_dispersions", "draw"],
+)
+def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
+    """Check that the samples are required."""
     uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
     with assert_exception(ValueError, snapshot):
-        uncertain_coupling_graph.dataset  # noqa: B018
-
-
-def test_compute_dispersions_without_samples(disciplines, uncertain_space, snapshot):
-    """Check that compute_dispersions() requires the samples."""
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    with assert_exception(ValueError, snapshot):
-        uncertain_coupling_graph.compute_dispersions()
-
-
-def test_draw_without_samples(disciplines, uncertain_space, snapshot):
-    """Check that draw() requires the samples."""
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    with assert_exception(ValueError, snapshot):
-        uncertain_coupling_graph.draw()
+        use_samples(uncertain_coupling_graph)
 
 
 @pytest.mark.parametrize(
@@ -366,15 +379,8 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
     whatever the scale;
     a single coupling gets the upper bound.
     """
-    disciplines = [
-        AnalyticDiscipline({"a": "u", "b": "u+1", "c": "u+2"}, name="D1"),
-        AnalyticDiscipline({"z": "a+b+c"}, name="D2"),
-    ]
-    uncertain_space = DesignSpace()
-    uncertain_space.add_variable("u", lower_bound=1.0, upper_bound=3.0)
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    uncertain_coupling_graph.sample(
-        CustomDOE_Settings(samples=array([[1.0], [2.0], [3.0]]))
+    uncertain_coupling_graph = _create_graph(
+        {"a": "u", "b": "u+1", "c": "u+2"}, {"z": "a+b+c"}
     )
     color_map_range = (0.2, 0.9)
     source = uncertain_coupling_graph.draw(
@@ -440,15 +446,13 @@ def test_non_finite_dispersion(dispersion_measure, show_degenerate_couplings, sn
     so it is also drawn with the maximum thickness,
     and the one of v is drawn proportionally.
     """
-    disciplines = [
-        AnalyticDiscipline({"y": "u", "x": "u+0.25", "v": "u+4"}, name="D1"),
-        AnalyticDiscipline({"w": "0*u"}, name="D2"),
-        AnalyticDiscipline({"z": "y+w+x+v"}, name="D3"),
-    ]
-    uncertain_space = DesignSpace()
-    uncertain_space.add_variable("u", lower_bound=-1.0, upper_bound=1.0)
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    uncertain_coupling_graph.sample(CustomDOE_Settings(samples=array([[-1.0], [1.0]])))
+    uncertain_coupling_graph = _create_graph(
+        {"y": "u", "x": "u+0.25", "v": "u+4"},
+        {"w": "0*u"},
+        {"z": "y+w+x+v"},
+        bounds=(-1.0, 1.0),
+        samples=(-1.0, 1.0),
+    )
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         digraph = uncertain_coupling_graph.draw(
@@ -474,15 +478,13 @@ def test_no_positive_finite_dispersion(
     and the zero or undefined dispersion of w with a gray dashed edge or left out,
     although there is no finite dispersion to scale them.
     """
-    disciplines = [
-        AnalyticDiscipline({"y": "u"}, name="D1"),
-        AnalyticDiscipline({"w": "0*u"}, name="D2"),
-        AnalyticDiscipline({"z": "y+w"}, name="D3"),
-    ]
-    uncertain_space = DesignSpace()
-    uncertain_space.add_variable("u", lower_bound=-1.0, upper_bound=1.0)
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    uncertain_coupling_graph.sample(CustomDOE_Settings(samples=array([[-1.0], [1.0]])))
+    uncertain_coupling_graph = _create_graph(
+        {"y": "u"},
+        {"w": "0*u"},
+        {"z": "y+w"},
+        bounds=(-1.0, 1.0),
+        samples=(-1.0, 1.0),
+    )
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         digraph = uncertain_coupling_graph.draw(
@@ -533,14 +535,7 @@ def test_self_coupled(snapshot):
 
 def test_several_couplings_per_edge(snapshot):
     """Check that the couplings of an edge are drawn in alphabetical order."""
-    disciplines = [
-        AnalyticDiscipline({"c": "u", "a": "2*u", "b": "3*u"}, name="D1"),
-        AnalyticDiscipline({"z": "a+b+c"}, name="D2"),
-    ]
-    uncertain_space = DesignSpace()
-    uncertain_space.add_variable("u", lower_bound=1.0, upper_bound=3.0)
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    uncertain_coupling_graph.sample(
-        CustomDOE_Settings(samples=array([[1.0], [2.0], [3.0]]))
+    uncertain_coupling_graph = _create_graph(
+        {"c": "u", "a": "2*u", "b": "3*u"}, {"z": "a+b+c"}
     )
     assert uncertain_coupling_graph.draw().source == snapshot

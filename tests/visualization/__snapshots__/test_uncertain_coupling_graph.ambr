@@ -17,12 +17,6 @@
 # name: test_compute_dispersions_error[unknown_variable_name]
   "The variables must be among the uncertain variables and the variables of interest defined at instantiation; got unknown ones: 'foo'."
 # ---
-# name: test_compute_dispersions_without_samples
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
-# name: test_dataset_without_samples
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
 # name: test_degeneracy_threshold[callable_measure]
   '''
   digraph {
@@ -1020,9 +1014,6 @@
   
   '''
 # ---
-# name: test_draw_without_samples
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
 # name: test_no_positive_finite_dispersion[CV-left_out]
   '''
   digraph {
@@ -1263,4 +1254,13 @@
   }
   
   '''
+# ---
+# name: test_without_samples[compute_dispersions]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_without_samples[dataset]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_without_samples[draw]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---
