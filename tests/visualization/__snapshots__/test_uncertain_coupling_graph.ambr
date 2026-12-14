@@ -395,13 +395,13 @@
   	d3 [label=SobieskiMission]
   	subgraph source_nodes {
   		rank=source
-  		in0 [label=x_1 fillcolor=lightblue shape=box style=filled]
-  		in1 [label=x_shared fillcolor=lightblue shape=box style=filled]
+  		in0 [label=x_1 fillcolor=lightblue shape=box]
+  		in1 [label=x_shared fillcolor=lightblue shape=box]
   	}
   	subgraph sink_nodes {
   		rank=sink
-  		out0 [label=g_1 fillcolor=white shape=box style=filled]
-  		out1 [label=y_4 fillcolor=white shape=box style=filled]
+  		out0 [label=g_1 shape=box]
+  		out1 [label=y_4 shape=box]
   	}
   	d0 -> d1 [label=y_21 color="#feb24c" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
@@ -550,13 +550,13 @@
   	d3 [label=SobieskiMission]
   	subgraph source_nodes {
   		rank=source
-  		in0 [label=x_1 fillcolor=lightblue shape=box style=filled]
-  		in1 [label=x_shared fillcolor=lightblue shape=box style=filled]
+  		in0 [label=x_1 fillcolor=lightblue shape=box]
+  		in1 [label=x_shared fillcolor=lightblue shape=box]
   	}
   	subgraph sink_nodes {
   		rank=sink
-  		out0 [label=g_1 fillcolor=white shape=box style=filled]
-  		out1 [label="y_4\n1.9%" fillcolor=white shape=box style=filled]
+  		out0 [label=g_1 shape=box]
+  		out1 [label="y_4\n1.9%" shape=box]
   	}
   	d0 -> d1 [label="y_21\n3.2%" labeltooltip="Global name, Name in discipline 'SobieskiAerodynamics', Name in discipline 'SobieskiStructure'
   
@@ -946,11 +946,11 @@
   	d1 [label=D2]
   	subgraph source_nodes {
   		rank=source
-  		in0 [label=u fillcolor=lightblue shape=box style=filled]
+  		in0 [label=u fillcolor=lightblue shape=box]
   	}
   	subgraph sink_nodes {
   		rank=sink
-  		out0 [label=z fillcolor=white shape=box style=filled]
+  		out0 [label=z shape=box]
   	}
   	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
@@ -977,7 +977,7 @@
   	d1 [label=D2]
   	subgraph source_nodes {
   		rank=source
-  		in0 [label=u fillcolor=lightblue shape=box style=filled]
+  		in0 [label=u fillcolor=lightblue shape=box]
   	}
   	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   
@@ -1001,7 +1001,7 @@
   	d1 [label=D2]
   	subgraph sink_nodes {
   		rank=sink
-  		out0 [label=b fillcolor=white shape=box style=filled]
+  		out0 [label=b shape=box]
   	}
   	d0 -> d1 [label=a labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
   

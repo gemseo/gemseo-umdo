@@ -226,24 +226,31 @@ class UncertainCouplingGraph:
                 or when this function returns an array
                 whose size is not that of the variable.
         """
-        if not callable(dispersion_measure):
-            dispersion_measure = self.__get_dispersion_measure(dispersion_measure)
+        if callable(dispersion_measure):
+            compute_dispersion = dispersion_measure
+        else:
+            compute_dispersion = None
+            compute_measure, compute_spread = _disp_meas_to_functions[
+                self.__get_dispersion_measure(dispersion_measure)
+            ]
 
         if variable_names is None:
             variable_names = self.__output_names
 
-        names = (*self.__output_names, *self.__uncertain_names)
+        known_names = (*self.__output_names, *self.__uncertain_names)
         variable_names = self.__check_names(
-            variable_names, names, _variable_expectation
+            variable_names, known_names, _variable_expectation
         )
-        absolute_spread_names = set(
-            self.__check_names(absolute_spread_names, names, _variable_expectation)
+        spread_names = set(
+            self.__check_names(
+                absolute_spread_names, known_names, _variable_expectation
+            )
         )
-        if absolute_spread_names and callable(dispersion_measure):
+        if spread_names and compute_dispersion is not None:
             msg = (
                 "The absolute spread requires a standardized measure of dispersion, "
                 "not a function computing the dispersion; "
-                f"got absolute_spread_names={pretty_repr(absolute_spread_names)}."
+                f"got absolute_spread_names={pretty_repr(spread_names)}."
             )
             raise ValueError(msg)
 
@@ -251,32 +258,24 @@ class UncertainCouplingGraph:
             return {}
 
         dataset = self.dataset
+        name_to_dispersion = {}
         with errstate(divide="ignore", invalid="ignore"):
-            if callable(dispersion_measure):
-                name_to_dispersion = {}
+            if compute_dispersion is not None:
                 for name in variable_names:
-                    sample = dataset.get_view(variable_names=name).to_numpy()
-                    dispersion = asarray(dispersion_measure(sample))
-                    size = sample.shape[1]
-                    if dispersion.size != size:
-                        msg = (
-                            "The function computing the dispersion must return "
-                            f"an array of size {size} for the variable {name!r}; "
-                            f"got an array of shape {dispersion.shape}."
-                        )
-                        raise ValueError(msg)
-
-                    name_to_dispersion[name] = dispersion.reshape(size)
+                    name_to_dispersion[name] = self.__apply_dispersion_function(
+                        compute_dispersion, dataset, name
+                    )
             else:
-                name_to_dispersion = {}
-                for use_spread, compute in enumerate(
-                    _disp_meas_to_functions[dispersion_measure]
+                for compute, names in (
+                    (
+                        compute_measure,
+                        [n for n in variable_names if n not in spread_names],
+                    ),
+                    (
+                        compute_spread,
+                        [n for n in variable_names if n in spread_names],
+                    ),
                 ):
-                    names = [
-                        name
-                        for name in variable_names
-                        if (name in absolute_spread_names) == use_spread
-                    ]
                     # EmpiricalStatistics uses all the variables when names is empty.
                     if names:
                         name_to_dispersion.update(
@@ -284,6 +283,38 @@ class UncertainCouplingGraph:
                         )
 
         return {name: absolute(name_to_dispersion[name]) for name in variable_names}
+
+    @staticmethod
+    def __apply_dispersion_function(
+        compute_dispersion: DispersionFunction, dataset: Dataset, name: str
+    ) -> RealArray:
+        """Compute the dispersion of a variable with a function.
+
+        Args:
+            compute_dispersion: The function computing the dispersion
+                of a variable from its sample.
+            dataset: The samples.
+            name: The name of the variable.
+
+        Returns:
+            The component-wise dispersion of the variable.
+
+        Raises:
+            ValueError: When the function returns an array
+                whose size is not that of the variable.
+        """
+        sample = dataset.get_view(variable_names=name).to_numpy()
+        dispersion = asarray(compute_dispersion(sample))
+        size = sample.shape[1]
+        if dispersion.size != size:
+            msg = (
+                "The function computing the dispersion must return "
+                f"an array of size {size} for the variable {name!r}; "
+                f"got an array of shape {dispersion.shape}."
+            )
+            raise ValueError(msg)
+
+        return dispersion.reshape(size)
 
     @classmethod
     def __get_dispersion_measure(cls, name: str) -> DispersionMeasure:
@@ -497,8 +528,7 @@ class UncertainCouplingGraph:
             is drawn with a thin gray dashed edge
             or left out, see `show_degenerate_couplings`.
         """
-        # absolute_spread_names is read twice, so an iterator must not be consumed.
-        absolute_spread_names = tuple(absolute_spread_names)
+        spread_names = set(absolute_spread_names)
         if log_scale and edge_encoding != self.EdgeEncoding.COLOR:
             msg = (
                 "The logarithmic scale requires encoding the dispersion by the color; "
@@ -551,9 +581,8 @@ class UncertainCouplingGraph:
         output_names_to_measures = self.compute_dispersions(
             dispersion_measure,
             sorted(coupling_names.union(input_names, output_names)),
-            absolute_spread_names,
+            spread_names,
         )
-        spread_names = set(absolute_spread_names)
         is_standardized = not callable(dispersion_measure)
         # A component is degenerate when its dispersion is zero or undefined,
         # or when its standardized dispersion is below the threshold.
@@ -587,40 +616,32 @@ class UncertainCouplingGraph:
         ]
         largest_measure = max(positive_finite_measures, default=1.0)
         smallest_measure = min(positive_finite_measures, default=1.0)
+        use_color = edge_encoding == self.EdgeEncoding.COLOR
         transform = log10 if log_scale else float
-        if edge_encoding == self.EdgeEncoding.COLOR:
+        if use_color:
             offset = transform(smallest_measure)
             scale = transform(largest_measure) - offset
+            colormap = colormaps[color_map]
         else:
             offset = 0.0
             scale = largest_measure
+            minimum_thickness = min(_minimum_edge_thickness, maximum_thickness)
 
-        def get_level(value: float) -> float:
-            """Return the level of a positive measure.
+        def get_encoding_attributes(value: float) -> dict[str, str]:
+            """Return the attributes of an edge encoding a positive measure.
 
             Args:
                 value: The positive measure.
 
             Returns:
-                The level of the measure in [0, 1].
+                The attributes of the edge.
             """
             if isinf(value) or scale == 0.0:
-                return 1.0
+                level = 1.0
+            else:
+                level = (transform(value) - offset) / scale
 
-            return (transform(value) - offset) / scale
-
-        if edge_encoding == self.EdgeEncoding.COLOR:
-            colormap = colormaps[color_map]
-
-            def get_encoding_attributes(level: float) -> dict[str, str]:
-                """Return the attributes of an edge encoding a level by its color.
-
-                Args:
-                    level: The level of the dispersion.
-
-                Returns:
-                    The attributes of the edge.
-                """
+            if use_color:
                 return {
                     "color": to_hex(
                         colormap(lower_color + (upper_color - lower_color) * level)
@@ -628,22 +649,8 @@ class UncertainCouplingGraph:
                     "penwidth": _colored_edge_thickness,
                 }
 
-        else:
-            minimum_thickness = min(_minimum_edge_thickness, maximum_thickness)
-
-            def get_encoding_attributes(level: float) -> dict[str, str]:
-                """Return the attributes of an edge encoding a level by its thickness.
-
-                Args:
-                    level: The level of the dispersion.
-
-                Returns:
-                    The attributes of the edge.
-                """
-                thickness = max(round(level * maximum_thickness, 2), minimum_thickness)
-                return {"penwidth": str(thickness)}
-
-        value_format = ".1%" if is_standardized else ".3g"
+            thickness = max(round(level * maximum_thickness, 2), minimum_thickness)
+            return {"penwidth": str(thickness)}
 
         def add_value(label: str, name: str, value: float, is_degenerate: bool) -> str:
             """Add the value of a dispersion to a label if it is to be shown.
@@ -660,16 +667,12 @@ class UncertainCouplingGraph:
                 or, if `show_values`, for a non-degenerate dispersion;
                 the label alone otherwise.
             """
-            if is_degenerate:
+            is_spread = name in spread_names
+            if is_degenerate or not (is_spread or show_values):
                 return label
 
-            if name in spread_names:
-                return f"{label}\\n{value:.3g}"
-
-            if show_values:
-                return f"{label}\\n{value:{value_format}}"
-
-            return label
+            value_format = ".1%" if is_standardized and not is_spread else ".3g"
+            return f"{label}\\n{value:{value_format}}"
 
         def get_edges(
             tail: BaseDiscipline | None, head: BaseDiscipline | None, name: str
@@ -716,10 +719,10 @@ class UncertainCouplingGraph:
                 elif name in spread_names:
                     attributes = _absolute_spread_edge_attributes
                 else:
-                    attributes = get_encoding_attributes(get_level(value))
+                    attributes = get_encoding_attributes(value)
 
                 if is_variable_edge and size == 1:
-                    edges.append(dict(attributes))
+                    edges.append(attributes)
                 else:
                     label = add_value(
                         repr_variable(name, i, size), name, value, is_degenerate[i]
@@ -817,15 +820,14 @@ _variable_expectation: Final[str] = (
 _input_node_attributes: Final[dict[str, str]] = {
     "fillcolor": "lightblue",
     "shape": "box",
-    "style": "filled",
 }
-"""The attributes of the node of an input variable."""
+"""The attributes of the node of an input variable.
 
-_output_node_attributes: Final[dict[str, str]] = {
-    "fillcolor": "white",
-    "shape": "box",
-    "style": "filled",
-}
+The nodes are filled, in white by default, by
+[draw_coupling_graph()][gemseo.post.graph.draw_coupling_graph].
+"""
+
+_output_node_attributes: Final[dict[str, str]] = {"shape": "box"}
 """The attributes of the node of an output variable."""
 
 _absolute_spread_edge_attributes: Final[dict[str, str]] = {
