@@ -480,7 +480,10 @@ class ScaledMean(BaseSamplingEstimator[ScaledMean_Settings]):
     def compute_jacobian(self, samples, jac_samples):
         return self._settings.scale * jac_samples.mean(0)
 '''
-"""A module defining a statistic of the user and its sampling estimator."""
+"""A module defining a statistic of the user and its sampling estimator.
+
+It mirrors the note "Add a statistic" of `docs/user_guide/umdo/index.md`.
+"""
 
 _user_iterative_estimator_module = f'''
 from __future__ import annotations

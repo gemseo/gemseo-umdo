@@ -675,7 +675,7 @@ the sign of the factor of a margin is changed if necessary
 and the level $\alpha$ of a quantile is replaced by $1-\alpha$ if necessary,
 e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
 
-!!! note "Add a statistic"
+??? note "Add a statistic"
 
     A statistic `Foo` is defined by
 
@@ -685,27 +685,97 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
       and which may override
       [make_conservative()][gemseo_umdo.statistic.settings.core.base.BaseStatisticSettings.make_conservative],
     - for each statistic estimation technique supporting `Foo`,
-      an estimator class `Foo` whose constructor takes these settings
-      as argument `settings`
-      (after the uncertain space for the techniques requiring it)
-      and reads them from `self._settings`,
-      e.g. `class Foo(BaseSamplingEstimator)`
-      for [Sampling][gemseo_umdo.formulation.sampling.Sampling],
-      with `BaseSamplingEstimator` imported
-      from `gemseo_umdo.formulation.estimator.sampling.base`,
-      in a module found by GEMSEO,
-      e.g. in a directory listed in the environment variable `GEMSEO_PATH`
-      or in a GEMSEO plugin.
+      an estimator class `Foo`
+      deriving from the base estimator of this technique,
+      parametrized by `Foo_Settings`,
+      and reading the settings from `self._settings`.
 
-    The base classes of the estimators,
-    such as `BaseSamplingEstimator`,
-    are internal to gemseo-umdo
-    and may change without notice.
+    The base estimators,
+    whose documentation gives the methods to implement and their arguments,
+    are
+
+    | Technique | Base estimator |
+    |---|---|
+    | [Sampling][gemseo_umdo.formulation.sampling.Sampling] (`estimate_statistics_iteratively=False`) and [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate] | [BaseSamplingEstimator][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator] |
+    | [Sampling][gemseo_umdo.formulation.sampling.Sampling] (`estimate_statistics_iteratively=True`, the default) | [BaseIterativeSamplingEstimator][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator] |
+    | [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate] | [BaseControlVariateEstimator][gemseo_umdo.formulation.estimator.control_variate.base.BaseControlVariateEstimator] |
+    | [TaylorPolynomial][gemseo_umdo.formulation.taylor_polynomial.TaylorPolynomial] | [BaseTaylorPolynomialEstimator][gemseo_umdo.formulation.estimator.taylor_polynomial.base.BaseTaylorPolynomialEstimator] |
+    | [PCE][gemseo_umdo.formulation.pce.PCE] | [BasePCEEstimator][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator] |
+
+    These classes must be defined in modules found by GEMSEO,
+    e.g. in a directory listed in the environment variable `GEMSEO_PATH`
+    or in a GEMSEO plugin,
+    and not in the script using them.
+    As the estimators of the different techniques have the same name,
+    they are defined in different modules.
+
+    For example,
+    a shifted and scaled mean
+    estimated by sampling,
+    at once or iteratively,
+    is defined by the module `scaled_mean.py`:
+
+    ``` py
+    from pydantic import Field
+
+    from gemseo_umdo.formulation.estimator.sampling.base import BaseSamplingEstimator
+    from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
+
+
+    class ScaledMean_Settings(BaseStatisticSettings):
+        """The settings of a shifted and scaled mean."""
+
+        scale: float = 1.0
+
+        offsets: list[float] = Field(default_factory=list)
+
+
+    class ScaledMean(BaseSamplingEstimator[ScaledMean_Settings]):
+        """Estimator of a shifted and scaled mean."""
+
+        def estimate_statistic(self, samples):
+            return self._settings.scale * samples.mean(0) + sum(self._settings.offsets)
+
+        def compute_jacobian(self, samples, jac_samples):
+            return self._settings.scale * jac_samples.mean(0)
+    ```
+
+    and by the module `iterative_scaled_mean.py`,
+    whose estimator updates an iterative algorithm of OpenTURNS at each sample:
+
+    ``` py
+    from numpy import array
+    from openturns import IterativeMoments
+
+    from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
+        BaseIterativeSamplingEstimator,
+    )
+    from scaled_mean import ScaledMean_Settings
+
+
+    class ScaledMean(BaseIterativeSamplingEstimator[ScaledMean_Settings]):
+        """Iterative estimator of a shifted and scaled mean."""
+
+        can_compute_jacobian = True
+
+        def _create_estimator(self, size):
+            self._estimator = IterativeMoments(1, size)
+
+        def _create_jac_estimator(self, size):
+            self._jac_estimator = IterativeMoments(1, size)
+
+        def _get_estimation(self):
+            settings = self._settings
+            mean = array(self._estimator.getMean())
+            return settings.scale * mean + sum(settings.offsets)
+
+        def _get_estimation_jacobian(self):
+            return self._settings.scale * array(self._jac_estimator.getMean())
+    ```
 
     Then, use it as any other statistic,
-    e.g. `scenario.add_objective("f", Foo_Settings(bar=1.0))`,
-    or `scenario.add_objective("f", "Foo")` for its default settings
-    when `Foo_Settings` is also defined in a module found by GEMSEO.
+    e.g. `scenario.add_objective("f", ScaledMean_Settings(scale=2.0))`,
+    or `scenario.add_objective("f", "ScaledMean")` for its default settings.
 
 ### Statistic estimation
 

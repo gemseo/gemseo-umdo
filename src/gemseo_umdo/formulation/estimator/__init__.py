@@ -12,6 +12,17 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with this program; if not, write to the Free Software Foundation,
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
-"""Estimators of statistics associated with a U-MDO formulation."""
+"""Estimators of statistics associated with a U-MDO formulation.
+
+There is one subpackage per statistic estimation technique,
+with a base estimator in its module `base`
+and one estimator per statistic,
+e.g. `sampling.base.BaseSamplingEstimator` and `sampling.mean.Mean`.
+
+To add a statistic `Foo`,
+derive an estimator `Foo` from the base estimator of each technique supporting it,
+in a module found by GEMSEO;
+see the note "Add a statistic" of the user guide.
+"""
 
 from __future__ import annotations
