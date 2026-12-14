@@ -75,5 +75,12 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
             jac_samples: The samples of the Jacobian of the output
                 with respect to the design variables,
                 shaped as `(n_samples, output_size, n_design_variables)`.
+
+        Raises:
+            NotImplementedError: When the subclass does not implement this method.
         """  # noqa: D205 D212
-        raise NotImplementedError
+        msg = (
+            f"The class {self.__class__.__name__} must implement compute_jacobian "
+            "or set can_compute_jacobian to False."
+        )
+        raise NotImplementedError(msg)

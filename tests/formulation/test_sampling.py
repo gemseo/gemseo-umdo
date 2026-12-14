@@ -42,6 +42,7 @@ from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTNormalDistribution_Settings
 from gemseo.util.comparison import compare_dict_of_arrays
 from gemseo.util.testing.helper import assert_exception
+from gemseo.util.testing.helper import concretize_classes
 from numpy import arange
 from numpy import array
 from numpy.testing import assert_allclose
@@ -1959,12 +1960,66 @@ class _EstimatorWithoutGetEstimation(BaseIterativeSamplingEstimator[Mean_Setting
         self._estimator = mock.Mock()
 
 
+class _EstimatorWithoutCreateJacEstimator(
+    BaseIterativeSamplingEstimator[Mean_Settings]
+):
+    """An iterative estimator missing the hook `_create_jac_estimator`."""
+
+    def _get_estimation_jacobian(self) -> RealArray:
+        return array([[0.0]])
+
+
+class _EstimatorWithoutGetEstimationJacobian(
+    BaseIterativeSamplingEstimator[Mean_Settings]
+):
+    """An iterative estimator missing the hook `_get_estimation_jacobian`."""
+
+    def _create_jac_estimator(self, size: int) -> None:
+        self._jac_estimator = mock.Mock()
+
+
 @pytest.mark.parametrize(
-    "estimator_class",
-    [_EstimatorWithoutCreateEstimator, _EstimatorWithoutGetEstimation],
+    ("estimator_class", "method_name", "args"),
+    [
+        pytest.param(
+            _EstimatorWithoutCreateEstimator,
+            "estimate_statistic",
+            (array([1.0]),),
+            id="_EstimatorWithoutCreateEstimator",
+        ),
+        pytest.param(
+            _EstimatorWithoutGetEstimation,
+            "estimate_statistic",
+            (array([1.0]),),
+            id="_EstimatorWithoutGetEstimation",
+        ),
+        pytest.param(
+            _EstimatorWithoutCreateJacEstimator,
+            "compute_jacobian",
+            (array([1.0]), array([[1.0]])),
+            id="_EstimatorWithoutCreateJacEstimator",
+        ),
+        pytest.param(
+            _EstimatorWithoutGetEstimationJacobian,
+            "compute_jacobian",
+            (array([1.0]), array([[1.0]])),
+            id="_EstimatorWithoutGetEstimationJacobian",
+        ),
+    ],
 )
-def test_iterative_estimator_missing_hook(estimator_class, snapshot):
+def test_iterative_estimator_missing_hook(estimator_class, method_name, args, snapshot):
     """Check the error raised when a subclass does not implement a hook."""
     estimator = estimator_class(Mean_Settings())
     with assert_exception(NotImplementedError, snapshot):
-        estimator.estimate_statistic(array([1.0]))
+        getattr(estimator, method_name)(*args)
+
+
+def test_sampling_estimator_jacobian(snapshot):
+    """Check that the base sampling-based estimator does not compute the Jacobian."""
+    with (
+        concretize_classes(BaseSamplingEstimator),
+        assert_exception(NotImplementedError, snapshot),
+    ):
+        BaseSamplingEstimator(Mean_Settings()).compute_jacobian(
+            array([[1.0]]), array([[[1.0]]])
+        )

@@ -169,9 +169,12 @@ def test_margin(mean, standard_deviation):
     )
 
 
-def test_base_estimator_jacobian(mean):
+def test_base_estimator_jacobian(mean, snapshot):
     """Check that the base PCE-based estimator does not compute the Jacobian."""
-    with concretize_classes(BasePCEEstimator), pytest.raises(NotImplementedError):
+    with (
+        concretize_classes(BasePCEEstimator),
+        assert_exception(NotImplementedError, snapshot),
+    ):
         BasePCEEstimator(Mean_Settings()).compute_jacobian(mean)
 
 
