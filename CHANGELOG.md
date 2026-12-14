@@ -419,9 +419,13 @@ and this project adheres to
   a U-scenario whose driver requires this Jacobian
   raises it before executing the driver, so before sampling the disciplines.
 - BREAKING CHANGE:
+  the argument `variable_names` of
   [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
-  raises a `ValueError` naming the variables of interest
-  that were not defined at instantiation;
+  was renamed to `coupling_names`,
+  as it selects the coupling variables drawn as edges between disciplines,
+  the input and output variables being selected with `input_names` and `output_names`;
+  it raises a `ValueError` naming the variables
+  that are not variables of interest defined at instantiation;
   previously, such a variable was ignored if it was not a coupling variable
   and raised a `KeyError` otherwise.
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]

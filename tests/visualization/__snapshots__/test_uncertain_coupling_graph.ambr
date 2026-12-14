@@ -952,14 +952,14 @@
   
   '''
 # ---
+# name: test_draw_error[coupling_not_of_interest]
+  "The coupling variables must be among the variables of interest defined at instantiation; got unknown ones: 'foo'."
+# ---
 # name: test_draw_error[input_not_uncertain]
   "The input variables must be among the uncertain variables; got unknown ones: 'a'."
 # ---
 # name: test_draw_error[output_not_of_interest]
   "The output variables must be among the variables of interest defined at instantiation; got unknown ones: 'u'."
-# ---
-# name: test_draw_error[variable_not_of_interest]
-  "The variables of interest must be among those defined at instantiation; got unknown ones: 'foo'."
 # ---
 # name: test_draw_toy_graph[absolute_spread]
   '''

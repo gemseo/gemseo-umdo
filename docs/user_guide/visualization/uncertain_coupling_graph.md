@@ -156,7 +156,7 @@ the argument `title` changes it
 and an empty string removes it.
 
 It is also possible to filter some coupling variables
-with the argument `variable_names` (all coupling variables are displayed by default).
+with the argument `coupling_names` (all coupling variables are displayed by default).
 
 The maximum edge thickness (5 by default)
 and the minimum one of the non-degenerate couplings (0.1 by default)

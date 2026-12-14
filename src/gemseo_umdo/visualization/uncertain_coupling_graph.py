@@ -100,7 +100,7 @@ class UncertainCouplingGraph:
        or with its `render()` method.
 
     If you want to change the dispersion measure or filter the variables,
-    repeat Step 3 with another dispersion measure or a list of variable names.
+    repeat Step 3 with another dispersion measure or a list of coupling names.
 
     The values of the dispersions are given by
     [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
@@ -368,7 +368,7 @@ class UncertainCouplingGraph:
         dispersion_measure: DispersionMeasure
         | str
         | DispersionFunction = DispersionMeasure.QCD,
-        variable_names: Iterable[str] | None = None,
+        coupling_names: Iterable[str] | None = None,
         show_degenerate_couplings: bool = True,
         degeneracy_threshold: float = 1e-6,
         # The settings are frozen, so the default instance can be shared.
@@ -390,8 +390,11 @@ class UncertainCouplingGraph:
             dispersion_measure: A standardized measure of dispersion, or its name,
                 e.g. `"CV"`,
                 or a function computing the dispersion of a variable from its sample.
-            variable_names: The names of the coupling variables of interest,
-                among those defined at instantiation.
+            coupling_names: The names of the coupling variables
+                to draw as edges between disciplines,
+                among the variables of interest defined at instantiation;
+                the input and output variables
+                are selected with `input_names` and `output_names`.
                 If `None`,
                 use all the coupling variables of interest defined at instantiation.
             show_degenerate_couplings: Whether to draw the components of the variables
@@ -467,8 +470,8 @@ class UncertainCouplingGraph:
         Raises:
             ValueError: When `dispersion_measure` is neither the name
                 of a standardized measure of dispersion nor a function,
-                when a variable of interest
-                was not defined as such at instantiation,
+                when a coupling variable
+                is not a variable of interest defined at instantiation,
                 when an input variable is not an uncertain variable,
                 when an output variable is not a variable of interest,
                 when the multidisciplinary system has not been sampled,
@@ -495,12 +498,12 @@ class UncertainCouplingGraph:
             or left out, see `show_degenerate_couplings`.
         """
         spread_names = set(absolute_spread_names)
-        if variable_names is None:
-            variable_names = self.__output_names
+        if coupling_names is None:
+            coupling_names = self.__output_names
 
-        variable_names = set(
+        coupling_names = set(
             self.__check_names(
-                variable_names, self.__output_names, _variable_of_interest_expectation
+                coupling_names, self.__output_names, _coupling_expectation
             )
         )
         input_names = self.__check_names(
@@ -510,14 +513,14 @@ class UncertainCouplingGraph:
             output_names, self.__output_names, _output_variable_expectation
         )
         disciplines = self.__scenario.disciplines
-        coupling_names = variable_names.intersection(
+        drawn_coupling_names = coupling_names.intersection(
             CouplingStructure(disciplines).all_couplings
         )
         # Only the coupling variables of interest
         # and the input and output variables are drawn.
         output_names_to_measures = self.compute_dispersions(
             dispersion_measure,
-            sorted(coupling_names.union(input_names, output_names)),
+            sorted(drawn_coupling_names.union(input_names, output_names)),
             spread_names,
         )
         is_standardized = not callable(dispersion_measure)
@@ -598,7 +601,7 @@ class UncertainCouplingGraph:
             if (
                 is_leaf_output
                 or name not in output_names_to_measures
-                or (not is_variable_edge and name not in coupling_names)
+                or (not is_variable_edge and name not in drawn_coupling_names)
             ):
                 return []
 
@@ -695,10 +698,11 @@ the function computing the standardized dispersion
 and the one computing the associated absolute spread.
 """
 
-_variable_of_interest_expectation: Final[str] = (
-    "The variables of interest must be among those defined at instantiation"
+_coupling_expectation: Final[str] = (
+    "The coupling variables must be among the variables of interest "
+    "defined at instantiation"
 )
-"""The expectation on the names of variables of interest."""
+"""The expectation on the names of coupling variables."""
 
 _uncertain_variable_expectation: Final[str] = (
     "The input variables must be among the uncertain variables"

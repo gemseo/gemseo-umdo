@@ -241,7 +241,7 @@ def test_compute_dispersions_error(toy_graph, kwargs, snapshot):
             "output_names": ["z"],
             "show_degenerate_couplings": False,
         },
-        {"variable_names": ["a"], "output_names": ["b"]},
+        {"coupling_names": ["a"], "output_names": ["b"]},
     ],
     ids=[
         "absolute_spread",
@@ -259,7 +259,7 @@ def test_draw_toy_graph(toy_graph, kwargs, snapshot):
     and left out of the scale, so a is drawn with the maximum thickness.
     The output z = a + b = 0 is degenerate,
     so its node is left out with its edge when the degenerate couplings are not shown.
-    An output coupling left out of the variable names, e.g. b,
+    An output coupling left out of the coupling names, e.g. b,
     is drawn as an output variable but not as a coupling between D1 and D2.
     """
     digraph = toy_graph.draw(**kwargs)
@@ -306,7 +306,7 @@ def test_compute_dispersions_with_variable_names(toy_graph):
         UncertainCouplingGraph.compute_dispersions,
         lambda graph: graph.compute_dispersions(variable_names=()),
         UncertainCouplingGraph.draw,
-        lambda graph: graph.draw(variable_names=()),
+        lambda graph: graph.draw(coupling_names=()),
     ],
     ids=[
         "dataset",
@@ -331,7 +331,7 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
         {"edge_encoding": ThicknessEncodingSettings(minimum_thickness=1.0)},
         {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV},
         {"dispersion_measure": "CV"},
-        {"variable_names": ["y_21"]},
+        {"coupling_names": ["y_21"]},
         {"dispersion_measure": lambda x: x.std(0)},
         {"edge_encoding": ColorEncodingSettings()},
         {
@@ -383,11 +383,11 @@ def test_draw(uncertain_coupling_graph, kwargs, snapshot):
 
 @pytest.mark.parametrize("log_scale", [False, True], ids=["linear", "log"])
 @pytest.mark.parametrize(
-    ("variable_names", "expected_levels"),
+    ("coupling_names", "expected_levels"),
     [(["a", "b", "c"], {"a": 1.0, "c": 0.0}), (["b"], {"b": 1.0})],
     ids=["several", "single"],
 )
-def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
+def test_color_map_range_bounds(log_scale, coupling_names, expected_levels):
     """Check the colors of the least and most dispersed couplings.
 
     The CVs of a = u, b = u + 1 and c = u + 2 are distinct,
@@ -400,7 +400,7 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
     )
     color_map_range = (0.2, 0.9)
     source = uncertain_coupling_graph.draw(
-        variable_names=variable_names,
+        coupling_names=coupling_names,
         edge_encoding=ColorEncodingSettings(
             color_map_range=color_map_range, log_scale=log_scale
         ),
@@ -416,12 +416,12 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
     [
         {"input_names": ["a"]},
         {"output_names": ["u"]},
-        {"variable_names": ["a", "foo"]},
+        {"coupling_names": ["a", "foo"]},
     ],
     ids=[
         "input_not_uncertain",
         "output_not_of_interest",
-        "variable_not_of_interest",
+        "coupling_not_of_interest",
     ],
 )
 def test_draw_error(toy_graph, kwargs, snapshot):
@@ -464,7 +464,7 @@ def test_edge_encoding_settings_frozen(snapshot):
 
 def test_no_coupling_names(uncertain_coupling_graph):
     """Check the graph without coupling variables of interest."""
-    digraph = uncertain_coupling_graph.draw(variable_names=[])
+    digraph = uncertain_coupling_graph.draw(coupling_names=[])
     assert "->" not in digraph.source
 
 
