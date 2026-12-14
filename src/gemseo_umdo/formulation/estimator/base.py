@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import ClassVar
 from typing import Generic
+from typing import NoReturn
 from typing import TypeVar
 
 from gemseo.util.metaclass import ABCGoogleDocstringInheritanceMeta
@@ -107,4 +108,23 @@ class BaseStatisticEstimator(
         Returns:
             The Jacobian of the statistic estimation.
         """
-        raise NotImplementedError
+        self._raise_not_implemented("compute_jacobian", is_jacobian=True)
+
+    def _raise_not_implemented(self, name: str, is_jacobian: bool = False) -> NoReturn:
+        """Raise an error for a method that the subclass does not implement.
+
+        Args:
+            name: The name of the method.
+            is_jacobian: Whether the method is used to estimate the Jacobian,
+                in which case the subclass can set
+                [can_compute_jacobian][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.can_compute_jacobian]
+                to `False` instead.
+
+        Raises:
+            NotImplementedError: Always.
+        """
+        msg = f"The class {self.__class__.__name__} must implement {name}"
+        if is_jacobian:
+            msg += " or set can_compute_jacobian to False"
+        msg += "."
+        raise NotImplementedError(msg)

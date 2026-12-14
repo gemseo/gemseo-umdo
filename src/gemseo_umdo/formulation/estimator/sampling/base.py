@@ -77,8 +77,4 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
                 with respect to the design variables,
                 shaped as `(n_samples, output_size, n_design_variables)`.
         """  # noqa: D205 D212
-        msg = (
-            f"The class {self.__class__.__name__} must implement compute_jacobian "
-            "or set can_compute_jacobian to False."
-        )
-        raise NotImplementedError(msg)
+        return super().compute_jacobian(samples, jac_samples)

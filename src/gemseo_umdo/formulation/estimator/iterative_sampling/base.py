@@ -117,8 +117,7 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
         Raises:
             NotImplementedError: When the subclass does not implement this hook.
         """
-        msg = f"The class {self.__class__.__name__} must implement _create_estimator."
-        raise NotImplementedError(msg)
+        self._raise_not_implemented("_create_estimator")
 
     def _create_jac_estimator(self, size: int) -> None:
         """Create the iterative estimator of the Jacobian of the statistic.
@@ -129,11 +128,7 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
         Raises:
             NotImplementedError: When the subclass does not implement this hook.
         """
-        msg = (
-            f"The class {self.__class__.__name__} must implement "
-            "_create_jac_estimator or set can_compute_jacobian to False."
-        )
-        raise NotImplementedError(msg)
+        self._raise_not_implemented("_create_jac_estimator", is_jacobian=True)
 
     def _get_estimation(self) -> RealArray:
         """Return the current estimation of the statistic.
@@ -144,8 +139,7 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
         Raises:
             NotImplementedError: When the subclass does not implement this hook.
         """
-        msg = f"The class {self.__class__.__name__} must implement _get_estimation."
-        raise NotImplementedError(msg)
+        self._raise_not_implemented("_get_estimation")
 
     def _get_estimation_jacobian(self) -> RealArray:
         """Return the Jacobian of the current estimation of the statistic.
@@ -156,11 +150,7 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
         Raises:
             NotImplementedError: When the subclass does not implement this hook.
         """
-        msg = (
-            f"The class {self.__class__.__name__} must implement "
-            "_get_estimation_jacobian or set can_compute_jacobian to False."
-        )
-        raise NotImplementedError(msg)
+        self._raise_not_implemented("_get_estimation_jacobian", is_jacobian=True)
 
     def estimate_statistic(self, value: RealArray) -> RealArray:
         """
