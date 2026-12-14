@@ -92,15 +92,16 @@ def uncertain_coupling_graph(disciplines, uncertain_space) -> UncertainCouplingG
 
 def _create_graph(
     *expressions: Mapping[str, str],
-    bounds: tuple[float, float] = (1.0, 3.0),
     samples: Sequence[float] = (1.0, 2.0, 3.0),
+    bounds: tuple[float, float] | None = None,
 ) -> UncertainCouplingGraph:
     """Create and sample an uncertain coupling graph of analytic disciplines.
 
     Args:
         *expressions: The expressions of the disciplines named D1, D2, ...
-        bounds: The bounds of the scalar uncertain variable u.
         samples: The values of u at which the disciplines are sampled.
+        bounds: The bounds of the scalar uncertain variable u.
+            If `None`, use the smallest and largest samples.
 
     Returns:
         The sampled uncertain coupling graph.
@@ -110,7 +111,9 @@ def _create_graph(
         for i, expressions_ in enumerate(expressions, 1)
     ]
     uncertain_space = DesignSpace()
-    lower_bound, upper_bound = bounds
+    lower_bound, upper_bound = (
+        (min(samples), max(samples)) if bounds is None else bounds
+    )
     uncertain_space.add_variable("u", lower_bound=lower_bound, upper_bound=upper_bound)
     graph = UncertainCouplingGraph(disciplines, uncertain_space)
     graph.sample(CustomDOE_Settings(samples=array(samples)[:, None]))
@@ -124,7 +127,7 @@ def toy_graph() -> UncertainCouplingGraph:
     The uncertain variable u is sampled at 1 and 2, then at 3 and 4.
     """
     graph = _create_graph(
-        {"a": "u", "b": "-u"}, {"z": "a+b"}, bounds=(1.0, 4.0), samples=(1.0, 2.0)
+        {"a": "u", "b": "-u"}, {"z": "a+b"}, samples=(1.0, 2.0), bounds=(1.0, 4.0)
     )
     graph.sample(CustomDOE_Settings(samples=array([[3.0], [4.0]])))
     return graph
@@ -458,61 +461,40 @@ def test_no_coupling_names(uncertain_coupling_graph):
 @pytest.mark.parametrize(
     "dispersion_measure", list(UncertainCouplingGraph.DispersionMeasure)
 )
-def test_non_finite_dispersion(dispersion_measure, show_degenerate_couplings, snapshot):
-    """Check the thickness of the edges for a non-finite dispersion.
+@pytest.mark.parametrize(
+    ("expressions", "edge_encoding"),
+    [
+        (
+            ({"y": "u", "x": "u+0.25", "v": "u+4"}, {"w": "0*u"}, {"z": "y+w+x+v"}),
+            ThicknessEncodingSettings(),
+        ),
+        (
+            ({"y": "u"}, {"w": "0*u"}, {"z": "y+w"}),
+            ThicknessEncodingSettings(maximum_thickness=10),
+        ),
+    ],
+    ids=["finite", "no_positive_finite"],
+)
+def test_non_finite_dispersion(
+    expressions, edge_encoding, dispersion_measure, show_degenerate_couplings, snapshot
+):
+    """Check the thickness of the edges for non-finite dispersions.
 
     The coupling variable y has a zero mean and a non-zero standard deviation,
     so its infinite dispersion is drawn with the maximum thickness,
     while w is constant equal to zero,
     so its zero or undefined dispersion is drawn with a gray dashed edge
-    or left out.
+    or left out,
+    even when there is no positive finite dispersion to scale them.
     The finite dispersion of x is greater than 1 and the largest one,
     so it is also drawn with the maximum thickness,
     and the one of v is drawn proportionally.
     """
-    uncertain_coupling_graph = _create_graph(
-        {"y": "u", "x": "u+0.25", "v": "u+4"},
-        {"w": "0*u"},
-        {"z": "y+w+x+v"},
-        bounds=(-1.0, 1.0),
-        samples=(-1.0, 1.0),
-    )
+    uncertain_coupling_graph = _create_graph(*expressions, samples=(-1.0, 1.0))
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         digraph = uncertain_coupling_graph.draw(
-            dispersion_measure=dispersion_measure,
-            show_degenerate_couplings=show_degenerate_couplings,
-        )
-
-    assert digraph.source == snapshot
-
-
-@pytest.mark.parametrize(
-    "show_degenerate_couplings", [True, False], ids=["shown", "left_out"]
-)
-@pytest.mark.parametrize(
-    "dispersion_measure", list(UncertainCouplingGraph.DispersionMeasure)
-)
-def test_no_positive_finite_dispersion(
-    dispersion_measure, show_degenerate_couplings, snapshot
-):
-    """Check the thickness of the edges when no dispersion is positive and finite.
-
-    The infinite dispersion of y is drawn with the maximum thickness
-    and the zero or undefined dispersion of w with a gray dashed edge or left out,
-    although there is no finite dispersion to scale them.
-    """
-    uncertain_coupling_graph = _create_graph(
-        {"y": "u"},
-        {"w": "0*u"},
-        {"z": "y+w"},
-        bounds=(-1.0, 1.0),
-        samples=(-1.0, 1.0),
-    )
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", RuntimeWarning)
-        digraph = uncertain_coupling_graph.draw(
-            edge_encoding=ThicknessEncodingSettings(maximum_thickness=10),
+            edge_encoding=edge_encoding,
             dispersion_measure=dispersion_measure,
             show_degenerate_couplings=show_degenerate_couplings,
         )
@@ -546,14 +528,9 @@ def test_repeated_sampling(disciplines, uncertain_space, snapshot):
 
 def test_self_coupled(snapshot):
     """Check the graph drawn with a self-coupled discipline."""
-    disciplines = [
-        AnalyticDiscipline({"x": "(x+u)/2", "y": "u"}, name="D1"),
-        AnalyticDiscipline({"z": "y"}, name="D2"),
-    ]
-    uncertain_space = DesignSpace()
-    uncertain_space.add_variable("u", lower_bound=0.0, upper_bound=1)
-    uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
-    uncertain_coupling_graph.sample(OT_OPT_LHS_Settings(n_samples=10))
+    uncertain_coupling_graph = _create_graph(
+        {"x": "(x+u)/2", "y": "u"}, {"z": "y"}, samples=(0.0, 0.5, 1.0)
+    )
     assert (
         uncertain_coupling_graph.draw(
             edge_encoding=ThicknessEncodingSettings(maximum_thickness=0.1)

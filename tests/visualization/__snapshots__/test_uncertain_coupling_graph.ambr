@@ -1042,73 +1042,7 @@
       For further information visit https://errors.pydantic.dev/X.Y/v/frozen_instance
   '''
 # ---
-# name: test_no_positive_finite_dispersion[CV-left_out]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d2 [label=D3]
-  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
-  
-  y, y, y" penwidth=10.0]
-  	label="CV of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
-# name: test_no_positive_finite_dispersion[CV-shown]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d2 [label=D3]
-  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
-  
-  y, y, y" penwidth=10.0]
-  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
-  
-  w, w, w" penwidth=1 style=dashed]
-  	label="CV of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
-# name: test_no_positive_finite_dispersion[QCD-left_out]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d2 [label=D3]
-  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
-  
-  y, y, y" penwidth=10.0]
-  	label="QCD of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
-# name: test_no_positive_finite_dispersion[QCD-shown]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d2 [label=D3]
-  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
-  
-  y, y, y" penwidth=10.0]
-  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
-  
-  w, w, w" penwidth=1 style=dashed]
-  	label="QCD of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
-# name: test_non_finite_dispersion[CV-left_out]
+# name: test_non_finite_dispersion[finite-CV-left_out]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -1129,7 +1063,7 @@
   
   '''
 # ---
-# name: test_non_finite_dispersion[CV-shown]
+# name: test_non_finite_dispersion[finite-CV-shown]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -1153,7 +1087,7 @@
   
   '''
 # ---
-# name: test_non_finite_dispersion[QCD-left_out]
+# name: test_non_finite_dispersion[finite-QCD-left_out]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -1174,7 +1108,7 @@
   
   '''
 # ---
-# name: test_non_finite_dispersion[QCD-shown]
+# name: test_non_finite_dispersion[finite-QCD-shown]
   '''
   digraph {
   	node [fillcolor=white style=filled]
@@ -1190,6 +1124,72 @@
   	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
   
   y, y, y" penwidth=5.0]
+  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
+  
+  w, w, w" penwidth=1 style=dashed]
+  	label="QCD of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_non_finite_dispersion[no_positive_finite-CV-left_out]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=10.0]
+  	label="CV of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_non_finite_dispersion[no_positive_finite-CV-shown]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=10.0]
+  	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
+  
+  w, w, w" penwidth=1 style=dashed]
+  	label="CV of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_non_finite_dispersion[no_positive_finite-QCD-left_out]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=10.0]
+  	label="QCD of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_non_finite_dispersion[no_positive_finite-QCD-shown]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d2 [label=D3]
+  	d0 -> d2 [label=y labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D3'
+  
+  y, y, y" penwidth=10.0]
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
   w, w, w" penwidth=1 style=dashed]
