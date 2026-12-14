@@ -31,8 +31,10 @@ class ScaledMean_Settings(BaseStatisticSettings):
     """The settings of a shifted and scaled mean."""
 
     scale: float = 1.0
+    """The factor multiplying the mean."""
 
     offsets: list[float] = Field(default_factory=list)
+    """The offsets whose sum is added to the scaled mean."""
     # --8<-- [end:settings]
 
     def make_conservative(self, from_below):

@@ -45,8 +45,12 @@ class BaseStatisticEstimator(
     parametrized by the settings of the statistic,
     e.g. `class X(BaseSamplingEstimator[X_Settings])`,
     and reads them from `_settings`.
-    It implements `estimate_statistic`
-    and, when `can_compute_jacobian` is `True`, `compute_jacobian`,
+    It implements
+    [estimate_statistic()][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.estimate_statistic]
+    and, when
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.can_compute_jacobian]
+    is `True`,
+    [compute_jacobian()][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.compute_jacobian],
     whose arguments depend on the technique.
     """
 
@@ -58,7 +62,9 @@ class BaseStatisticEstimator(
     When it cannot be estimated,
     requesting it raises a `NotImplementedError`;
     the Jacobian can then be approximated by finite differences,
-    with `set_differentiation_method()` of the scenario.
+    with
+    [set_differentiation_method()][gemseo.scenario.evaluation.EvaluationScenario.set_differentiation_method]
+    of the scenario.
     """
 
     _settings: StatisticSettingsT

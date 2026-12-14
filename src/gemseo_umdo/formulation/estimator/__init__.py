@@ -17,7 +17,9 @@
 There is one subpackage per statistic estimation technique,
 with a base estimator in its module `base`
 and one estimator per statistic,
-e.g. `sampling.base.BaseSamplingEstimator` and `sampling.mean.Mean`.
+e.g.
+[BaseSamplingEstimator][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator]
+and [Mean][gemseo_umdo.formulation.estimator.sampling.mean.Mean].
 
 To add a statistic `Foo`,
 derive an estimator `Foo` from the base estimator of each technique supporting it,
