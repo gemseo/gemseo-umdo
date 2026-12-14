@@ -20,7 +20,6 @@ from abc import abstractmethod
 from typing import TYPE_CHECKING
 
 from gemseo.util.pydantic import BasePydanticModel
-from numpy import isinf
 from pydantic import ConfigDict
 
 if TYPE_CHECKING:
@@ -44,11 +43,11 @@ def compute_level(
 
     Returns:
         The level of the measure in $[0, 1]$,
-        1 for an infinite measure or when `lower` and `upper` are equal.
+        1 when `lower` and `upper` are equal.
     """
     offset = transform(lower)
     scale = transform(upper) - offset
-    if isinf(value) or scale == 0.0:
+    if scale == 0.0:
         return 1.0
 
     return (transform(value) - offset) / scale
@@ -70,7 +69,8 @@ class BaseEdgeEncodingSettings(BasePydanticModel):
         """Return the attributes of an edge encoding a positive dispersion.
 
         Args:
-            value: The positive dispersion.
+            value: The positive finite dispersion,
+                at most `largest_value`.
             smallest_value: The smallest positive finite dispersion of the graph.
             largest_value: The largest positive finite dispersion of the graph.
 

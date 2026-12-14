@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING
 from typing import Final
 from typing import TypeAlias
 
+from gemseo.core.coupling_structure import CouplingStructure
 from gemseo.core.dependency_graph import DependencyGraph
 from gemseo.post.graph import draw_coupling_graph
 from gemseo.scenario import EvaluationScenario
@@ -225,10 +226,8 @@ class UncertainCouplingGraph:
                 or when this function returns an array
                 whose size is not that of the variable.
         """
-        if callable(dispersion_measure):
-            compute_dispersion = dispersion_measure
-        else:
-            compute_dispersion = None
+        is_function = callable(dispersion_measure)
+        if not is_function:
             compute_measure, compute_spread = _disp_meas_to_functions[
                 self.__get_dispersion_measure(dispersion_measure)
             ]
@@ -245,7 +244,7 @@ class UncertainCouplingGraph:
                 absolute_spread_names, known_names, _variable_expectation
             )
         )
-        if spread_names and compute_dispersion is not None:
+        if spread_names and is_function:
             msg = (
                 "The absolute spread requires a standardized measure of dispersion, "
                 "not a function computing the dispersion; "
@@ -259,28 +258,26 @@ class UncertainCouplingGraph:
             return {}
 
         name_to_dispersion = {}
+        measure_names = [name for name in variable_names if name not in spread_names]
+        spread_variable_names = [
+            name for name in variable_names if name in spread_names
+        ]
         with errstate(divide="ignore", invalid="ignore"):
-            if compute_dispersion is not None:
+            if is_function:
                 for name in variable_names:
                     name_to_dispersion[name] = self.__apply_dispersion_function(
-                        compute_dispersion, dataset, name
+                        dispersion_measure, dataset, name
                     )
-            else:
-                for compute, names in (
-                    (
-                        compute_measure,
-                        [n for n in variable_names if n not in spread_names],
-                    ),
-                    (
-                        compute_spread,
-                        [n for n in variable_names if n in spread_names],
-                    ),
-                ):
-                    # EmpiricalStatistics uses all the variables when names is empty.
-                    if names:
-                        name_to_dispersion.update(
-                            compute(EmpiricalStatistics(dataset, names))
-                        )
+            # EmpiricalStatistics uses all the variables when names is empty.
+            elif measure_names:
+                name_to_dispersion = compute_measure(
+                    EmpiricalStatistics(dataset, measure_names)
+                )
+
+            if spread_variable_names:
+                name_to_dispersion.update(
+                    compute_spread(EmpiricalStatistics(dataset, spread_variable_names))
+                )
 
         return {name: absolute(name_to_dispersion[name]) for name in variable_names}
 
@@ -512,24 +509,10 @@ class UncertainCouplingGraph:
         output_names = self.__check_names(
             output_names, self.__output_names, _output_variable_expectation
         )
-        dependency_graph = DependencyGraph(self.__scenario.disciplines)
-        edges = [
-            (head_disc, tail_disc, variable_names.intersection(coupling_names))
-            for head_disc, tail_disc, coupling_names in dependency_graph.graph.edges(
-                data=dependency_graph.io
-            )
-        ]
-        edges.extend(
-            (
-                discipline,
-                discipline,
-                variable_names.intersection(
-                    discipline.io.input_grammar.names
-                ).intersection(discipline.io.output_grammar.names),
-            )
-            for discipline in dependency_graph.graph.nodes
+        disciplines = self.__scenario.disciplines
+        coupling_names = variable_names.intersection(
+            CouplingStructure(disciplines).all_couplings
         )
-        coupling_names = set().union(*(names for _, _, names in edges))
         # Only the coupling variables of interest
         # and the input and output variables are drawn.
         output_names_to_measures = self.compute_dispersions(
@@ -549,16 +532,15 @@ class UncertainCouplingGraph:
             name_to_degeneracy[name] = is_degenerate
 
         if not show_degenerate_couplings:
-            input_names = [
-                name for name in input_names if not name_to_degeneracy[name].all()
-            ]
-            output_names = [
-                name for name in output_names if not name_to_degeneracy[name].all()
-            ]
+            input_names, output_names = (
+                [name for name in names if not name_to_degeneracy[name].all()]
+                for names in (input_names, output_names)
+            )
 
         # The encoding maps the non-degenerate finite measures to levels in [0, 1],
         # from the smallest one or zero to the largest one,
-        # and an infinite measure to 1, as any measure when they are all equal.
+        # and any measure to 1 when they are all equal;
+        # an infinite measure is drawn as the largest one.
         positive_finite_measures = [
             value
             for name, measure in output_names_to_measures.items()
@@ -636,7 +618,7 @@ class UncertainCouplingGraph:
                     attributes = _absolute_spread_edge_attributes
                 else:
                     attributes = edge_encoding._get_edge_attributes(
-                        value, smallest_measure, largest_measure
+                        min(value, largest_measure), smallest_measure, largest_measure
                     )
 
                 if is_variable_edge and size == 1:
@@ -671,7 +653,7 @@ class UncertainCouplingGraph:
             return {"label": label, **node_attributes}
 
         digraph = draw_coupling_graph(
-            dependency_graph,
+            DependencyGraph(disciplines),
             get_edges=get_edges,
             input_names=input_names,
             output_names=output_names,

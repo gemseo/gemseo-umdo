@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+from functools import cached_property
+from typing import TYPE_CHECKING
 from typing import Final
 
 from matplotlib import colormaps
@@ -30,6 +32,9 @@ from gemseo_umdo.visualization._edge_encoding.base_edge_encoding_settings import
 from gemseo_umdo.visualization._edge_encoding.base_edge_encoding_settings import (
     compute_level,
 )
+
+if TYPE_CHECKING:
+    from matplotlib.colors import Colormap
 
 _edge_thickness: Final[str] = "3"
 """The thickness of an edge whose color encodes the dispersion."""
@@ -103,6 +108,11 @@ with a logarithmic scale.""",
 
         return color_map_range
 
+    @cached_property
+    def _colormap(self) -> Colormap:
+        """The matplotlib colormap, looked up once as the settings are frozen."""
+        return colormaps[self.color_map]
+
     def _get_edge_attributes(  # noqa: D102
         self, value: float, smallest_value: float, largest_value: float
     ) -> dict[str, str]:
@@ -113,5 +123,5 @@ with a logarithmic scale.""",
             log10 if self.log_scale else float,
         )
         lower, upper = self.color_map_range
-        color = colormaps[self.color_map](lower + (upper - lower) * level)
+        color = self._colormap(lower + (upper - lower) * level)
         return {"color": to_hex(color), "penwidth": _edge_thickness}
