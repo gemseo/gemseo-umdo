@@ -37,8 +37,12 @@ from numpy import sqrt
 from numpy.testing import assert_allclose
 from numpy.testing import assert_array_equal
 
-from gemseo_umdo.visualization.uncertain_coupling_graph import ColorEncodingSettings
-from gemseo_umdo.visualization.uncertain_coupling_graph import ThicknessEncodingSettings
+from gemseo_umdo.visualization._edge_encoding.color_encoding_settings import (
+    ColorEncodingSettings,
+)
+from gemseo_umdo.visualization._edge_encoding.thickness_encoding_settings import (
+    ThicknessEncodingSettings,
+)
 from gemseo_umdo.visualization.uncertain_coupling_graph import UncertainCouplingGraph
 
 if TYPE_CHECKING:
