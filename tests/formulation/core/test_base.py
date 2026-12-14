@@ -494,31 +494,30 @@ def test_user_statistic(
     and estimated by sampling at once or iteratively.
     """
 
-    def execute(statistic_settings):
-        scenario = UMDOScenario(
-            disciplines,
-            design_space,
-            uncertain_space,
-            statistic_estimation_settings=Sampling_Settings(
-                n_samples=10,
-                estimate_statistics_iteratively=estimate_statistics_iteratively,
-            ),
-            formulation_settings=MDF_Settings(),
-        )
-        scenario.add_objective("f", statistic_settings)
-        scenario.execute(
-            CustomDOE_Settings(samples=array([[1.0, 1.0, 1.0]]), eval_jac=True)
-        )
-        return scenario.formulation.problem.database.last_item
-
-    data = execute(
+    scenario = UMDOScenario(
+        disciplines,
+        design_space,
+        uncertain_space,
+        statistic_estimation_settings=Sampling_Settings(
+            n_samples=10,
+            estimate_statistics_iteratively=estimate_statistics_iteratively,
+        ),
+        formulation_settings=MDF_Settings(),
+    )
+    scenario.add_objective(
+        "f",
         "ScaledMean"
         if use_name
-        else user_statistic_module.ScaledMean_Settings(scale=scale)
+        else user_statistic_module.ScaledMean_Settings(scale=scale),
     )
-    reference_data = execute("Mean")
-    assert_almost_equal(data[objective_name], scale * reference_data["E[f]"])
-    assert_almost_equal(data[f"@{objective_name}"], scale * reference_data["@E[f]"])
+    # The mean estimated from the same samples is the reference.
+    scenario.add_constraint("f", "Mean")
+    scenario.execute(
+        CustomDOE_Settings(samples=array([[1.0, 1.0, 1.0]]), eval_jac=True)
+    )
+    data = scenario.formulation.problem.database.last_item
+    assert_almost_equal(data[objective_name], scale * data["E[f]"])
+    assert_almost_equal(data[f"@{objective_name}"], scale * data["@E[f]"])
 
 
 def _get_ids(settings: Iterable[BaseUMDOFormulationSettings]) -> list[str]:
