@@ -26,6 +26,7 @@ from gemseo.problem.mdo.sobieski import SobieskiStructure
 from gemseo.space import DesignSpace
 from gemseo.util.data_conversion import split_array_to_dict_of_arrays
 
+from gemseo_umdo.visualization.uncertain_coupling_graph import ColorEncodingSettings
 from gemseo_umdo.visualization.uncertain_coupling_graph import UncertainCouplingGraph
 
 # %%
@@ -86,9 +87,7 @@ uncertain_coupling_graph.draw()
 # The dispersions of a few percent are hard to rank by eye from the thicknesses;
 # we can encode them by the color of the edges
 # and write their values in the labels:
-uncertain_coupling_graph.draw(
-    edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(), show_values=True
-)
+uncertain_coupling_graph.draw(edge_encoding=ColorEncodingSettings(), show_values=True)
 
 # %%
 # We can also draw where the uncertainty enters the process,
@@ -96,7 +95,7 @@ uncertain_coupling_graph.draw(
 # and which outputs of interest it reaches,
 # here the range `y_4` below the disciplines:
 uncertain_coupling_graph.draw(
-    edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(),
+    edge_encoding=ColorEncodingSettings(),
     show_values=True,
     input_names=["x_2", "x_3"],
     output_names=["y_4"],

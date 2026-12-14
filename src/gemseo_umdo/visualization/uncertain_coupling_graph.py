@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-from abc import abstractmethod
 from collections.abc import Callable
 from enum import StrEnum
 from typing import TYPE_CHECKING
@@ -28,22 +27,21 @@ from gemseo.post.graph import draw_coupling_graph
 from gemseo.scenario import EvaluationScenario
 from gemseo.uncertainty.statistic.empirical import EmpiricalStatistics
 from gemseo.util.discipline import get_all_outputs
-from gemseo.util.pydantic import BasePydanticModel
 from gemseo.util.string import pretty_repr
 from gemseo.util.string import repr_variable
 from gemseo.util.typing import RealArray
-from matplotlib import colormaps
-from matplotlib.colors import to_hex
 from numpy import absolute
 from numpy import asarray
 from numpy import errstate
 from numpy import isfinite
-from numpy import isinf
 from numpy import isnan
-from numpy import log10
-from pydantic import ConfigDict
-from pydantic import Field
-from pydantic import field_validator
+
+from gemseo_umdo.visualization._edge_encoding.color_encoding_settings import (
+    ColorEncodingSettings,
+)
+from gemseo_umdo.visualization._edge_encoding.thickness_encoding_settings import (
+    ThicknessEncodingSettings,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -56,6 +54,13 @@ if TYPE_CHECKING:
     from gemseo.space.base import BaseVariableSpace
     from graphviz import Digraph
 
+__all__ = [
+    "ColorEncodingSettings",
+    "DispersionFunction",
+    "ThicknessEncodingSettings",
+    "UncertainCouplingGraph",
+]
+
 DispersionFunction: TypeAlias = Callable[[RealArray], RealArray | float]
 """A function computing the dispersion of a variable from its sample.
 
@@ -63,58 +68,6 @@ It takes the sample of a variable, shaped as `(n_samples, size)`,
 and returns its dispersion, shaped as `(size,)`,
 or as any shape with `size` elements, e.g. a scalar for a variable of size 1.
 """
-
-
-def _compute_level(
-    value: float,
-    lower: float,
-    upper: float,
-    transform: Callable[[float], float] = float,
-) -> float:
-    """Return the level of a positive measure.
-
-    Args:
-        value: The positive measure.
-        lower: The measure whose level is 0.
-        upper: The measure whose level is 1.
-        transform: The transformation of the measures
-            before their linear mapping to levels.
-
-    Returns:
-        The level of the measure in $[0, 1]$,
-        1 for an infinite measure or when `lower` and `upper` are equal.
-    """
-    offset = transform(lower)
-    scale = transform(upper) - offset
-    if isinf(value) or scale == 0.0:
-        return 1.0
-
-    return (transform(value) - offset) / scale
-
-
-class _BaseEdgeEncodingSettings(BasePydanticModel):
-    """The settings of an encoding of the dispersions by the edges.
-
-    They are frozen,
-    so that an instance can be shared, e.g. as a default value.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    @abstractmethod
-    def _get_edge_attributes(
-        self, value: float, smallest_value: float, largest_value: float
-    ) -> dict[str, str]:
-        """Return the attributes of an edge encoding a positive dispersion.
-
-        Args:
-            value: The positive dispersion.
-            smallest_value: The smallest positive finite dispersion of the graph.
-            largest_value: The largest positive finite dispersion of the graph.
-
-        Returns:
-            The attributes of the edge.
-        """
 
 
 class UncertainCouplingGraph:
@@ -163,113 +116,6 @@ class UncertainCouplingGraph:
 
         CV = "CV"
         QCD = "QCD"
-
-    class ThicknessEncodingSettings(_BaseEdgeEncodingSettings):
-        """The settings of the encoding of the dispersions by the edge thickness.
-
-        The thickness of an edge is proportional to the dispersion,
-        the most dispersed coupling being drawn with the maximum thickness.
-        """
-
-        maximum_thickness: float = Field(
-            5.0,
-            gt=0.0,
-            description="""The maximum thickness of a line,
-given to the edge of the most dispersed coupling.
-
-The edges of the other non-degenerate components
-are at least 0.1 thick, or `maximum_thickness` if smaller,
-so that they remain visible.""",
-        )
-
-        def _get_edge_attributes(  # noqa: D102
-            self, value: float, smallest_value: float, largest_value: float
-        ) -> dict[str, str]:
-            level = _compute_level(value, 0.0, largest_value)
-            minimum_thickness = min(_minimum_edge_thickness, self.maximum_thickness)
-            thickness = max(round(level * self.maximum_thickness, 2), minimum_thickness)
-            return {"penwidth": str(thickness)}
-
-    class ColorEncodingSettings(_BaseEdgeEncodingSettings):
-        """The settings of the encoding of the dispersions by the edge color.
-
-        The edges have a constant thickness
-        and their color is given by the dispersion on a colormap:
-        the most dispersed coupling is drawn
-        with the color at the upper bound of `color_map_range`
-        and the least dispersed one with the color at its lower bound,
-        or at its upper bound when all the dispersions are equal.
-        The color reads better than the thickness
-        when the dispersions span less than a decade.
-        """
-
-        color_map: str = Field(
-            "YlOrRd",
-            description="""The name of the matplotlib colormap,
-used from the least dispersed coupling to the most dispersed one.
-
-The default one goes from yellow to red,
-so that the most dispersed couplings are the darkest
-and stand out on a white background.""",
-        )
-
-        color_map_range: tuple[float, float] = Field(
-            (0.35, 1.0),
-            description="""The part of the colormap that is used,
-as the lower and upper bounds of an interval of $[0, 1]$,
-given to the least and most dispersed couplings.
-
-The default lower bound leaves out the lightest colors
-of the default colormap,
-which would make the least dispersed couplings vanish
-on a white background.""",
-        )
-
-        log_scale: bool = Field(
-            False,
-            description="""Whether to place the dispersions on the colormap
-with a logarithmic scale.""",
-        )
-
-        @field_validator("color_map_range")
-        @classmethod
-        def _check_color_map_range(
-            cls, color_map_range: tuple[float, float]
-        ) -> tuple[float, float]:
-            """Check that the range of the colormap is an interval of [0, 1].
-
-            Args:
-                color_map_range: The range of the colormap.
-
-            Returns:
-                The range of the colormap.
-
-            Raises:
-                ValueError: When the range of the colormap
-                    is not an interval of [0, 1].
-            """
-            lower, upper = color_map_range
-            if not 0.0 <= lower <= upper <= 1.0:
-                msg = (
-                    "The range of the colormap must be an interval of [0, 1]; "
-                    f"got {color_map_range!r}."
-                )
-                raise ValueError(msg)
-
-            return color_map_range
-
-        def _get_edge_attributes(  # noqa: D102
-            self, value: float, smallest_value: float, largest_value: float
-        ) -> dict[str, str]:
-            level = _compute_level(
-                value,
-                smallest_value,
-                largest_value,
-                log10 if self.log_scale else float,
-            )
-            lower, upper = self.color_map_range
-            color = colormaps[self.color_map](lower + (upper - lower) * level)
-            return {"color": to_hex(color), "penwidth": _colored_edge_thickness}
 
     def __init__(
         self,
@@ -570,9 +416,9 @@ with a logarithmic scale.""",
                 nor to the dispersions computed by a function.
             edge_encoding: The settings of the encoding of the dispersions
                 by the edges, either by their thickness, with
-                [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ThicknessEncodingSettings],
+                [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings],
                 or by their color, with
-                [ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ColorEncodingSettings],
+                [ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings],
                 which reads better
                 when the dispersions span less than a decade.
             show_values: Whether to write the dispersion
@@ -914,12 +760,3 @@ _degenerate_edge_attributes: Final[dict[str, str]] = {
     "style": "dashed",
 }
 """The attributes of the edge of a component with a zero or undefined dispersion."""
-
-_colored_edge_thickness: Final[str] = "3"
-"""The thickness of an edge whose color encodes the dispersion."""
-
-_minimum_edge_thickness: Final[float] = 0.1
-"""The minimum thickness of an edge whose thickness encodes a positive dispersion.
-
-It prevents a small dispersion from being drawn with an invisible edge.
-"""

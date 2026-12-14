@@ -159,8 +159,14 @@ It is also possible to filter some coupling variables
 with the argument `variable_names` (all coupling variables are displayed by default).
 
 The maximum edge thickness (5 by default) can be set with
-`edge_encoding=UncertainCouplingGraph.ThicknessEncodingSettings(maximum_thickness=...)`,
-see [UncertainCouplingGraph.ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ThicknessEncodingSettings].
+`edge_encoding=ThicknessEncodingSettings(maximum_thickness=...)`,
+see [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings].
+The settings of the edge encodings are imported from the module of the graph:
+
+``` py
+from gemseo_umdo.visualization.uncertain_coupling_graph import ColorEncodingSettings
+from gemseo_umdo.visualization.uncertain_coupling_graph import ThicknessEncodingSettings
+```
 
 The following figures illustrate these options
 on a toy problem with three disciplines `D1`, `D2` and `D3`
@@ -187,7 +193,7 @@ When the dispersions span less than a decade,
 the thicknesses are hard to rank by eye
 and the color reads better:
 `edge_encoding` set to
-[UncertainCouplingGraph.ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ColorEncodingSettings]
+[ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings]
 draws edges of constant thickness
 whose color is given by the dispersion on the matplotlib colormap `color_map`,
 with a logarithmic scale if `log_scale` is `True`.
@@ -204,7 +210,7 @@ so that the graph can be read without a legend.
 
 ![Uncertain coupling graph with the color encoding](../../images/uncertain_coupling_graph_color.png)
 
-*`graph.draw(dispersion_measure="CV", edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(), show_values=True)`:
+*`graph.draw(dispersion_measure="CV", edge_encoding=ColorEncodingSettings(), show_values=True)`:
 the CVs are written in the labels,
 but the margin $g$ still stretches the color scale.*
 
@@ -234,7 +240,7 @@ and left out of the scale of the other variables.
 
 ![Uncertain coupling graph with an absolute spread](../../images/uncertain_coupling_graph_absolute_spread.png)
 
-*`graph.draw(dispersion_measure="CV", edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(), show_values=True, absolute_spread_names=["g"])`:
+*`graph.draw(dispersion_measure="CV", edge_encoding=ColorEncodingSettings(), show_values=True, absolute_spread_names=["g"])`:
 the margin $g$ is drawn dotted with its standard deviation,
 so that the CVs between 1.5 % and 6 % span the colormap.*
 
@@ -255,7 +261,7 @@ when `show_values` is `True`.
 
 ![Uncertain coupling graph with input and output variables](../../images/uncertain_coupling_graph_inputs_outputs.png)
 
-*`graph.draw(dispersion_measure="CV", edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(), show_values=True, absolute_spread_names=["g"], input_names=["u1", "u2"], output_names=["g", "z"])`:
+*`graph.draw(dispersion_measure="CV", edge_encoding=ColorEncodingSettings(), show_values=True, absolute_spread_names=["g"], input_names=["u1", "u2"], output_names=["g", "z"])`:
 the uncertain variables $u_1$ and $u_2$ enter `D1` and `D2`
 and the output $z$ is computed by `D3`.*
 

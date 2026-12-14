@@ -114,7 +114,7 @@ and this project adheres to
   instead of their thickness,
   which reads better when the dispersions span less than a decade,
   with its argument `edge_encoding` set to
-  [UncertainCouplingGraph.ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ColorEncodingSettings],
+  [ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings],
   on the part `color_map_range` (default: `(0.35, 1.0)`)
   of the matplotlib colormap `color_map` (default: `"YlOrRd"`),
   from the least to the most dispersed coupling,
@@ -158,10 +158,10 @@ and this project adheres to
   the argument `maximum_thickness` of
   [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   moved to
-  [UncertainCouplingGraph.ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ThicknessEncodingSettings],
+  [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings],
   the default value of its argument `edge_encoding`,
   and accepts a positive float;
-  use `draw(edge_encoding=UncertainCouplingGraph.ThicknessEncodingSettings(maximum_thickness=10.0))`
+  use `draw(edge_encoding=ThicknessEncodingSettings(maximum_thickness=10.0))`
   instead of `draw(maximum_thickness=10)`.
 - BREAKING CHANGE:
   [SobolGraph][gemseo_umdo.visualization.sobol_graph.SobolGraph]

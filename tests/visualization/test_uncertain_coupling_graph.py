@@ -37,6 +37,8 @@ from numpy import sqrt
 from numpy.testing import assert_allclose
 from numpy.testing import assert_array_equal
 
+from gemseo_umdo.visualization.uncertain_coupling_graph import ColorEncodingSettings
+from gemseo_umdo.visualization.uncertain_coupling_graph import ThicknessEncodingSettings
 from gemseo_umdo.visualization.uncertain_coupling_graph import UncertainCouplingGraph
 
 if TYPE_CHECKING:
@@ -322,18 +324,14 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
     "kwargs",
     [
         {},
-        {
-            "edge_encoding": UncertainCouplingGraph.ThicknessEncodingSettings(
-                maximum_thickness=10.5
-            )
-        },
+        {"edge_encoding": ThicknessEncodingSettings(maximum_thickness=10.5)},
         {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV},
         {"dispersion_measure": "CV"},
         {"variable_names": ["y_21"]},
         {"dispersion_measure": lambda x: x.std(0)},
-        {"edge_encoding": UncertainCouplingGraph.ColorEncodingSettings()},
+        {"edge_encoding": ColorEncodingSettings()},
         {
-            "edge_encoding": UncertainCouplingGraph.ColorEncodingSettings(
+            "edge_encoding": ColorEncodingSettings(
                 color_map="plasma", color_map_range=(0.0, 0.8), log_scale=True
             )
         },
@@ -349,7 +347,7 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
         {
             "input_names": ["x_1", "x_shared"],
             "output_names": ["y_4", "g_1"],
-            "edge_encoding": UncertainCouplingGraph.ColorEncodingSettings(),
+            "edge_encoding": ColorEncodingSettings(),
         },
     ],
     ids=[
@@ -396,7 +394,7 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
     color_map_range = (0.2, 0.9)
     source = uncertain_coupling_graph.draw(
         variable_names=variable_names,
-        edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(
+        edge_encoding=ColorEncodingSettings(
             color_map_range=color_map_range, log_scale=log_scale
         ),
     ).source
@@ -428,16 +426,10 @@ def test_draw_error(toy_graph, kwargs, snapshot):
 @pytest.mark.parametrize(
     "create_settings",
     [
-        lambda: UncertainCouplingGraph.ThicknessEncodingSettings(maximum_thickness=0.0),
-        lambda: UncertainCouplingGraph.ColorEncodingSettings(
-            color_map_range=(-0.1, 1.0)
-        ),
-        lambda: UncertainCouplingGraph.ColorEncodingSettings(
-            color_map_range=(0.8, 0.2)
-        ),
-        lambda: UncertainCouplingGraph.ColorEncodingSettings(
-            color_map_range=(0.0, 1.1)
-        ),
+        lambda: ThicknessEncodingSettings(maximum_thickness=0.0),
+        lambda: ColorEncodingSettings(color_map_range=(-0.1, 1.0)),
+        lambda: ColorEncodingSettings(color_map_range=(0.8, 0.2)),
+        lambda: ColorEncodingSettings(color_map_range=(0.0, 1.1)),
     ],
     ids=["zero_maximum_thickness", "negative_lower", "reversed", "upper_above_1"],
 )
@@ -449,7 +441,7 @@ def test_edge_encoding_settings_error(create_settings, snapshot):
 
 def test_edge_encoding_settings_frozen(snapshot):
     """Check that the settings of the edge encodings are frozen."""
-    settings = UncertainCouplingGraph.ColorEncodingSettings()
+    settings = ColorEncodingSettings()
     with assert_exception(ValueError, snapshot):
         settings.log_scale = True
 
@@ -520,9 +512,7 @@ def test_no_positive_finite_dispersion(
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         digraph = uncertain_coupling_graph.draw(
-            edge_encoding=UncertainCouplingGraph.ThicknessEncodingSettings(
-                maximum_thickness=10
-            ),
+            edge_encoding=ThicknessEncodingSettings(maximum_thickness=10),
             dispersion_measure=dispersion_measure,
             show_degenerate_couplings=show_degenerate_couplings,
         )
@@ -566,9 +556,7 @@ def test_self_coupled(snapshot):
     uncertain_coupling_graph.sample(OT_OPT_LHS_Settings(n_samples=10))
     assert (
         uncertain_coupling_graph.draw(
-            edge_encoding=UncertainCouplingGraph.ThicknessEncodingSettings(
-                maximum_thickness=0.1
-            )
+            edge_encoding=ThicknessEncodingSettings(maximum_thickness=0.1)
         ).source
         == snapshot
     )
