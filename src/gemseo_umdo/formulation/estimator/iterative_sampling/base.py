@@ -31,10 +31,10 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     """Base statistic iterative estimator for a U-MDO formulation using sampling.
 
     The statistic is updated after each sample of the output,
-    when
-    [estimate_statistics_iteratively][gemseo_umdo.formulation.sampling_settings.Sampling_Settings.estimate_statistics_iteratively]
-    is `True`
-    in the settings of
+    when `estimate_statistics_iteratively` is `True`
+    in the settings
+    [Sampling_Settings][gemseo_umdo.formulation.sampling_settings.Sampling_Settings]
+    of
     [Sampling][gemseo_umdo.formulation.sampling.Sampling],
     which is the default.
     The samples are not stored.
@@ -76,13 +76,17 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     _estimator: IterativeAlgorithmImplementation | None
     """The iterative estimator of the statistic.
 
-    `None` before the first call to `estimate_statistic` since the last reset.
+    `None` before the first call to
+    [estimate_statistic()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.estimate_statistic]
+    since the last reset.
     """
 
     _jac_estimator: IterativeAlgorithmImplementation | None
     """The iterative estimator of the Jacobian of the statistic.
 
-    `None` before the first call to `compute_jacobian` since the last reset.
+    `None` before the first call to
+    [compute_jacobian()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.compute_jacobian]
+    since the last reset.
     """
 
     shape: tuple[int] | None

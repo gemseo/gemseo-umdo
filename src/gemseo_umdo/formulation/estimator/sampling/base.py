@@ -31,10 +31,10 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     """Base statistic estimator for a U-MDO formulation using sampling.
 
     The statistic is estimated at once from all the samples of the output,
-    when
-    [estimate_statistics_iteratively][gemseo_umdo.formulation.sampling_settings.Sampling_Settings.estimate_statistics_iteratively]
-    is `False`
-    in the settings of
+    when `estimate_statistics_iteratively` is `False`
+    in the settings
+    [Sampling_Settings][gemseo_umdo.formulation.sampling_settings.Sampling_Settings]
+    of
     [Sampling][gemseo_umdo.formulation.sampling.Sampling].
     The estimators of
     [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
