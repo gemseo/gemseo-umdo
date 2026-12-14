@@ -50,7 +50,7 @@ from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 from pandas._testing import assert_frame_equal
 
-from gemseo_umdo.formulation._function import sampling as sampling_function_module
+from gemseo_umdo.formulation._function import doe_samples as doe_samples_module
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 from gemseo_umdo.formulation._function.iterative_estimation import IterativeEstimation
 from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
@@ -928,7 +928,7 @@ def test_data_for_statistic_estimation_warning(
     assert [
         (level, text)
         for name, level, text in caplog.record_tuples
-        if name == sampling_function_module.__name__
+        if name == doe_samples_module.__name__
     ] == [(logging.WARNING, message) for message in messages]
 
 

@@ -1,0 +1,7 @@
+# serializer version: 1
+# name: test_failed_evaluation_at_all_samples[None]
+  'The statistics of g cannot be estimated, as g is not available at any sample of the uncertain variables, e.g. because its evaluation failed.'
+# ---
+# name: test_failed_evaluation_at_all_samples[regressor_settings1]
+  'The statistics of g cannot be estimated, as g is not available at any sample of the uncertain variables, e.g. because its evaluation failed.'
+# ---

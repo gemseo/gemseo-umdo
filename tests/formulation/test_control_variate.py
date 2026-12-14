@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import TYPE_CHECKING
 from typing import Final
@@ -34,6 +35,7 @@ from gemseo.optimization import OptimizationProblem
 from gemseo.space import DesignSpace
 from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTUniformDistribution_Settings
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy import diag
 from numpy import diagonal
@@ -41,6 +43,7 @@ from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
+from gemseo_umdo.formulation._function import doe_samples as doe_samples_module
 from gemseo_umdo.formulation.control_variate import ControlVariate
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.estimator.control_variate.margin import Margin
@@ -339,3 +342,124 @@ def test_seeds_validator():
             doe_algo_settings=MC_Settings(seed=1, n_samples=10),
             regressor_doe_algo_settings=MC_Settings(seed=1, n_samples=10),
         )
+
+
+def _create_formulation(
+    regressor_settings: BaseRegressorSettings | None, samples: RealArray
+) -> ControlVariate:
+    """Create a U-MDO formulation estimating statistics of a non-linear problem.
+
+    Args:
+        regressor_settings: The regressor settings if any.
+        samples: The samples of the uncertain variable `u`.
+
+    Returns:
+        The U-MDO formulation,
+        whose objective is the mean of `f`
+        and whose observables are the mean and the variance of `g`.
+    """
+    discipline = AnalyticDiscipline({"f": "x+u**2", "g": "x+u**3"})
+    design_space = DesignSpace()
+    design_space.add_variable("x", lower_bound=0.0, upper_bound=1.0, value=0.5)
+    uncertain_space = RandomSpace()
+    uncertain_space.add_variable("u", OTUniformDistribution_Settings())
+    formulation = ControlVariate(
+        OptimizationProblem(design_space),
+        [discipline],
+        ControlVariate_Settings(
+            doe_algo_settings=CustomDOE_Settings(samples=samples),
+            regressor_settings=regressor_settings,
+        ),
+        uncertain_space=uncertain_space,
+        mdo_formulation_settings=DisciplinaryOpt_Settings(),
+    )
+    formulation.problem.objective = formulation.create_objective("f", "Mean")
+    formulation.add_observable("g", "Mean")
+    formulation.add_observable("g", "Variance")
+    return formulation
+
+
+def _make_g_fail(
+    monkeypatch: pytest.MonkeyPatch,
+    formulation: ControlVariate,
+    u_value: float | None = None,
+) -> None:
+    """Make the evaluation of `g` fail.
+
+    Args:
+        monkeypatch: The pytest fixture to patch the function.
+        formulation: The U-MDO formulation.
+        u_value: The value of `u` at which the evaluation fails.
+            If `None`, it fails at all the samples.
+    """
+    (function,) = (
+        function
+        for function in formulation.mdo_formulation.problem.functions
+        if function.name == "g"
+    )
+    func = function.func
+
+    def _fail(input_value: RealArray) -> RealArray:
+        if u_value is None or input_value[0] == u_value:
+            msg = "Failure of g."
+            raise ValueError(msg)
+        return func(input_value)
+
+    monkeypatch.setattr(function, "func", _fail)
+
+
+def test_failed_evaluation(regressor_settings, monkeypatch, caplog):
+    """Check the statistics when an evaluation fails at a sample.
+
+    The evaluation of `g` fails at the second sample,
+    while `f`, evaluated before `g`, is available at all the samples.
+    The statistics of `g` are then estimated
+    as if the DOE algorithm had not generated this sample,
+    while those of `f` use all the samples.
+    """
+    samples = array([[0.1], [0.5], [0.9]])
+    formulation = _create_formulation(regressor_settings, samples)
+    _make_g_fail(monkeypatch, formulation, 0.5)
+    reference = _create_formulation(regressor_settings, samples)
+    reference_without_failed_sample = _create_formulation(
+        regressor_settings, samples[[0, 2]]
+    )
+    x = array([0.5])
+    caplog.set_level(logging.WARNING)
+    assert_allclose(
+        formulation.problem.objective.evaluate(x),
+        reference.problem.objective.evaluate(x),
+    )
+    assert [
+        (level, text)
+        for name, level, text in caplog.record_tuples
+        if name == doe_samples_module.__name__
+    ] == [
+        (
+            logging.WARNING,
+            (
+                "Some outputs or gradients are missing at some of the 3 samples "
+                "of the uncertain variables, e.g. because their evaluation failed; "
+                "the numbers of samples used to estimate the statistics are: 2 for g."
+            ),
+        )
+    ]
+    for observable, expected_observable in zip(
+        formulation.problem.observables,
+        reference_without_failed_sample.problem.observables,
+        strict=True,
+    ):
+        assert_allclose(observable.evaluate(x), expected_observable.evaluate(x))
+
+
+def test_failed_evaluation_at_all_samples(regressor_settings, monkeypatch, snapshot):
+    """Check the error raised when an evaluation fails at all the samples.
+
+    The statistics of `f`, available at all the samples, can still be estimated.
+    """
+    formulation = _create_formulation(regressor_settings, array([[0.1], [0.9]]))
+    _make_g_fail(monkeypatch, formulation)
+    x = array([0.5])
+    formulation.problem.objective.evaluate(x)
+    with assert_exception(ValueError, snapshot):
+        formulation.problem.observables[0].evaluate(x)
