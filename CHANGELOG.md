@@ -112,18 +112,17 @@ and this project adheres to
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   can encode the dispersion by the color of the edges
   instead of their thickness,
-  with `edge_encoding` set to `COLOR`, a member of
-  [UncertainCouplingGraph.EdgeEncoding][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.EdgeEncoding],
+  which reads better when the dispersions span less than a decade,
+  with its argument `edge_encoding` set to
+  [UncertainCouplingGraph.ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ColorEncodingSettings],
   on the part `color_map_range` (default: `(0.35, 1.0)`)
   of the matplotlib colormap `color_map` (default: `"YlOrRd"`),
   from the least to the most dispersed coupling,
-  and with a logarithmic scale if `log_scale` is `True`,
-  which reads better when the dispersions span less than a decade;
+  and with a logarithmic scale if `log_scale` is `True`;
   it writes the dispersions under the names of the coupling variables
   if `show_values` is `True`;
   its argument `title` sets the title of the graph,
-  an empty string drawing none;
-  its argument `maximum_thickness` accepts a float.
+  an empty string drawing none.
 - The argument `absolute_spread_names` of
   [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
   and
@@ -155,6 +154,15 @@ and this project adheres to
 
 ### Changed
 
+- BREAKING CHANGE:
+  the argument `maximum_thickness` of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  moved to
+  [UncertainCouplingGraph.ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ThicknessEncodingSettings],
+  the default value of its argument `edge_encoding`,
+  and accepts a positive float;
+  use `draw(edge_encoding=UncertainCouplingGraph.ThicknessEncodingSettings(maximum_thickness=10.0))`
+  instead of `draw(maximum_thickness=10)`.
 - BREAKING CHANGE:
   [SobolGraph][gemseo_umdo.visualization.sobol_graph.SobolGraph]
   is no longer a graph but holds the Sobol' indices,
@@ -417,12 +425,12 @@ and this project adheres to
   and raised a `KeyError` otherwise.
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   scales the thickness of the edges by the largest finite absolute dispersion,
-  so that the most dispersed coupling is drawn with `maximum_thickness`
+  so that the most dispersed coupling is drawn with the maximum thickness
   and the other non-degenerate couplings with a thickness of at least 0.1;
-  previously, the thickness was the dispersion times `maximum_thickness`,
-  which could exceed `maximum_thickness`
+  previously, the thickness was the dispersion times the maximum thickness,
+  which could exceed the maximum thickness
   as a dispersion measure can be greater than 1;
-  the default value of `maximum_thickness` is 5 instead of 30,
+  the default maximum thickness is 5 instead of 30,
   which was too thick for the most dispersed coupling.
 
 ### Removed

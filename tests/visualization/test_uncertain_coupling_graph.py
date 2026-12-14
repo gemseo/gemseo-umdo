@@ -322,17 +322,20 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
     "kwargs",
     [
         {},
-        {"maximum_thickness": 10.5},
+        {
+            "edge_encoding": UncertainCouplingGraph.ThicknessEncodingSettings(
+                maximum_thickness=10.5
+            )
+        },
         {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV},
         {"dispersion_measure": "CV"},
         {"variable_names": ["y_21"]},
         {"dispersion_measure": lambda x: x.std(0)},
-        {"edge_encoding": UncertainCouplingGraph.EdgeEncoding.COLOR},
+        {"edge_encoding": UncertainCouplingGraph.ColorEncodingSettings()},
         {
-            "edge_encoding": UncertainCouplingGraph.EdgeEncoding.COLOR,
-            "color_map": "plasma",
-            "color_map_range": (0.0, 0.8),
-            "log_scale": True,
+            "edge_encoding": UncertainCouplingGraph.ColorEncodingSettings(
+                color_map="plasma", color_map_range=(0.0, 0.8), log_scale=True
+            )
         },
         {"show_values": True},
         {"dispersion_measure": lambda x: x.std(0), "show_values": True},
@@ -346,7 +349,7 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
         {
             "input_names": ["x_1", "x_shared"],
             "output_names": ["y_4", "g_1"],
-            "edge_encoding": UncertainCouplingGraph.EdgeEncoding.COLOR,
+            "edge_encoding": UncertainCouplingGraph.ColorEncodingSettings(),
         },
     ],
     ids=[
@@ -393,9 +396,9 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
     color_map_range = (0.2, 0.9)
     source = uncertain_coupling_graph.draw(
         variable_names=variable_names,
-        edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR,
-        color_map_range=color_map_range,
-        log_scale=log_scale,
+        edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(
+            color_map_range=color_map_range, log_scale=log_scale
+        ),
     ).source
     lower, upper = color_map_range
     for name, level in expected_levels.items():
@@ -406,19 +409,11 @@ def test_color_map_range_bounds(log_scale, variable_names, expected_levels):
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"log_scale": True},
-        {"color_map_range": (-0.1, 1.0)},
-        {"color_map_range": (0.8, 0.2)},
-        {"color_map_range": (0.0, 1.1)},
         {"input_names": ["a"]},
         {"output_names": ["u"]},
         {"variable_names": ["a", "foo"]},
     ],
     ids=[
-        "log_scale_without_color",
-        "negative_lower",
-        "reversed",
-        "upper_above_1",
         "input_not_uncertain",
         "output_not_of_interest",
         "variable_not_of_interest",
@@ -428,6 +423,35 @@ def test_draw_error(toy_graph, kwargs, snapshot):
     """Check the errors raised by draw()."""
     with assert_exception(ValueError, snapshot):
         toy_graph.draw(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "create_settings",
+    [
+        lambda: UncertainCouplingGraph.ThicknessEncodingSettings(maximum_thickness=0.0),
+        lambda: UncertainCouplingGraph.ColorEncodingSettings(
+            color_map_range=(-0.1, 1.0)
+        ),
+        lambda: UncertainCouplingGraph.ColorEncodingSettings(
+            color_map_range=(0.8, 0.2)
+        ),
+        lambda: UncertainCouplingGraph.ColorEncodingSettings(
+            color_map_range=(0.0, 1.1)
+        ),
+    ],
+    ids=["zero_maximum_thickness", "negative_lower", "reversed", "upper_above_1"],
+)
+def test_edge_encoding_settings_error(create_settings, snapshot):
+    """Check the errors raised by the settings of the edge encodings."""
+    with assert_exception(ValueError, snapshot):
+        create_settings()
+
+
+def test_edge_encoding_settings_frozen(snapshot):
+    """Check that the settings of the edge encodings are frozen."""
+    settings = UncertainCouplingGraph.ColorEncodingSettings()
+    with assert_exception(ValueError, snapshot):
+        settings.log_scale = True
 
 
 def test_no_coupling_names(uncertain_coupling_graph):
@@ -496,7 +520,9 @@ def test_no_positive_finite_dispersion(
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)
         digraph = uncertain_coupling_graph.draw(
-            maximum_thickness=10,
+            edge_encoding=UncertainCouplingGraph.ThicknessEncodingSettings(
+                maximum_thickness=10
+            ),
             dispersion_measure=dispersion_measure,
             show_degenerate_couplings=show_degenerate_couplings,
         )
@@ -538,7 +564,14 @@ def test_self_coupled(snapshot):
     uncertain_space.add_variable("u", lower_bound=0.0, upper_bound=1)
     uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
     uncertain_coupling_graph.sample(OT_OPT_LHS_Settings(n_samples=10))
-    assert uncertain_coupling_graph.draw(maximum_thickness=0.1).source == snapshot
+    assert (
+        uncertain_coupling_graph.draw(
+            edge_encoding=UncertainCouplingGraph.ThicknessEncodingSettings(
+                maximum_thickness=0.1
+            )
+        ).source
+        == snapshot
+    )
 
 
 def test_several_couplings_per_edge(snapshot):

@@ -16,10 +16,9 @@
 
 from __future__ import annotations
 
+from abc import abstractmethod
 from collections.abc import Callable
-from enum import Enum
 from enum import StrEnum
-from enum import auto
 from typing import TYPE_CHECKING
 from typing import Final
 from typing import TypeAlias
@@ -29,6 +28,7 @@ from gemseo.post.graph import draw_coupling_graph
 from gemseo.scenario import EvaluationScenario
 from gemseo.uncertainty.statistic.empirical import EmpiricalStatistics
 from gemseo.util.discipline import get_all_outputs
+from gemseo.util.pydantic import BasePydanticModel
 from gemseo.util.string import pretty_repr
 from gemseo.util.string import repr_variable
 from gemseo.util.typing import RealArray
@@ -41,6 +41,9 @@ from numpy import isfinite
 from numpy import isinf
 from numpy import isnan
 from numpy import log10
+from pydantic import ConfigDict
+from pydantic import Field
+from pydantic import field_validator
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -60,6 +63,58 @@ It takes the sample of a variable, shaped as `(n_samples, size)`,
 and returns its dispersion, shaped as `(size,)`,
 or as any shape with `size` elements, e.g. a scalar for a variable of size 1.
 """
+
+
+def _compute_level(
+    value: float,
+    lower: float,
+    upper: float,
+    transform: Callable[[float], float] = float,
+) -> float:
+    """Return the level of a positive measure.
+
+    Args:
+        value: The positive measure.
+        lower: The measure whose level is 0.
+        upper: The measure whose level is 1.
+        transform: The transformation of the measures
+            before their linear mapping to levels.
+
+    Returns:
+        The level of the measure in $[0, 1]$,
+        1 for an infinite measure or when `lower` and `upper` are equal.
+    """
+    offset = transform(lower)
+    scale = transform(upper) - offset
+    if isinf(value) or scale == 0.0:
+        return 1.0
+
+    return (transform(value) - offset) / scale
+
+
+class _BaseEdgeEncodingSettings(BasePydanticModel):
+    """The settings of an encoding of the dispersions by the edges.
+
+    They are frozen,
+    so that an instance can be shared, e.g. as a default value.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    @abstractmethod
+    def _get_edge_attributes(
+        self, value: float, smallest_value: float, largest_value: float
+    ) -> dict[str, str]:
+        """Return the attributes of an edge encoding a positive dispersion.
+
+        Args:
+            value: The positive dispersion.
+            smallest_value: The smallest positive finite dispersion of the graph.
+            largest_value: The largest positive finite dispersion of the graph.
+
+        Returns:
+            The attributes of the edge.
+        """
 
 
 class UncertainCouplingGraph:
@@ -109,14 +164,112 @@ class UncertainCouplingGraph:
         CV = "CV"
         QCD = "QCD"
 
-    class EdgeEncoding(Enum):
-        """The encoding of the dispersion of a coupling variable by its edges."""
+    class ThicknessEncodingSettings(_BaseEdgeEncodingSettings):
+        """The settings of the encoding of the dispersions by the edge thickness.
 
-        THICKNESS = auto()
-        """The thickness of the edge is proportional to the dispersion."""
+        The thickness of an edge is proportional to the dispersion,
+        the most dispersed coupling being drawn with the maximum thickness.
+        """
 
-        COLOR = auto()
-        """The color of the edge is given by the dispersion on a colormap."""
+        maximum_thickness: float = Field(
+            5.0,
+            gt=0.0,
+            description="""The maximum thickness of a line,
+given to the edge of the most dispersed coupling.
+
+The edges of the other non-degenerate components
+are at least 0.1 thick, or `maximum_thickness` if smaller,
+so that they remain visible.""",
+        )
+
+        def _get_edge_attributes(  # noqa: D102
+            self, value: float, smallest_value: float, largest_value: float
+        ) -> dict[str, str]:
+            level = _compute_level(value, 0.0, largest_value)
+            minimum_thickness = min(_minimum_edge_thickness, self.maximum_thickness)
+            thickness = max(round(level * self.maximum_thickness, 2), minimum_thickness)
+            return {"penwidth": str(thickness)}
+
+    class ColorEncodingSettings(_BaseEdgeEncodingSettings):
+        """The settings of the encoding of the dispersions by the edge color.
+
+        The edges have a constant thickness
+        and their color is given by the dispersion on a colormap:
+        the most dispersed coupling is drawn
+        with the color at the upper bound of `color_map_range`
+        and the least dispersed one with the color at its lower bound,
+        or at its upper bound when all the dispersions are equal.
+        The color reads better than the thickness
+        when the dispersions span less than a decade.
+        """
+
+        color_map: str = Field(
+            "YlOrRd",
+            description="""The name of the matplotlib colormap,
+used from the least dispersed coupling to the most dispersed one.
+
+The default one goes from yellow to red,
+so that the most dispersed couplings are the darkest
+and stand out on a white background.""",
+        )
+
+        color_map_range: tuple[float, float] = Field(
+            (0.35, 1.0),
+            description="""The part of the colormap that is used,
+as the lower and upper bounds of an interval of $[0, 1]$,
+given to the least and most dispersed couplings.
+
+The default lower bound leaves out the lightest colors
+of the default colormap,
+which would make the least dispersed couplings vanish
+on a white background.""",
+        )
+
+        log_scale: bool = Field(
+            False,
+            description="""Whether to place the dispersions on the colormap
+with a logarithmic scale.""",
+        )
+
+        @field_validator("color_map_range")
+        @classmethod
+        def _check_color_map_range(
+            cls, color_map_range: tuple[float, float]
+        ) -> tuple[float, float]:
+            """Check that the range of the colormap is an interval of [0, 1].
+
+            Args:
+                color_map_range: The range of the colormap.
+
+            Returns:
+                The range of the colormap.
+
+            Raises:
+                ValueError: When the range of the colormap
+                    is not an interval of [0, 1].
+            """
+            lower, upper = color_map_range
+            if not 0.0 <= lower <= upper <= 1.0:
+                msg = (
+                    "The range of the colormap must be an interval of [0, 1]; "
+                    f"got {color_map_range!r}."
+                )
+                raise ValueError(msg)
+
+            return color_map_range
+
+        def _get_edge_attributes(  # noqa: D102
+            self, value: float, smallest_value: float, largest_value: float
+        ) -> dict[str, str]:
+            level = _compute_level(
+                value,
+                smallest_value,
+                largest_value,
+                log10 if self.log_scale else float,
+            )
+            lower, upper = self.color_map_range
+            color = colormaps[self.color_map](lower + (upper - lower) * level)
+            return {"color": to_hex(color), "penwidth": _colored_edge_thickness}
 
     def __init__(
         self,
@@ -369,17 +522,15 @@ class UncertainCouplingGraph:
 
     def draw(
         self,
-        maximum_thickness: float = 5.0,
         dispersion_measure: DispersionMeasure
         | str
         | DispersionFunction = DispersionMeasure.QCD,
         variable_names: Iterable[str] | None = None,
         show_degenerate_couplings: bool = True,
         degeneracy_threshold: float = 1e-6,
-        edge_encoding: EdgeEncoding = EdgeEncoding.THICKNESS,
-        color_map: str = "YlOrRd",
-        color_map_range: tuple[float, float] = (0.35, 1.0),
-        log_scale: bool = False,
+        # The settings are frozen, so the default instance can be shared.
+        edge_encoding: ThicknessEncodingSettings
+        | ColorEncodingSettings = ThicknessEncodingSettings(),  # noqa: B008
         show_values: bool = False,
         title: str | None = None,
         absolute_spread_names: Iterable[str] = (),
@@ -393,12 +544,6 @@ class UncertainCouplingGraph:
         or its `render()` method to save it.
 
         Args:
-            maximum_thickness: The maximum thickness of a line,
-                given to the edge of the most dispersed coupling
-                when the dispersion is encoded by the thickness.
-                The edges of the other non-degenerate components
-                are at least 0.1 thick, or `maximum_thickness` if smaller,
-                so that they remain visible.
             dispersion_measure: A standardized measure of dispersion, or its name,
                 e.g. `"CV"`,
                 or a function computing the dispersion of a variable from its sample.
@@ -423,25 +568,13 @@ class UncertainCouplingGraph:
                 computed by an MDA up to its tolerance.
                 It does not apply to the absolute spreads
                 nor to the dispersions computed by a function.
-            edge_encoding: The encoding of the dispersion by the edges.
-                The color reads better than the thickness
+            edge_encoding: The settings of the encoding of the dispersions
+                by the edges, either by their thickness, with
+                [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ThicknessEncodingSettings],
+                or by their color, with
+                [ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.ColorEncodingSettings],
+                which reads better
                 when the dispersions span less than a decade.
-            color_map: The name of the matplotlib colormap
-                used when the dispersion is encoded by the color,
-                from the least dispersed coupling to the most dispersed one.
-                The default one goes from yellow to red,
-                so that the most dispersed couplings are the darkest
-                and stand out on a white background.
-            color_map_range: The part of the colormap that is used,
-                as the lower and upper bounds of an interval of $[0, 1]$,
-                given to the least and most dispersed couplings.
-                The default lower bound leaves out the lightest colors
-                of the default colormap,
-                which would make the least dispersed couplings vanish
-                on a white background.
-            log_scale: Whether to place the dispersions on the colormap
-                with a logarithmic scale;
-                only when the dispersion is encoded by the color.
             show_values: Whether to write the dispersion
                 under the name of the coupling variable,
                 as a percentage for a standardized measure of dispersion.
@@ -496,9 +629,6 @@ class UncertainCouplingGraph:
                 when an input variable is not an uncertain variable,
                 when an output variable is not a variable of interest,
                 when the multidisciplinary system has not been sampled,
-                when `color_map_range` is not an interval of $[0, 1]$,
-                when `log_scale` is `True`
-                and the dispersion is not encoded by the color,
                 when `absolute_spread_names` is used
                 with a function computing the dispersion
                 or when this function returns an array
@@ -507,14 +637,6 @@ class UncertainCouplingGraph:
         Note:
             The dispersions are those of
             [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions].
-            The thickness of an edge is proportional to the absolute dispersion
-            of its coupling,
-            the most dispersed coupling being drawn with the maximum thickness;
-            likewise,
-            the most dispersed coupling is drawn
-            with the color at the upper bound of `color_map_range`
-            and the least dispersed one with the color at its lower bound,
-            or at its upper bound when all the dispersions are equal.
             The value of the dispersion of a scalar input or output variable
             is written in the label of its node
             and that of a vector one in the labels of its edges,
@@ -530,21 +652,6 @@ class UncertainCouplingGraph:
             or left out, see `show_degenerate_couplings`.
         """
         spread_names = set(absolute_spread_names)
-        if log_scale and edge_encoding != self.EdgeEncoding.COLOR:
-            msg = (
-                "The logarithmic scale requires encoding the dispersion by the color; "
-                f"got edge_encoding={edge_encoding}."
-            )
-            raise ValueError(msg)
-
-        lower_color, upper_color = color_map_range
-        if not 0.0 <= lower_color <= upper_color <= 1.0:
-            msg = (
-                "The range of the colormap must be an interval of [0, 1]; "
-                f"got {color_map_range!r}."
-            )
-            raise ValueError(msg)
-
         if variable_names is None:
             variable_names = self.__output_names
 
@@ -603,12 +710,9 @@ class UncertainCouplingGraph:
                 name for name in output_names if not name_to_degeneracy[name].all()
             ]
 
-        # The non-degenerate finite measures are mapped to levels in [0, 1],
-        # the largest one to 1:
-        # for the thickness, proportionally to the measure;
-        # for the color, linearly or, with log_scale, logarithmically,
-        # from the smallest one (0) to the largest one.
-        # An infinite measure is mapped to 1, as any measure when they are all equal.
+        # The encoding maps the non-degenerate finite measures to levels in [0, 1],
+        # from the smallest one or zero to the largest one,
+        # and an infinite measure to 1, as any measure when they are all equal.
         positive_finite_measures = [
             value
             for name, measure in output_names_to_measures.items()
@@ -617,41 +721,6 @@ class UncertainCouplingGraph:
         ]
         largest_measure = max(positive_finite_measures, default=1.0)
         smallest_measure = min(positive_finite_measures, default=1.0)
-        use_color = edge_encoding == self.EdgeEncoding.COLOR
-        transform = log10 if log_scale else float
-        if use_color:
-            offset = transform(smallest_measure)
-            scale = transform(largest_measure) - offset
-            colormap = colormaps[color_map]
-        else:
-            offset = 0.0
-            scale = largest_measure
-            minimum_thickness = min(_minimum_edge_thickness, maximum_thickness)
-
-        def get_encoding_attributes(value: float) -> dict[str, str]:
-            """Return the attributes of an edge encoding a positive measure.
-
-            Args:
-                value: The positive measure.
-
-            Returns:
-                The attributes of the edge.
-            """
-            if isinf(value) or scale == 0.0:
-                level = 1.0
-            else:
-                level = (transform(value) - offset) / scale
-
-            if use_color:
-                return {
-                    "color": to_hex(
-                        colormap(lower_color + (upper_color - lower_color) * level)
-                    ),
-                    "penwidth": _colored_edge_thickness,
-                }
-
-            thickness = max(round(level * maximum_thickness, 2), minimum_thickness)
-            return {"penwidth": str(thickness)}
 
         def add_value(label: str, name: str, value: float, is_degenerate: bool) -> str:
             """Add the value of a dispersion to a label if it is to be shown.
@@ -720,7 +789,9 @@ class UncertainCouplingGraph:
                 elif name in spread_names:
                     attributes = _absolute_spread_edge_attributes
                 else:
-                    attributes = get_encoding_attributes(value)
+                    attributes = edge_encoding._get_edge_attributes(
+                        value, smallest_measure, largest_measure
+                    )
 
                 if is_variable_edge and size == 1:
                     edges.append(attributes)

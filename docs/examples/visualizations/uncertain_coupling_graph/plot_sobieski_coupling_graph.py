@@ -87,7 +87,7 @@ uncertain_coupling_graph.draw()
 # we can encode them by the color of the edges
 # and write their values in the labels:
 uncertain_coupling_graph.draw(
-    edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR, show_values=True
+    edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(), show_values=True
 )
 
 # %%
@@ -96,7 +96,7 @@ uncertain_coupling_graph.draw(
 # and which outputs of interest it reaches,
 # here the range `y_4` below the disciplines:
 uncertain_coupling_graph.draw(
-    edge_encoding=UncertainCouplingGraph.EdgeEncoding.COLOR,
+    edge_encoding=UncertainCouplingGraph.ColorEncodingSettings(),
     show_values=True,
     input_names=["x_2", "x_3"],
     output_names=["y_4"],
