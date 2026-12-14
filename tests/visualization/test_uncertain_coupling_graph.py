@@ -328,6 +328,7 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
     [
         {},
         {"edge_encoding": ThicknessEncodingSettings(maximum_thickness=10.5)},
+        {"edge_encoding": ThicknessEncodingSettings(minimum_thickness=1.0)},
         {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV},
         {"dispersion_measure": "CV"},
         {"variable_names": ["y_21"]},
@@ -338,6 +339,7 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
                 color_map="plasma", color_map_range=(0.0, 0.8), log_scale=True
             )
         },
+        {"edge_encoding": ColorEncodingSettings(thickness=1.5)},
         {"show_values": True},
         {"dispersion_measure": lambda x: x.std(0), "show_values": True},
         {"title": ""},
@@ -356,12 +358,14 @@ def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
     ids=[
         "default",
         "maximum_thickness",
+        "minimum_thickness",
         "dispersion_measure",
         "dispersion_measure_name",
         "filter_names",
         "callable_measure",
         "color",
         "color_log_scale",
+        "color_thickness",
         "show_values",
         "show_values_callable_measure",
         "no_title",
@@ -430,11 +434,20 @@ def test_draw_error(toy_graph, kwargs, snapshot):
     "create_settings",
     [
         lambda: ThicknessEncodingSettings(maximum_thickness=0.0),
+        lambda: ThicknessEncodingSettings(minimum_thickness=-0.1),
+        lambda: ColorEncodingSettings(thickness=0.0),
         lambda: ColorEncodingSettings(color_map_range=(-0.1, 1.0)),
         lambda: ColorEncodingSettings(color_map_range=(0.8, 0.2)),
         lambda: ColorEncodingSettings(color_map_range=(0.0, 1.1)),
     ],
-    ids=["zero_maximum_thickness", "negative_lower", "reversed", "upper_above_1"],
+    ids=[
+        "zero_maximum_thickness",
+        "negative_minimum_thickness",
+        "zero_thickness",
+        "negative_lower",
+        "reversed",
+        "upper_above_1",
+    ],
 )
 def test_edge_encoding_settings_error(create_settings, snapshot):
     """Check the errors raised by the settings of the edge encodings."""

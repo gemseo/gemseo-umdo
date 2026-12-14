@@ -16,8 +16,6 @@
 
 from __future__ import annotations
 
-from typing import Final
-
 from pydantic import Field
 
 from gemseo_umdo.visualization._edge_encoding.base_edge_encoding_settings import (
@@ -26,12 +24,6 @@ from gemseo_umdo.visualization._edge_encoding.base_edge_encoding_settings import
 from gemseo_umdo.visualization._edge_encoding.base_edge_encoding_settings import (
     compute_level,
 )
-
-_minimum_edge_thickness: Final[float] = 0.1
-"""The minimum thickness of an edge encoding a positive dispersion.
-
-It prevents a small dispersion from being drawn with an invisible edge.
-"""
 
 
 class ThicknessEncodingSettings(BaseEdgeEncodingSettings):
@@ -48,14 +40,25 @@ class ThicknessEncodingSettings(BaseEdgeEncodingSettings):
 given to the edge of the most dispersed coupling.
 
 The edges of the other non-degenerate components
-are at least 0.1 thick, or `maximum_thickness` if smaller,
-so that they remain visible.""",
+are at least `minimum_thickness` thick.""",
+    )
+
+    minimum_thickness: float = Field(
+        0.1,
+        ge=0.0,
+        description="""The minimum thickness of a line,
+given to the edges of the non-degenerate components
+whose dispersion is small,
+so that they remain visible.
+
+If it is greater than `maximum_thickness`,
+use `maximum_thickness`.""",
     )
 
     def _get_edge_attributes(  # noqa: D102
         self, value: float, smallest_value: float, largest_value: float
     ) -> dict[str, str]:
         level = compute_level(value, 0.0, largest_value)
-        minimum_thickness = min(_minimum_edge_thickness, self.maximum_thickness)
+        minimum_thickness = min(self.minimum_thickness, self.maximum_thickness)
         thickness = max(round(level * self.maximum_thickness, 2), minimum_thickness)
         return {"penwidth": str(thickness)}

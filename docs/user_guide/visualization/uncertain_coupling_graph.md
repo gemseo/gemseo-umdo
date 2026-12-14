@@ -158,8 +158,10 @@ and an empty string removes it.
 It is also possible to filter some coupling variables
 with the argument `variable_names` (all coupling variables are displayed by default).
 
-The maximum edge thickness (5 by default) can be set with
-`edge_encoding=ThicknessEncodingSettings(maximum_thickness=...)`,
+The maximum edge thickness (5 by default)
+and the minimum one of the non-degenerate couplings (0.1 by default)
+can be set with
+`edge_encoding=ThicknessEncodingSettings(maximum_thickness=..., minimum_thickness=...)`,
 see [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings].
 The settings of the edge encodings are imported from the module of the graph:
 
@@ -194,7 +196,7 @@ the thicknesses are hard to rank by eye
 and the color reads better:
 `edge_encoding` set to
 [ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings]
-draws edges of constant thickness
+draws edges of constant thickness (`thickness`, 3 by default)
 whose color is given by the dispersion on the matplotlib colormap `color_map`,
 with a logarithmic scale if `log_scale` is `True`.
 The default colormap `"YlOrRd"` goes from yellow to red,

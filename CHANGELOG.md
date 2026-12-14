@@ -118,6 +118,7 @@ and this project adheres to
   on the part `color_map_range` (default: `(0.35, 1.0)`)
   of the matplotlib colormap `color_map` (default: `"YlOrRd"`),
   from the least to the most dispersed coupling,
+  with edges of thickness `thickness` (default: 3),
   and with a logarithmic scale if `log_scale` is `True`;
   it writes the dispersions under the names of the coupling variables
   if `show_values` is `True`;
@@ -426,7 +427,9 @@ and this project adheres to
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   scales the thickness of the edges by the largest finite absolute dispersion,
   so that the most dispersed coupling is drawn with the maximum thickness
-  and the other non-degenerate couplings with a thickness of at least 0.1;
+  and the other non-degenerate couplings with a thickness of at least
+  `minimum_thickness` (default: 0.1), a field of
+  [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings];
   previously, the thickness was the dispersion times the maximum thickness,
   which could exceed the maximum thickness
   as a dispersion measure can be greater than 1;

@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from functools import cached_property
 from typing import TYPE_CHECKING
-from typing import Final
 
 from matplotlib import colormaps
 from matplotlib.colors import to_hex
@@ -35,9 +34,6 @@ from gemseo_umdo.visualization._edge_encoding.base_edge_encoding_settings import
 
 if TYPE_CHECKING:
     from matplotlib.colors import Colormap
-
-_edge_thickness: Final[str] = "3"
-"""The thickness of an edge whose color encodes the dispersion."""
 
 
 class ColorEncodingSettings(BaseEdgeEncodingSettings):
@@ -74,6 +70,8 @@ of the default colormap,
 which would make the least dispersed couplings vanish
 on a white background.""",
     )
+
+    thickness: float = Field(3.0, gt=0.0, description="The thickness of the lines.")
 
     log_scale: bool = Field(
         False,
@@ -124,4 +122,4 @@ with a logarithmic scale.""",
         )
         lower, upper = self.color_map_range
         color = self._colormap(lower + (upper - lower) * level)
-        return {"color": to_hex(color), "penwidth": _edge_thickness}
+        return {"color": to_hex(color), "penwidth": f"{self.thickness:g}"}
