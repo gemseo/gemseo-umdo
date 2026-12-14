@@ -187,8 +187,15 @@ def test_compute_dispersions(toy_graph, dispersion_measure, expected):
         ),
         (UncertainCouplingGraph.DispersionMeasure.QCD, ["b"], ["b"], {"b": 1.5}),
         (UncertainCouplingGraph.DispersionMeasure.QCD, ["u"], [], {"u": 0.3}),
+        (lambda x: x.max(0) - x.min(0), ["a"], ["b"], {"a": 3.0}),
     ],
-    ids=["CV", "QCD", "absolute_spread_only", "uncertain_variable"],
+    ids=[
+        "CV",
+        "QCD",
+        "absolute_spread_only",
+        "uncertain_variable",
+        "callable_without_absolute_spread",
+    ],
 )
 def test_compute_dispersions_with_absolute_spread(
     toy_graph, dispersion_measure, variable_names, absolute_spread_names, expected
@@ -197,6 +204,8 @@ def test_compute_dispersions_with_absolute_spread(
 
     The absolute spread of z is ignored as z is not among the variable names.
     The uncertain variable u can be selected.
+    The absolute spread of a variable that is not computed is ignored
+    even when a function computes the dispersion.
     """
     dispersions = toy_graph.compute_dispersions(
         dispersion_measure,

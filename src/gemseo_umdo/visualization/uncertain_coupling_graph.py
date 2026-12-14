@@ -226,8 +226,8 @@ class UncertainCouplingGraph:
                 when a variable is
                 neither an uncertain variable nor a variable of interest,
                 when the multidisciplinary system has not been sampled,
-                when `absolute_spread_names` is used
-                with a function computing the dispersion
+                when a variable of `absolute_spread_names` is computed
+                while the dispersion is computed by a function
                 or when this function returns an array
                 whose size is not that of the variable.
         """
@@ -248,12 +248,13 @@ class UncertainCouplingGraph:
             self.__check_names(
                 absolute_spread_names, known_names, _variable_expectation
             )
-        )
+        ).intersection(variable_names)
         if spread_names and is_function:
             msg = (
                 "The absolute spread requires a standardized measure of dispersion, "
                 "not a function computing the dispersion; "
-                f"got absolute_spread_names={pretty_repr(spread_names)}."
+                f"got the absolute spread names {pretty_repr(spread_names)} "
+                "among the variable names."
             )
             raise ValueError(msg)
 
@@ -480,8 +481,8 @@ class UncertainCouplingGraph:
                 when an input variable is not an uncertain variable,
                 when an output variable is not a variable of interest,
                 when the multidisciplinary system has not been sampled,
-                when `absolute_spread_names` is used
-                with a function computing the dispersion
+                when a variable of `absolute_spread_names` is drawn
+                while the dispersion is computed by a function
                 or when this function returns an array
                 whose size is not that of the variable.
 

@@ -1,6 +1,6 @@
 # serializer version: 1
 # name: test_compute_dispersions_error[absolute_spread_with_callable_measure]
-  "The absolute spread requires a standardized measure of dispersion, not a function computing the dispersion; got absolute_spread_names='b'."
+  "The absolute spread requires a standardized measure of dispersion, not a function computing the dispersion; got the absolute spread names 'b' among the variable names."
 # ---
 # name: test_compute_dispersions_error[callable_measure_wrong_size]
   "The function computing the dispersion must return an array of size 1 for the variable 'a'; got an array of shape (2,)."
