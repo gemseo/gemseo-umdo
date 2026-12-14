@@ -254,10 +254,11 @@ class UncertainCouplingGraph:
             )
             raise ValueError(msg)
 
+        # The dataset is read first to check that the system has been sampled.
+        dataset = self.dataset
         if not variable_names:
             return {}
 
-        dataset = self.dataset
         name_to_dispersion = {}
         with errstate(divide="ignore", invalid="ignore"):
             if compute_dispersion is not None:

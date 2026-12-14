@@ -1258,9 +1258,15 @@
 # name: test_without_samples[compute_dispersions]
   'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---
+# name: test_without_samples[compute_dispersions_without_variables]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
 # name: test_without_samples[dataset]
   'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---
 # name: test_without_samples[draw]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_without_samples[draw_without_variables]
   'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---

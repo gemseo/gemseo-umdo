@@ -299,9 +299,17 @@ def test_compute_dispersions_with_variable_names(toy_graph):
     [
         lambda graph: graph.dataset,
         UncertainCouplingGraph.compute_dispersions,
+        lambda graph: graph.compute_dispersions(variable_names=()),
         UncertainCouplingGraph.draw,
+        lambda graph: graph.draw(variable_names=()),
     ],
-    ids=["dataset", "compute_dispersions", "draw"],
+    ids=[
+        "dataset",
+        "compute_dispersions",
+        "compute_dispersions_without_variables",
+        "draw",
+        "draw_without_variables",
+    ],
 )
 def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
     """Check that the samples are required."""
