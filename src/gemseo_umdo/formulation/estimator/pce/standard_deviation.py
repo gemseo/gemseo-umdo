@@ -32,8 +32,27 @@ class StandardDeviation(BasePCEEstimator[StandardDeviation_Settings]):
 
     arg_names: ClassVar[tuple[str]] = (BasePCEEstimator.std_arg_name,)
 
-    def estimate_statistic(self, standard_deviation: RealArray) -> RealArray:  # noqa: D102
+    def estimate_statistic(self, standard_deviation: RealArray) -> RealArray:
+        """Estimate the standard deviation.
+
+        Args:
+            standard_deviation: The standard deviation of the PCE,
+                shaped as `(output_size,)`.
+
+        Returns:
+            The estimation of the standard deviation.
+        """
         return standard_deviation
 
-    def compute_jacobian(self, standard_deviation_jac: RealArray) -> RealArray:  # noqa: D102
+    def compute_jacobian(self, standard_deviation_jac: RealArray) -> RealArray:
+        """Compute the Jacobian of the estimation of the standard deviation.
+
+        Args:
+            standard_deviation_jac: The Jacobian of the standard deviation of the PCE
+                with respect to the design variables,
+                shaped as `(output_size, n_design_variables)`.
+
+        Returns:
+            The Jacobian of the estimation of the standard deviation.
+        """
         return standard_deviation_jac

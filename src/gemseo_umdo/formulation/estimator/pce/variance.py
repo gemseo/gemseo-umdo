@@ -32,8 +32,27 @@ class Variance(BasePCEEstimator[Variance_Settings]):
 
     arg_names: ClassVar[tuple[str]] = (BasePCEEstimator.var_arg_name,)
 
-    def estimate_statistic(self, variance: RealArray) -> RealArray:  # noqa: D102
+    def estimate_statistic(self, variance: RealArray) -> RealArray:
+        """Estimate the variance.
+
+        Args:
+            variance: The variance of the PCE,
+                shaped as `(output_size,)`.
+
+        Returns:
+            The estimation of the variance.
+        """
         return variance
 
-    def compute_jacobian(self, variance_jac: RealArray) -> RealArray:  # noqa: D102
+    def compute_jacobian(self, variance_jac: RealArray) -> RealArray:
+        """Compute the Jacobian of the estimation of the variance.
+
+        Args:
+            variance_jac: The Jacobian of the variance of the PCE
+                with respect to the design variables,
+                shaped as `(output_size, n_design_variables)`.
+
+        Returns:
+            The Jacobian of the estimation of the variance.
+        """
         return variance_jac

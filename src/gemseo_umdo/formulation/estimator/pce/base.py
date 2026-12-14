@@ -57,7 +57,8 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     to `True`:
     a subclass that does not implement
     [compute_jacobian()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.compute_jacobian]
-    must set `can_compute_jacobian = False`.
+    must set `can_compute_jacobian = False`,
+    as the default implementation raises a `NotImplementedError`.
     """
 
     can_compute_jacobian: ClassVar[bool] = True
@@ -93,9 +94,6 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
                 in this order,
                 with respect to the design variables,
                 each one being an array of shape `(output_size, n_design_variables)`.
-
-        Raises:
-            NotImplementedError: When the subclass does not implement this method.
         """  # noqa: D205 D212 D415
         msg = (
             f"The class {self.__class__.__name__} must implement compute_jacobian "

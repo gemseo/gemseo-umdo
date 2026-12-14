@@ -32,8 +32,27 @@ class Mean(BasePCEEstimator[Mean_Settings]):
 
     arg_names: ClassVar[tuple[str]] = (BasePCEEstimator.mean_arg_name,)
 
-    def estimate_statistic(self, mean: RealArray) -> RealArray:  # noqa: D102
+    def estimate_statistic(self, mean: RealArray) -> RealArray:
+        """Estimate the expectation.
+
+        Args:
+            mean: The mean of the PCE,
+                shaped as `(output_size,)`.
+
+        Returns:
+            The estimation of the expectation.
+        """
         return mean
 
-    def compute_jacobian(self, mean_jac: RealArray) -> RealArray:  # noqa: D102
+    def compute_jacobian(self, mean_jac: RealArray) -> RealArray:
+        """Compute the Jacobian of the estimation of the expectation.
+
+        Args:
+            mean_jac: The Jacobian of the mean of the PCE
+                with respect to the design variables,
+                shaped as `(output_size, n_design_variables)`.
+
+        Returns:
+            The Jacobian of the estimation of the expectation.
+        """
         return mean_jac

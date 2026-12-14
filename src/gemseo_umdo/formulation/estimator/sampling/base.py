@@ -50,7 +50,8 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     to `True`:
     a subclass that does not implement
     [compute_jacobian()][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator.compute_jacobian]
-    must set `can_compute_jacobian = False`.
+    must set `can_compute_jacobian = False`,
+    as the default implementation raises a `NotImplementedError`.
 
     A subclass can override
     [min_n_samples][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.min_n_samples],
@@ -75,9 +76,6 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
             jac_samples: The samples of the Jacobian of the output
                 with respect to the design variables,
                 shaped as `(n_samples, output_size, n_design_variables)`.
-
-        Raises:
-            NotImplementedError: When the subclass does not implement this method.
         """  # noqa: D205 D212
         msg = (
             f"The class {self.__class__.__name__} must implement compute_jacobian "

@@ -35,12 +35,36 @@ class Margin(BasePCEEstimator[Margin_Settings]):
         BasePCEEstimator.std_arg_name,
     )
 
-    def estimate_statistic(  # noqa: D102
+    def estimate_statistic(
         self, mean: RealArray, standard_deviation: RealArray
     ) -> RealArray:
+        """Estimate the margin.
+
+        Args:
+            mean: The mean of the PCE,
+                shaped as `(output_size,)`.
+            standard_deviation: The standard deviation of the PCE,
+                shaped as `(output_size,)`.
+
+        Returns:
+            The estimation of the margin.
+        """
         return mean + self._settings.factor * standard_deviation
 
-    def compute_jacobian(  # noqa: D102
+    def compute_jacobian(
         self, mean_jac: RealArray, standard_deviation_jac: RealArray
     ) -> RealArray:
+        """Compute the Jacobian of the estimation of the margin.
+
+        Args:
+            mean_jac: The Jacobian of the mean of the PCE
+                with respect to the design variables,
+                shaped as `(output_size, n_design_variables)`.
+            standard_deviation_jac: The Jacobian of the standard deviation of the PCE
+                with respect to the design variables,
+                shaped as `(output_size, n_design_variables)`.
+
+        Returns:
+            The Jacobian of the estimation of the margin.
+        """
         return mean_jac + self._settings.factor * standard_deviation_jac
