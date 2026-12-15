@@ -77,8 +77,8 @@ class StatisticFunctionForTaylorPolynomial(BaseStatisticFunction[TaylorPolynomia
         )
 
     @property
-    def _statistic_estimator_parameters(self) -> tuple[RandomSpace]:
-        return (self._umdo_formulation.uncertain_space,)
+    def _statistic_estimator_parameters(self) -> dict[str, RandomSpace]:
+        return {"uncertain_space": self._umdo_formulation.uncertain_space}
 
     def _compute_statistic_estimation(self, data: dict[str, RealArray]) -> RealArray:
         function_name = self._output_name

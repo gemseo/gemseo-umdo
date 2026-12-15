@@ -45,17 +45,17 @@ class Margin(BaseTaylorPolynomialEstimator[Margin_Settings]):
 
     def __init__(
         self,
-        uncertain_space: RandomSpace,
         settings: Margin_Settings,
+        uncertain_space: RandomSpace,
     ) -> None:
         """
         Args:
             settings: The settings of the margin.
         """  # noqa: D205 D212 D415
-        super().__init__(uncertain_space, settings)
-        self.__mean = Mean(uncertain_space, Mean_Settings())
+        super().__init__(settings, uncertain_space)
+        self.__mean = Mean(Mean_Settings(), uncertain_space)
         self.__standard_deviation = StandardDeviation(
-            uncertain_space, StandardDeviation_Settings()
+            StandardDeviation_Settings(), uncertain_space
         )
 
     def estimate_statistic(  # noqa: D102

@@ -100,7 +100,7 @@ class BaseStatisticFunction(
         self._umdo_formulation = umdo_formulation
         self._statistic_estimator = (
             umdo_formulation._statistic_factory.create_from_settings(
-                statistic_settings, *self._statistic_estimator_parameters
+                statistic_settings, **self._statistic_estimator_parameters
             )
         )
         # The statistic settings are part of the name
@@ -115,9 +115,9 @@ class BaseStatisticFunction(
         )
 
     @property
-    def _statistic_estimator_parameters(self) -> tuple[Any, ...]:
-        """The parameters of the estimator of the statistic."""
-        return ()
+    def _statistic_estimator_parameters(self) -> dict[str, Any]:
+        """The parameters of the estimator of the statistic, besides its settings."""
+        return {}
 
     def __compute_statistic_estimation(
         self, input_data: RealArray, estimate_jacobian: bool

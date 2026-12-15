@@ -33,8 +33,8 @@ class BaseTaylorPolynomialEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     The statistic is estimated from the Taylor polynomial of the output
     at the mean of the uncertain variables.
 
-    Contrary to the estimators of the other techniques,
-    the constructor takes the uncertain space before the settings;
+    The constructor also takes the uncertain space,
+    after the settings;
     the standard deviations of the uncertain variables
     are stored in `_standard_deviations`.
     """
@@ -44,8 +44,8 @@ class BaseTaylorPolynomialEstimator(BaseStatisticEstimator[StatisticSettingsT]):
 
     def __init__(
         self,
-        uncertain_space: RandomSpace,
         settings: StatisticSettingsT,
+        uncertain_space: RandomSpace,
     ) -> None:
         """
         Args:
