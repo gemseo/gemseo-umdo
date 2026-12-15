@@ -161,7 +161,8 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
         Args:
             value: The value of the output at a new sample,
                 shaped as `(output_size,)`.
-                `estimate_statistic(value)` must be called just before,
+                [estimate_statistic()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.estimate_statistic]
+                must be called with `value` just before,
                 as the estimation of the Jacobian may use
                 the estimation of the statistic
                 from the samples up to `value` included.
