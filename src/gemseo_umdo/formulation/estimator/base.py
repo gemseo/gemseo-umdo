@@ -82,7 +82,11 @@ class BaseStatisticEstimator(
     def min_n_samples(self) -> int:
         """The minimum number of samples to estimate the statistic and its Jacobian.
 
-        This number is used by the sampling-based U-MDO formulations.
+        This number is used by
+        [Sampling][gemseo_umdo.formulation.sampling.Sampling],
+        which raises a `ValueError` when fewer samples are available.
+        A subclass overrides it when the statistic requires more than one sample,
+        e.g. 2 for a variance.
         """
         return 1
 

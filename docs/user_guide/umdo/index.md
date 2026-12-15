@@ -710,6 +710,13 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
     must set `can_compute_jacobian = False`;
     the Jacobian can then be approximated by finite differences.
 
+    An estimator of a statistic requiring more than one sample,
+    e.g. a variance,
+    overrides
+    [min_n_samples][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.min_n_samples],
+    so that [Sampling][gemseo_umdo.formulation.sampling.Sampling]
+    raises an explicit error when too few samples are available.
+
     These classes must be defined in modules found by GEMSEO,
     e.g. in a directory listed in the environment variable `GEMSEO_PATH`
     or in a GEMSEO plugin,

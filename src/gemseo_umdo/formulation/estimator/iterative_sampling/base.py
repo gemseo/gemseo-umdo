@@ -69,6 +69,10 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     and
     [reset()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.reset],
     e.g. to combine other iterative estimators.
+
+    A subclass can override
+    [min_n_samples][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.min_n_samples],
+    e.g. 2 for a variance.
     """
 
     can_compute_jacobian: ClassVar[bool] = True
