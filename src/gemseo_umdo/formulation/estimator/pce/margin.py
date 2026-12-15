@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gemseo_umdo.formulation.estimator.pce.base import BasePCEEstimator
+from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 from gemseo_umdo.statistic.settings.margin import Margin_Settings
 
 if TYPE_CHECKING:
@@ -30,9 +31,9 @@ if TYPE_CHECKING:
 class Margin(BasePCEEstimator[Margin_Settings]):
     """Estimator of a margin, i.e. mean + factor * deviation."""
 
-    arg_names: ClassVar[tuple[str, ...]] = (
-        BasePCEEstimator.mean_arg_name,
-        BasePCEEstimator.std_arg_name,
+    pce_statistics: ClassVar[tuple[PCEStatistic, PCEStatistic]] = (
+        PCEStatistic.MEAN,
+        PCEStatistic.STANDARD_DEVIATION,
     )
 
     def estimate_statistic(

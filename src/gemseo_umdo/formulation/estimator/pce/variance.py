@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gemseo_umdo.formulation.estimator.pce.base import BasePCEEstimator
+from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 from gemseo_umdo.statistic.settings.variance import Variance_Settings
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
 class Variance(BasePCEEstimator[Variance_Settings]):
     """Estimator of the variance."""
 
-    arg_names: ClassVar[tuple[str]] = (BasePCEEstimator.var_arg_name,)
+    pce_statistics: ClassVar[tuple[PCEStatistic]] = (PCEStatistic.VARIANCE,)
 
     def estimate_statistic(self, variance: RealArray) -> RealArray:
         """Estimate the variance.

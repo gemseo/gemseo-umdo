@@ -32,13 +32,12 @@ from numpy import vstack
 from scipy.linalg import solve
 
 from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurrogate
-from gemseo_umdo.formulation.estimator.pce.base import BasePCEEstimator
+from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 
 if TYPE_CHECKING:
     from collections.abc import MutableMapping
 
     from gemseo.machine_learning.regression.core.base_fce import BaseFCERegressor
-    from gemseo.machine_learning.regression.model import PCERegressor
     from gemseo.util.typing import RealArray
 
     from gemseo_umdo.formulation.pce import PCE
@@ -53,22 +52,27 @@ It is stored when the Jacobians of the statistics are approximated
 so that these approximations are only computed when required.
 """
 
+_jac_key: Final[str] = "jac"
+"""The second part of the key of the Jacobian of a statistic of the PCE in the data.
+
+The first part is the statistic.
+"""
+
 
 class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
     """A function to compute a statistic from `PCE`."""
 
     _can_estimate_jacobian: ClassVar[bool] = True
 
-    def _compute_statistic_estimation(self, data: dict[str, PCERegressor]) -> RealArray:
+    def _compute_statistic_estimation(self, data: dict[Any, Any]) -> RealArray:
         function_name = self._output_name
         estimator = self._statistic_estimator
         return estimator.estimate_statistic(*[
-            data[statistic_name][function_name]
-            for statistic_name in estimator.arg_names
+            data[statistic][function_name] for statistic in estimator.pce_statistics
         ])
 
     def _compute_statistic_jacobian_estimation(
-        self, data: MutableMapping[str, Any]
+        self, data: MutableMapping[Any, Any]
     ) -> RealArray:
         fce = data.get(_fce_name)
         if fce is not None:
@@ -82,13 +86,13 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
         function_name = self._output_name
         estimator = self._statistic_estimator
         return estimator.compute_jacobian(*[
-            data[self.__get_statistic_jac_name(statistic_name)][function_name]
-            for statistic_name in estimator.arg_names
+            data[statistic, _jac_key][function_name]
+            for statistic in estimator.pce_statistics
         ])
 
     def _compute_data_for_statistic_estimation(
         self, input_data: RealArray, estimate_jacobian: bool
-    ) -> dict[str, Any]:
+    ) -> dict[Any, Any]:
         pce_formulation = self._umdo_formulation
         settings = pce_formulation._settings
         regressor_settings = settings.regressor_settings
@@ -120,13 +124,12 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
         # Store the output data.
         sizes = fce.sizes
         output_names = fce.output_names
-        mean_arg_name = BasePCEEstimator.mean_arg_name
-        std_arg_name = BasePCEEstimator.std_arg_name
-        var_arg_name = BasePCEEstimator.var_arg_name
         data = {
-            mean_arg_name: array_to_dict(fce.mean, sizes, output_names),
-            std_arg_name: array_to_dict(fce.standard_deviation, sizes, output_names),
-            var_arg_name: array_to_dict(fce.variance, sizes, output_names),
+            PCEStatistic.MEAN: array_to_dict(fce.mean, sizes, output_names),
+            PCEStatistic.STANDARD_DEVIATION: array_to_dict(
+                fce.standard_deviation, sizes, output_names
+            ),
+            PCEStatistic.VARIANCE: array_to_dict(fce.variance, sizes, output_names),
         }
         if estimate_jacobian:
             if settings.approximate_statistics_jacobians:
@@ -146,10 +149,9 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
         self._log_regressor_quality(fce, input_data)
         return data
 
-    @classmethod
+    @staticmethod
     def __store_jacobians(
-        cls,
-        data: MutableMapping[str, Any],
+        data: MutableMapping[Any, Any],
         fce: BaseFCERegressor,
         jac_mean: RealArray,
         jac_std: RealArray,
@@ -166,26 +168,14 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
         """
         sizes = fce.sizes
         output_names = fce.output_names
-        for statistic_name, jac in (
-            (BasePCEEstimator.mean_arg_name, jac_mean),
-            (BasePCEEstimator.std_arg_name, jac_std),
-            (BasePCEEstimator.var_arg_name, jac_var),
+        for statistic, jac in (
+            (PCEStatistic.MEAN, jac_mean),
+            (PCEStatistic.STANDARD_DEVIATION, jac_std),
+            (PCEStatistic.VARIANCE, jac_var),
         ):
-            data[cls.__get_statistic_jac_name(statistic_name)] = {
+            data[statistic, _jac_key] = {
                 k: v.T for k, v in array_to_dict(jac.T, sizes, output_names).items()
             }
-
-    @staticmethod
-    def __get_statistic_jac_name(statistic_name: str) -> str:
-        """Return the name of the Jacobian of the statistic.
-
-        Args:
-            statistic_name: The name of the statistic.
-
-        Returns:
-            The name of the Jacobian of the statistic.
-        """
-        return f"{statistic_name}_jac"
 
     def __approximate_jacobians(
         self, fce_regressor: BaseFCERegressor

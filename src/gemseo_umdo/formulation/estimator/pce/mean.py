@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gemseo_umdo.formulation.estimator.pce.base import BasePCEEstimator
+from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 from gemseo_umdo.statistic.settings.mean import Mean_Settings
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
 class Mean(BasePCEEstimator[Mean_Settings]):
     """Estimator of the expectation."""
 
-    arg_names: ClassVar[tuple[str]] = (BasePCEEstimator.mean_arg_name,)
+    pce_statistics: ClassVar[tuple[PCEStatistic]] = (PCEStatistic.MEAN,)
 
     def estimate_statistic(self, mean: RealArray) -> RealArray:
         """Estimate the expectation.

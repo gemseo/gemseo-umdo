@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gemseo_umdo.formulation.estimator.pce.base import BasePCEEstimator
+from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 from gemseo_umdo.statistic.settings.standard_deviation import StandardDeviation_Settings
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
 class StandardDeviation(BasePCEEstimator[StandardDeviation_Settings]):
     """Estimator of the standard deviation."""
 
-    arg_names: ClassVar[tuple[str]] = (BasePCEEstimator.std_arg_name,)
+    pce_statistics: ClassVar[tuple[PCEStatistic]] = (PCEStatistic.STANDARD_DEVIATION,)
 
     def estimate_statistic(self, standard_deviation: RealArray) -> RealArray:
         """Estimate the standard deviation.

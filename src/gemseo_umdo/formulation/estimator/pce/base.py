@@ -17,15 +17,29 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+from enum import Enum
+from enum import auto
 from typing import TYPE_CHECKING
 from typing import ClassVar
-from typing import Final
 
 from gemseo_umdo.formulation.estimator.base import BaseStatisticEstimator
 from gemseo_umdo.formulation.estimator.base import StatisticSettingsT
 
 if TYPE_CHECKING:
     from gemseo.util.typing import RealArray
+
+
+class PCEStatistic(Enum):
+    """A statistic of the PCE."""
+
+    MEAN = auto()
+    """The mean."""
+
+    STANDARD_DEVIATION = auto()
+    """The standard deviation."""
+
+    VARIANCE = auto()
+    """The variance."""
 
 
 class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
@@ -36,20 +50,17 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     estimated at the current design point.
 
     A subclass lists in
-    [arg_names][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.arg_names]
-    the names of the statistics of the PCE it uses,
-    among
-    [mean_arg_name][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.mean_arg_name],
-    [std_arg_name][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.std_arg_name]
-    and
-    [var_arg_name][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.var_arg_name],
+    [pce_statistics][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.pce_statistics]
+    the statistics of the PCE it uses,
+    among the members of
+    [PCEStatistic][gemseo_umdo.formulation.estimator.pce.base.PCEStatistic],
     and implements
     [estimate_statistic()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.estimate_statistic]
     and
     [compute_jacobian()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.compute_jacobian]
-    with one positional argument per name, in the same order.
+    with one positional argument per statistic, in the same order.
     For example,
-    a margin uses `(mean_arg_name, std_arg_name)`
+    a margin uses `(PCEStatistic.MEAN, PCEStatistic.STANDARD_DEVIATION)`
     and implements `estimate_statistic(mean, standard_deviation)`
     and `compute_jacobian(mean_jac, standard_deviation_jac)`.
 
@@ -64,24 +75,15 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
 
     can_compute_jacobian: ClassVar[bool] = True
 
-    mean_arg_name: Final[str] = "mean"
-    """The name of the mean of the PCE."""
-
-    std_arg_name: Final[str] = "std"
-    """The name of the standard deviation of the PCE."""
-
-    var_arg_name: Final[str] = "var"
-    """The name of the variance of the PCE."""
-
-    arg_names: ClassVar[tuple[str, ...]] = ()
-    """The names of the statistics of the PCE used by the estimator."""
+    pce_statistics: ClassVar[tuple[PCEStatistic, ...]] = ()
+    """The statistics of the PCE used by the estimator."""
 
     @abstractmethod
     def estimate_statistic(self, *args: RealArray) -> RealArray:
         """
         Args:
-            *args: The statistics of the PCE named in
-                [arg_names][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.arg_names],
+            *args: The statistics of the PCE listed in
+                [pce_statistics][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.pce_statistics],
                 in this order,
                 each one being an array of shape `(output_size,)`.
         """  # noqa: D205 D212 D415
@@ -90,8 +92,8 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
         """
         Args:
             *args: The Jacobians of the statistics of the PCE
-                named in
-                [arg_names][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.arg_names],
+                listed in
+                [pce_statistics][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.pce_statistics],
                 in this order,
                 with respect to the design variables,
                 each one being an array of shape `(output_size, n_design_variables)`.
