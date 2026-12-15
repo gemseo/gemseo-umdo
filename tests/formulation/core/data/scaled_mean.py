@@ -17,14 +17,21 @@
 The note "Add a statistic" of the user guide includes the sections of this module.
 """
 
-from __future__ import annotations
-
 # ruff: noqa: N801
 # --8<-- [start:settings]
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from pydantic import Field
 
 from gemseo_umdo.formulation.estimator.sampling.base import BaseSamplingEstimator
 from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
+
+if TYPE_CHECKING:
+    from typing import Self
+
+    from gemseo.util.typing import RealArray
 
 
 class ScaledMean_Settings(BaseStatisticSettings):
@@ -37,7 +44,7 @@ class ScaledMean_Settings(BaseStatisticSettings):
     """The offsets whose sum is added to the scaled mean."""
     # --8<-- [end:settings]
 
-    def make_conservative(self, from_below):
+    def make_conservative(self, from_below: bool) -> Self:
         # A shallow copy sharing the mutable fields with these settings,
         # to check that the U-MDO formulations leave the settings of the user unchanged.
         return self.model_copy(update={"scale": self.scale})
@@ -47,10 +54,10 @@ class ScaledMean_Settings(BaseStatisticSettings):
 class ScaledMean(BaseSamplingEstimator[ScaledMean_Settings]):
     """Estimator of a shifted and scaled mean."""
 
-    def estimate_statistic(self, samples):
+    def estimate_statistic(self, samples: RealArray) -> RealArray:
         return self._settings.scale * samples.mean(0) + sum(self._settings.offsets)
 
-    def compute_jacobian(self, samples, jac_samples):
+    def compute_jacobian(self, samples: RealArray, jac_samples: RealArray) -> RealArray:
         return self._settings.scale * jac_samples.mean(0)
 
 

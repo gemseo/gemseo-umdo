@@ -17,9 +17,11 @@
 The note "Add a statistic" of the user guide includes the section of this module.
 """
 
+# --8<-- [start:estimator]
 from __future__ import annotations
 
-# --8<-- [start:estimator]
+from typing import TYPE_CHECKING
+
 from numpy import array
 from openturns import IterativeMoments
 from scaled_mean import ScaledMean_Settings
@@ -28,22 +30,25 @@ from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
     BaseIterativeSamplingEstimator,
 )
 
+if TYPE_CHECKING:
+    from gemseo.util.typing import RealArray
+
 
 class ScaledMean(BaseIterativeSamplingEstimator[ScaledMean_Settings]):
     """Iterative estimator of a shifted and scaled mean."""
 
-    def _create_estimator(self, size):
+    def _create_estimator(self, size: int) -> None:
         self._estimator = IterativeMoments(1, size)
 
-    def _create_jac_estimator(self, size):
+    def _create_jac_estimator(self, size: int) -> None:
         self._jac_estimator = IterativeMoments(1, size)
 
-    def _get_estimation(self):
+    def _get_estimation(self) -> RealArray:
         settings = self._settings
         mean = array(self._estimator.getMean())
         return settings.scale * mean + sum(settings.offsets)
 
-    def _get_estimation_jacobian(self):
+    def _get_estimation_jacobian(self) -> RealArray:
         return self._settings.scale * array(self._jac_estimator.getMean())
 
 
