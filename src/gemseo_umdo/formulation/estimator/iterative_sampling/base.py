@@ -89,16 +89,16 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     since the last reset.
     """
 
-    shape: tuple[int] | None
+    _shape: tuple[int] | None
     """The shape of the output of interest, if known."""
 
-    jac_shape: tuple[int, int] | None
+    _jac_shape: tuple[int, int] | None
     """The shape of the Jacobian, if known."""
 
     def __init__(self, settings: StatisticSettingsT) -> None:  # noqa: D107
         super().__init__(settings)
-        self.shape = None
-        self.jac_shape = None
+        self._shape = None
+        self._jac_shape = None
         self._estimator = None
         self._jac_estimator = None
 
@@ -159,11 +159,11 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
                 shaped as `(output_size,)`.
         """  # noqa: D205 D212
         if self._estimator is None:
-            self.shape = value.shape
+            self._shape = value.shape
             self._create_estimator(value.size)
 
         self._estimator.increment(value.ravel())
-        return self._get_estimation().reshape(self.shape)
+        return self._get_estimation().reshape(self._shape)
 
     def compute_jacobian(self, value: RealArray, jac_value: RealArray) -> RealArray:
         """
@@ -180,8 +180,8 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
                 shaped as `(output_size, n_design_variables)`.
         """  # noqa: D205 D212
         if self._jac_estimator is None:
-            self.jac_shape = jac_value.shape
+            self._jac_shape = jac_value.shape
             self._create_jac_estimator(jac_value.size)
 
         self._jac_estimator.increment(jac_value.ravel())
-        return self._get_estimation_jacobian().reshape(self.jac_shape)
+        return self._get_estimation_jacobian().reshape(self._jac_shape)

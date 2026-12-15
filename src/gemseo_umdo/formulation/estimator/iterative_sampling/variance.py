@@ -63,7 +63,7 @@ class Variance(BaseCentralMoment[StatisticSettingsT]):
         return array(self._estimator.getVariance())
 
     def compute_jacobian(self, value: RealArray, jac_value: RealArray) -> RealArray:  # noqa: D102
-        self.jac_shape = jac_value.shape
+        self._jac_shape = jac_value.shape
         # The means are updated first,
         # as their estimators do not exist before their first update,
         # e.g. when the Jacobian is estimated before the statistic.

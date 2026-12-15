@@ -56,13 +56,13 @@ class Margin(BaseIterativeSamplingEstimator[Margin_Settings]):
         return self.__standard_deviation.min_n_samples
 
     def estimate_statistic(self, value: RealArray) -> RealArray:  # noqa: D102
-        self.shape = value.shape
+        self._shape = value.shape
         return self.__mean.estimate_statistic(
             value
         ) + self._settings.factor * self.__standard_deviation.estimate_statistic(value)
 
     def compute_jacobian(self, value: RealArray, jac_value: RealArray) -> RealArray:  # noqa: D102
-        self.jac_shape = jac_value.shape
+        self._jac_shape = jac_value.shape
         dmean_dx = self.__mean.compute_jacobian(value, jac_value)
         dstd_dx = self.__standard_deviation.compute_jacobian(value, jac_value)
         return dmean_dx + self._settings.factor * dstd_dx
