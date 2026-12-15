@@ -96,9 +96,76 @@ and this project adheres to
   e.g. `from gemseo_umdo.statistic import Margin_Settings`,
   and the U-scenarios from [gemseo_umdo.scenario][gemseo_umdo.scenario],
   e.g. `from gemseo_umdo.scenario import UMDOScenario`.
+- [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+  returns the component-wise dispersions, made non-negative,
+  of the variables of interest and of the uncertain variables,
+  as encoded by
+  [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw],
+  e.g. for a report or a table,
+  and [UncertainCouplingGraph.to_dataset()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.to_dataset]
+  the samples of the uncertain variables and of the variables of interest,
+  e.g. to estimate other statistics without sampling again.
+- The argument `dispersion_measure` of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  can be a
+  [DispersionFunction][gemseo_umdo.visualization.uncertain_coupling_graph.DispersionFunction],
+  computing the dispersion of a variable from its sample.
+- [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  can encode the dispersion by the color of the edges
+  instead of their thickness,
+  which reads better when the dispersions span less than a decade,
+  with its argument `edge_encoding` set to
+  [ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings],
+  on the part `color_map_range` (default: `(0.35, 1.0)`)
+  of the matplotlib colormap `color_map` (default: `"YlOrRd"`),
+  from the least to the most dispersed coupling,
+  with edges of thickness `thickness` (default: 3),
+  and with a logarithmic scale if `log_scale` is `True`;
+  it writes the dispersions under the names of the coupling variables
+  if `show_values` is `True`;
+  its argument `title` sets the title of the graph,
+  an empty string drawing none.
+- The argument `absolute_spread_names` of
+  [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+  and
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  lists the variables whose absolute spread is used
+  instead of their standardized dispersion,
+  namely the standard deviation instead of the coefficient of variation
+  and the interquartile range instead of the quartile coefficient of dispersion,
+  e.g. for a constraint margin whose zero is a threshold;
+  [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  draws their edges dotted, labeled with their absolute spread
+  and off the scale of the other variables.
+- The arguments `input_names` and `output_names` of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  draw uncertain variables as nodes above the disciplines
+  and variables of interest,
+  e.g. the objective and the constraints of a design problem,
+  as nodes below the disciplines,
+  with edges encoding their dispersions on the same scale as the coupling variables;
+  [UncertainCouplingGraph.compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+  computes the dispersions of uncertain variables too.
+- The argument `show_degenerate_couplings` (default: `True`) of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  is whether to draw the components whose dispersion is zero or undefined
+  with gray dashed edges, at most as thick as the other ones,
+  or to leave them out,
+  and its argument `degeneracy_threshold` (default: `1e-6`)
+  is the standardized dispersion below which a component is considered as such,
+  e.g. a constant component computed with round-off errors.
 
 ### Changed
 
+- BREAKING CHANGE:
+  the argument `maximum_thickness` of
+  [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  moved to
+  [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings],
+  the default value of its argument `edge_encoding`,
+  and accepts a positive float;
+  use `draw(edge_encoding=ThicknessEncodingSettings(maximum_thickness=10.0))`
+  instead of `draw(maximum_thickness=10)`.
 - BREAKING CHANGE:
   [SobolGraph][gemseo_umdo.visualization.sobol_graph.SobolGraph]
   is no longer a graph but holds the Sobol' indices,
@@ -134,6 +201,11 @@ and this project adheres to
   The nodes are named `"d<i>"` for the discipline at position `i`,
   as described in [draw_coupling_graph()][gemseo.post.graph.draw_coupling_graph],
   and the edges show the tooltips of the coupling variables.
+- [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  draws a title naming the dispersion measure by default,
+  e.g. `"CV of the coupling variables"`,
+  or `"CV of the variables"` when input or output variables are drawn;
+  pass `title=""` to draw none.
 - [AdvancedBeamRandomSpace][gemseo_umdo.problem.beam_model.advanced_random_space.AdvancedBeamRandomSpace]
   raises a `ValueError`
   when a name in `nominal_values` or in the dispersions is not an uncertain variable,
@@ -349,17 +421,27 @@ and this project adheres to
   a U-scenario whose driver requires this Jacobian
   raises it before executing the driver, so before sampling the disciplines.
 - BREAKING CHANGE:
+  the argument `variable_names` of
   [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
-  raises a `ValueError` naming the variables of interest
-  that were not defined at instantiation;
+  was renamed to `coupling_names`,
+  as it selects the coupling variables drawn as edges between disciplines,
+  the input and output variables being selected with `input_names` and `output_names`;
+  it raises a `ValueError` naming the variables
+  that are not variables of interest defined at instantiation;
   previously, such a variable was ignored if it was not a coupling variable
   and raised a `KeyError` otherwise.
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
-  scales the thickness of the edges by the largest finite absolute dispersion,
-  so that the most dispersed coupling is drawn with `maximum_thickness`;
-  previously, the thickness was the dispersion times `maximum_thickness`,
-  which could exceed `maximum_thickness`
-  as a dispersion measure can be greater than 1.
+  scales the thickness of the edges by the largest finite dispersion,
+  made non-negative,
+  so that the most dispersed coupling is drawn with the maximum thickness
+  and the other non-degenerate couplings with a thickness of at least
+  `minimum_thickness` (default: 0.1), a field of
+  [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings];
+  previously, the thickness was the dispersion times the maximum thickness,
+  which could exceed the maximum thickness
+  as a dispersion measure can be greater than 1;
+  the default maximum thickness is 5 instead of 30,
+  which was too thick for the most dispersed coupling.
 
 ### Removed
 
@@ -408,6 +490,10 @@ and this project adheres to
   previously, this iterable was exhausted at instantiation
   and [draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   drew no edge.
+- [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
+  raises a `ValueError`
+  when `dispersion_measure` is not the name of a dispersion measure;
+  previously, it raised a `KeyError`.
 - The sampling-based U-MDO formulations sample the disciplines once per design point
   to estimate the objective and the constraints,
   instead of 1 + number of constraints times
@@ -603,9 +689,14 @@ and this project adheres to
 - [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   draws an edge of maximum thickness for an infinite dispersion,
   e.g. the coefficient of variation of a non-constant component whose mean is zero,
-  and an edge of zero thickness for an undefined dispersion,
-  e.g. the coefficient of variation of a component equal to zero;
-  previously, the thickness of this edge was `inf` or `nan`.
+  and a thin gray dashed edge for a zero or undefined dispersion,
+  e.g. a constant component
+  or the coefficient of variation of a component equal to zero,
+  or for a standardized dispersion below `degeneracy_threshold` (default: `1e-6`),
+  e.g. the round-off error of a constant component,
+  or leaves it out with `show_degenerate_couplings=False`;
+  previously, the thickness of these edges was `inf`, `0` or `nan`,
+  and the label of an edge of zero or undefined thickness was drawn without its line.
 
 ## Version 4.3.0 (October 2025)
 
