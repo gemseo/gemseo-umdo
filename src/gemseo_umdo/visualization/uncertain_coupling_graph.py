@@ -16,43 +16,68 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from typing import Final
+from typing import TypeAlias
 
+from gemseo.core.coupling_structure import CouplingStructure
 from gemseo.core.dependency_graph import DependencyGraph
-from gemseo.dataset.dataset import Dataset
 from gemseo.post.graph import draw_coupling_graph
 from gemseo.scenario import EvaluationScenario
 from gemseo.uncertainty.statistic.empirical import EmpiricalStatistics
 from gemseo.util.discipline import get_all_outputs
 from gemseo.util.string import pretty_repr
 from gemseo.util.string import repr_variable
+from gemseo.util.typing import RealArray
 from numpy import absolute
+from numpy import asarray
 from numpy import errstate
-from numpy import hstack
-from numpy import inf
 from numpy import isfinite
-from numpy import nan_to_num
+from numpy import isnan
+
+from gemseo_umdo.visualization._edge_encoding.color_encoding_settings import (
+    ColorEncodingSettings,
+)
+from gemseo_umdo.visualization._edge_encoding.thickness_encoding_settings import (
+    ThicknessEncodingSettings,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from collections.abc import Iterable
     from collections.abc import Sequence
 
     from gemseo.core.discipline.base_discipline import BaseDiscipline
+    from gemseo.dataset.dataset import Dataset
     from gemseo.discipline import Discipline
     from gemseo.doe.core.base_doe_settings import BaseDOESettings
     from gemseo.space.base import BaseVariableSpace
-    from gemseo.util.typing import RealArray
     from graphviz import Digraph
+
+__all__ = [
+    "ColorEncodingSettings",
+    "DispersionFunction",
+    "ThicknessEncodingSettings",
+    "UncertainCouplingGraph",
+]
+
+DispersionFunction: TypeAlias = Callable[[RealArray], RealArray | float]
+"""A function computing the dispersion of a variable from its sample.
+
+It takes the sample of a variable, shaped as `(n_samples, size)`,
+and returns its dispersion, shaped as `(size,)`,
+or as any shape with `size` elements,
+e.g. a scalar for a variable of size 1.
+"""
 
 
 class UncertainCouplingGraph:
     """An uncertain coupling graph.
 
     A coupling graph whose disciplines are represented by nodes
-    and coupling variables by edges whose thickness is proportional to its dispersion.
+    and coupling variables by edges
+    whose thickness or color shows their dispersion.
 
     The dispersion is computed using a
     [DispersionMeasure][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.DispersionMeasure]
@@ -76,7 +101,13 @@ class UncertainCouplingGraph:
        or with its `render()` method.
 
     If you want to change the dispersion measure or filter the variables,
-    repeat Step 3 with another dispersion measure or a list of variable names.
+    repeat Step 3 with another dispersion measure or a list of coupling names.
+
+    The values of the dispersions are given by
+    [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
+    and the samples by
+    [to_dataset()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.to_dataset],
+    e.g. to estimate other statistics without sampling again.
 
     If you want to improve the estimations of the statistics,
     repeat Step 2 with additional evaluations and Step 3.
@@ -98,13 +129,17 @@ class UncertainCouplingGraph:
         Args:
             disciplines: The coupled disciplines.
             uncertain_space: The space of the uncertain variables.
-            variable_names: The names of the coupling variables of interest.
-                If `None`, use all the coupling variables.
+            variable_names: The names of the variables of interest,
+                among the outputs of the disciplines,
+                e.g. the coupling variables, the objective and the constraints.
+                If `None`, use all the outputs of the disciplines.
         """  # noqa: D205 D212 D415
         if variable_names is None:
             self.__output_names = get_all_outputs(disciplines)
         else:
             self.__output_names = tuple(variable_names)
+
+        self.__uncertain_names = tuple(uncertain_space)
 
         self.__scenario = EvaluationScenario(disciplines, uncertain_space)
         for output_name in self.__output_names:
@@ -119,11 +154,240 @@ class UncertainCouplingGraph:
         """
         self.__scenario.execute(algorithm_settings)
 
+    def to_dataset(self) -> Dataset:
+        """Return the samples of the uncertain variables and variables of interest.
+
+        They gather the samples of all the calls to
+        [sample()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample],
+        the uncertain variables in the group `"inputs"`
+        and the variables of interest in the group `"outputs"`.
+
+        Returns:
+            The samples.
+
+        Raises:
+            ValueError: When the multidisciplinary system has not been sampled.
+        """
+        problem = self.__scenario.formulation.problem
+        if not len(problem.database):
+            msg = (
+                "The multidisciplinary system must be sampled with sample() "
+                "before using its samples."
+            )
+            raise ValueError(msg)
+
+        # EvaluationScenario.to_dataset() exports only the samples of the last run,
+        # whereas the database of its problem accumulates those of all the runs.
+        return problem.to_dataset()
+
+    def compute_dispersions(
+        self,
+        dispersion_measure: DispersionMeasure
+        | str
+        | DispersionFunction = DispersionMeasure.QCD,
+        variable_names: Iterable[str] | None = None,
+        absolute_spread_names: Iterable[str] = (),
+    ) -> dict[str, RealArray]:
+        """Compute the dispersions of variables.
+
+        Args:
+            dispersion_measure: A standardized measure of dispersion, or its name,
+                e.g. `"CV"`,
+                or a function computing the dispersion of a variable from its sample.
+            variable_names: The names of the variables
+                whose dispersions are computed,
+                among the uncertain variables
+                and the variables of interest defined at instantiation.
+                If `None`,
+                use all the variables of interest defined at instantiation,
+                but not the uncertain variables.
+            absolute_spread_names: The names of the variables
+                whose absolute spread is computed
+                instead of their standardized dispersion,
+                namely their standard deviation for the coefficient of variation
+                and their interquartile range
+                for the quartile coefficient of dispersion,
+                e.g. a constraint margin `g = y - y_max`
+                whose zero is a threshold rather than a physical zero,
+                which makes its standardized dispersion meaningless.
+                They must be among the uncertain variables
+                and the variables of interest defined at instantiation,
+                the ones that are not in `variable_names` being ignored.
+
+        Returns:
+            The component-wise dispersions of the variables,
+            made non-negative,
+            which can be infinite,
+            e.g. the coefficient of variation of a non-constant component
+            whose mean is zero,
+            or undefined (NaN),
+            e.g. the coefficient of variation of a component equal to zero.
+
+        Raises:
+            ValueError: When `dispersion_measure` is neither the name
+                of a standardized measure of dispersion nor a function,
+                when a variable is
+                neither an uncertain variable nor a variable of interest,
+                when the multidisciplinary system has not been sampled,
+                when a variable of `absolute_spread_names` is computed
+                while the dispersion is computed by a function
+                or when this function returns an array
+                whose size is not that of the variable.
+        """
+        is_function = callable(dispersion_measure)
+        if not is_function:
+            compute_measure, compute_spread = _disp_meas_to_functions[
+                self.__get_dispersion_measure(dispersion_measure)
+            ]
+
+        if variable_names is None:
+            variable_names = self.__output_names
+
+        known_names = (*self.__output_names, *self.__uncertain_names)
+        variable_names = self.__check_names(
+            variable_names, known_names, _variable_expectation
+        )
+        spread_names = set(
+            self.__check_names(
+                absolute_spread_names, known_names, _variable_expectation
+            )
+        ).intersection(variable_names)
+        if spread_names and is_function:
+            msg = (
+                "The absolute spread requires a standardized measure of dispersion, "
+                "not a function computing the dispersion; "
+                f"got the absolute spread names {pretty_repr(spread_names)} "
+                "among the variable names."
+            )
+            raise ValueError(msg)
+
+        # The dataset is read first to check that the system has been sampled.
+        dataset = self.to_dataset()
+        if not variable_names:
+            return {}
+
+        name_to_dispersion = {}
+        measure_names = [name for name in variable_names if name not in spread_names]
+        spread_variable_names = [
+            name for name in variable_names if name in spread_names
+        ]
+        with errstate(divide="ignore", invalid="ignore"):
+            if is_function:
+                for name in variable_names:
+                    name_to_dispersion[name] = self.__apply_dispersion_function(
+                        dispersion_measure, dataset, name
+                    )
+            # EmpiricalStatistics uses all the variables when names is empty.
+            elif measure_names:
+                name_to_dispersion = compute_measure(
+                    EmpiricalStatistics(dataset, measure_names)
+                )
+
+            if spread_variable_names:
+                name_to_dispersion.update(
+                    compute_spread(EmpiricalStatistics(dataset, spread_variable_names))
+                )
+
+        return {name: absolute(name_to_dispersion[name]) for name in variable_names}
+
+    @staticmethod
+    def __apply_dispersion_function(
+        compute_dispersion: DispersionFunction, dataset: Dataset, name: str
+    ) -> RealArray:
+        """Compute the dispersion of a variable with a function.
+
+        Args:
+            compute_dispersion: The function computing the dispersion
+                of a variable from its sample.
+            dataset: The samples.
+            name: The name of the variable.
+
+        Returns:
+            The component-wise dispersion of the variable.
+
+        Raises:
+            ValueError: When the function returns an array
+                whose size is not that of the variable.
+        """
+        sample = dataset.get_view(variable_names=name).to_numpy()
+        dispersion = asarray(compute_dispersion(sample))
+        size = sample.shape[1]
+        if dispersion.size != size:
+            msg = (
+                "The function computing the dispersion must return "
+                f"an array of size {size} for the variable {name!r}; "
+                f"got an array of shape {dispersion.shape}."
+            )
+            raise ValueError(msg)
+
+        return dispersion.reshape(size)
+
+    @classmethod
+    def __get_dispersion_measure(cls, name: str) -> DispersionMeasure:
+        """Return a standardized measure of dispersion from its name.
+
+        Args:
+            name: The name of the standardized measure of dispersion.
+
+        Returns:
+            The standardized measure of dispersion.
+
+        Raises:
+            ValueError: When the name is not that of
+                a standardized measure of dispersion.
+        """
+        try:
+            return cls.DispersionMeasure(name)
+        except ValueError as error:
+            names = pretty_repr([measure.value for measure in cls.DispersionMeasure])
+            msg = (
+                "The dispersion measure must be a function or one of "
+                f"{names}; got {name!r}."
+            )
+            raise ValueError(msg) from error
+
+    @staticmethod
+    def __check_names(
+        names: Iterable[str], known_names: Iterable[str], expectation: str
+    ) -> list[str]:
+        """Check that variables are known.
+
+        Args:
+            names: The names of the variables.
+            known_names: The names of the known variables.
+            expectation: The expectation on the variables,
+                starting the error message.
+
+        Returns:
+            The names of the variables, without duplicates.
+
+        Raises:
+            ValueError: When a variable is unknown.
+        """
+        names = list(dict.fromkeys(names))
+        unknown_names = set(names).difference(known_names)
+        if unknown_names:
+            msg = f"{expectation}; got unknown ones: {pretty_repr(unknown_names)}."
+            raise ValueError(msg)
+
+        return names
+
     def draw(
         self,
-        maximum_thickness: int = 30,
-        dispersion_measure: DispersionMeasure = DispersionMeasure.QCD,
-        variable_names: Iterable[str] | None = None,
+        dispersion_measure: DispersionMeasure
+        | str
+        | DispersionFunction = DispersionMeasure.QCD,
+        coupling_names: Iterable[str] | None = None,
+        show_degenerate_couplings: bool = True,
+        degeneracy_threshold: float = 1e-6,
+        # The settings are frozen, so the default instance can be shared.
+        edge_encoding: ThicknessEncodingSettings
+        | ColorEncodingSettings = ThicknessEncodingSettings(),  # noqa: B008
+        show_values: bool = False,
+        title: str | None = None,
+        absolute_spread_names: Iterable[str] = (),
+        input_names: Iterable[str] = (),
+        output_names: Iterable[str] = (),
     ) -> Digraph:
         """Draw the uncertain coupling graph.
 
@@ -132,13 +396,81 @@ class UncertainCouplingGraph:
         or its `render()` method to save it.
 
         Args:
-            maximum_thickness: The maximum thickness of a line,
-                given to the edge of the most dispersed coupling.
-            dispersion_measure: A standardized measure of dispersion.
-            variable_names: The names of the coupling variables of interest,
-                among those defined at instantiation.
+            dispersion_measure: A standardized measure of dispersion, or its name,
+                e.g. `"CV"`,
+                or a function computing the dispersion of a variable from its sample.
+            coupling_names: The names of the coupling variables
+                to draw as edges between disciplines,
+                among the variables of interest defined at instantiation;
+                the input and output variables
+                are selected with `input_names` and `output_names`.
                 If `None`,
                 use all the coupling variables of interest defined at instantiation.
+            show_degenerate_couplings: Whether to draw the components of the variables
+                whose dispersion is zero or undefined,
+                e.g. a constant component
+                or, for the coefficient of variation,
+                a component identically equal to zero,
+                with gray dashed edges
+                that are at most as thick as the other ones.
+                Otherwise, leave them out,
+                as well as the nodes of the input and output variables
+                whose components are all degenerate.
+            degeneracy_threshold: The standardized dispersion
+                below which a component is considered as degenerate,
+                e.g. the coefficient of variation of a constant component
+                computed with round-off errors,
+                or the coefficient of variation of a component
+                computed by an MDA up to its tolerance.
+                It does not apply to the absolute spreads
+                nor to the dispersions computed by a function.
+            edge_encoding: The settings of the encoding of the dispersions
+                by the edges, either by their thickness, with
+                [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings],
+                or by their color, with
+                [ColorEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings],
+                which reads better
+                when the dispersions span less than a decade.
+            show_values: Whether to write the dispersion
+                under the name of the coupling variable,
+                as a percentage for a standardized measure of dispersion.
+            title: The title of the graph.
+                If `None`,
+                use `"<measure> of the coupling variables"`,
+                e.g. `"CV of the coupling variables"`,
+                or `"<measure> of the variables"`
+                when input or output variables are drawn.
+                If empty, draw no title.
+            absolute_spread_names: The names of the variables
+                whose absolute spread is computed
+                instead of their standardized dispersion,
+                namely their standard deviation for the coefficient of variation
+                and their interquartile range
+                for the quartile coefficient of dispersion,
+                e.g. a constraint margin `g = y - y_max`
+                whose zero is a threshold rather than a physical zero,
+                which makes its standardized dispersion meaningless.
+                They must be among the uncertain variables
+                and the variables of interest defined at instantiation,
+                the ones that are not drawn being ignored.
+                Their edges are dotted, with a constant thickness,
+                labeled with the value of the absolute spread,
+                and left out of the scale of the other variables.
+            input_names: The names of the uncertain variables to draw
+                as nodes above the disciplines,
+                with an edge to each discipline that has them as inputs,
+                e.g. `list(uncertain_space)`.
+                These edges encode the dispersions of the uncertain variables
+                on the same scale as the coupling variables.
+            output_names: The names of the variables of interest to draw
+                as nodes below the disciplines,
+                with an edge from each discipline that computes them,
+                e.g. the objective and the constraints of a design problem.
+                These edges encode the dispersions of these variables
+                on the same scale as the coupling variables.
+                When not empty,
+                the outputs of the disciplines without successors
+                are no longer drawn as edges.
 
         Returns:
             The uncertain coupling graph,
@@ -146,139 +478,280 @@ class UncertainCouplingGraph:
             [draw_coupling_graph()][gemseo.post.graph.draw_coupling_graph].
 
         Raises:
-            ValueError: When a variable of interest
-                was not defined as such at instantiation.
+            ValueError: When `dispersion_measure` is neither the name
+                of a standardized measure of dispersion nor a function,
+                when a coupling variable
+                is not a variable of interest defined at instantiation,
+                when an input variable is not an uncertain variable,
+                when an output variable is not a variable of interest,
+                when the multidisciplinary system has not been sampled,
+                when a variable of `absolute_spread_names` is drawn
+                while the dispersion is computed by a function
+                or when this function returns an array
+                whose size is not that of the variable.
 
         Note:
-            The thickness of an edge is proportional to the absolute dispersion
-            of its coupling,
-            the most dispersed coupling being drawn with the maximum thickness.
+            The dispersions are those of
+            [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions].
+            The value of the dispersion of a scalar input or output variable
+            is written in the label of its node
+            and that of a vector one in the labels of its edges,
+            one per component.
             An infinite dispersion,
             e.g. the coefficient of variation of a non-constant component
             whose mean is zero,
-            is drawn with the maximum thickness,
-            while an undefined dispersion,
+            is drawn as the most dispersed coupling,
+            while a zero, undefined or small dispersion
+            (see `degeneracy_threshold`),
             e.g. the coefficient of variation of a component equal to zero,
-            is drawn with zero thickness.
+            is drawn with a thin gray dashed edge
+            or left out, see `show_degenerate_couplings`.
         """
-        if variable_names is None:
-            variable_names = self.__output_names
+        spread_names = set(absolute_spread_names)
+        if coupling_names is None:
+            coupling_names = self.__output_names
 
-        variable_names = set(variable_names)
-        unobserved_names = variable_names.difference(self.__output_names)
-        if unobserved_names:
-            msg = (
-                "The variables of interest must be among those defined "
-                f"at instantiation; got unknown ones: {pretty_repr(unobserved_names)}."
+        coupling_names = set(
+            self.__check_names(
+                coupling_names, self.__output_names, _coupling_expectation
             )
-            raise ValueError(msg)
-
-        dependency_graph = DependencyGraph(self.__scenario.disciplines)
-        edges = [
-            (head_disc, tail_disc, variable_names.intersection(coupling_names))
-            for head_disc, tail_disc, coupling_names in dependency_graph.graph.edges(
-                data=dependency_graph.io
-            )
-        ]
-        edges.extend(
-            (
-                discipline,
-                discipline,
-                variable_names.intersection(
-                    discipline.io.input_grammar.names
-                ).intersection(discipline.io.output_grammar.names),
-            )
-            for discipline in dependency_graph.graph.nodes
         )
-        coupling_names = set().union(*(names for _, _, names in edges))
-        output_names_to_measures = {}
-        # Skip an empty selection, for which there is no history to stack.
-        if coupling_names:
-            # EvaluationScenario.to_dataset() exports only the last DOE samples,
-            # whereas the database of its problem accumulates those of all the runs;
-            # only the histories of the coupling variables of interest are read.
-            database = self.__scenario.formulation.problem.database
-            name_to_history = {}
-            for name in sorted(coupling_names):
-                history = database.get_function_history(name)
-                name_to_history[name] = history.reshape(len(history), -1)
+        input_names = self.__check_names(
+            input_names, self.__uncertain_names, _uncertain_variable_expectation
+        )
+        output_names = self.__check_names(
+            output_names, self.__output_names, _output_variable_expectation
+        )
+        disciplines = self.__scenario.disciplines
+        drawn_coupling_names = coupling_names.intersection(
+            CouplingStructure(disciplines).all_couplings
+        )
+        # Only the coupling variables of interest
+        # and the input and output variables are drawn.
+        output_names_to_measures = self.compute_dispersions(
+            dispersion_measure,
+            sorted(drawn_coupling_names.union(input_names, output_names)),
+            spread_names,
+        )
+        is_standardized = not callable(dispersion_measure)
+        # A component is degenerate when its dispersion is zero or undefined,
+        # or when its standardized dispersion is below the threshold.
+        name_to_degeneracy = {}
+        for name, measure in output_names_to_measures.items():
+            is_degenerate = isnan(measure) | (measure == 0.0)
+            if is_standardized and name not in spread_names:
+                is_degenerate |= measure < degeneracy_threshold
 
-            dataset = Dataset.from_array(
-                hstack(list(name_to_history.values())),
-                list(name_to_history),
-                {name: history.shape[1] for name, history in name_to_history.items()},
+            name_to_degeneracy[name] = is_degenerate
+
+        if not show_degenerate_couplings:
+            input_names, output_names = (
+                [name for name in names if not name_to_degeneracy[name].all()]
+                for names in (input_names, output_names)
             )
-            with errstate(divide="ignore", invalid="ignore"):
-                output_names_to_measures = _disp_meas_to_function[dispersion_measure](
-                    EmpiricalStatistics(dataset)
-                )
 
-            # The absolute measures are scaled by the largest finite one,
-            # so that the most dispersed coupling is drawn with the maximum thickness;
-            # an infinite measure is also drawn with the maximum thickness
-            # and an undefined one with zero thickness.
-            output_names_to_measures = {
-                name: nan_to_num(absolute(measure), nan=0.0, posinf=inf)
-                for name, measure in output_names_to_measures.items()
-            }
-            largest_finite_measure = max(
-                (
-                    measure[isfinite(measure)].max(initial=0.0)
-                    for measure in output_names_to_measures.values()
-                ),
-                default=0.0,
-            )
-            if largest_finite_measure == 0.0:
-                largest_finite_measure = 1.0
+        # The encoding maps the non-degenerate finite measures to levels in [0, 1],
+        # from the smallest one or zero to the largest one,
+        # and any measure to 1 when they are all equal;
+        # an infinite measure is drawn as the largest one.
+        positive_finite_measures = [
+            value
+            for name, measure in output_names_to_measures.items()
+            if name not in spread_names
+            for value in measure[isfinite(measure) & ~name_to_degeneracy[name]]
+        ]
+        largest_measure = max(positive_finite_measures, default=1.0)
+        smallest_measure = min(positive_finite_measures, default=1.0)
 
-            output_names_to_measures = {
-                name: nan_to_num(measure / largest_finite_measure, posinf=1.0)
-                for name, measure in output_names_to_measures.items()
-            }
+        degenerate_edge_attributes = {
+            "color": "gray",
+            "penwidth": f"{edge_encoding._degenerate_thickness:g}",
+            "style": "dashed",
+        }
+
+        def add_value(label: str, name: str, value: float, is_degenerate: bool) -> str:
+            """Add the value of a dispersion to a label if it is to be shown.
+
+            Args:
+                label: The label.
+                name: The name of the variable.
+                value: The value of the dispersion.
+                is_degenerate: Whether the dispersion is degenerate.
+
+            Returns:
+                The label followed by the value of the dispersion
+                for an absolute spread
+                or, if `show_values`, for a non-degenerate dispersion;
+                the label alone otherwise.
+            """
+            is_spread = name in spread_names
+            if is_degenerate or not (is_spread or show_values):
+                return label
+
+            value_format = ".1%" if is_standardized and not is_spread else ".3g"
+            return f"{label}\\n{value:{value_format}}"
 
         def get_edges(
             tail: BaseDiscipline | None, head: BaseDiscipline | None, name: str
         ) -> list[dict[str, str]]:
-            """Return the attributes of the edges of a coupling variable.
+            """Return the attributes of the edges of a variable.
 
             Args:
-                tail: The tail discipline of the edges.
+                tail: The tail discipline of the edges,
+                    `None` for the node of an input variable.
                 head: The head discipline of the edges,
-                    `None` for the outputs of a leaf discipline.
-                name: The name of the coupling variable.
+                    `None` for the node of an output variable
+                    or for the outputs of a leaf discipline.
+                name: The name of the variable.
 
             Returns:
                 The attributes of the edges, one edge per component,
-                none for an output of a leaf discipline
-                or a variable that is not of interest.
+                none for an output of a leaf discipline,
+                a variable that is not drawn,
+                e.g. an input or output variable between two disciplines
+                that is not among the coupling variables of interest,
+                or a degenerate component that is not shown.
             """
-            if head is None or name not in output_names_to_measures:
+            is_leaf_output = head is None and not output_names
+            is_variable_edge = tail is None or head is None
+            if (
+                is_leaf_output
+                or name not in output_names_to_measures
+                or (not is_variable_edge and name not in drawn_coupling_names)
+            ):
                 return []
 
+            # The edges of a variable node are labeled only for a vector variable,
+            # as the node is labeled with the name of the variable.
             measure = output_names_to_measures[name]
+            is_degenerate = name_to_degeneracy[name]
             size = measure.size
-            return [
-                {
-                    "label": repr_variable(name, i, size),
-                    "penwidth": str(round(measure[i] * maximum_thickness, 2)),
-                }
-                for i in range(size)
-            ]
+            edges = []
+            for i, value in enumerate(measure):
+                if is_degenerate[i]:
+                    if not show_degenerate_couplings:
+                        continue
 
-        return draw_coupling_graph(dependency_graph, get_edges=get_edges)
+                    attributes = degenerate_edge_attributes
+                elif name in spread_names:
+                    attributes = _absolute_spread_edge_attributes
+                else:
+                    attributes = edge_encoding._get_edge_attributes(
+                        min(value, largest_measure), smallest_measure, largest_measure
+                    )
+
+                if is_variable_edge and size == 1:
+                    edges.append(attributes)
+                else:
+                    label = add_value(
+                        repr_variable(name, i, size), name, value, is_degenerate[i]
+                    )
+                    edges.append({"label": label, **attributes})
+
+            return edges
+
+        def get_node_attributes(name: str, is_input: bool) -> dict[str, str]:
+            """Return the attributes of the node of an input or output variable.
+
+            Args:
+                name: The name of the variable.
+                is_input: Whether the variable is an input.
+
+            Returns:
+                The attributes of the node,
+                labeled with the value of the dispersion of a scalar variable.
+            """
+            measure = output_names_to_measures[name]
+            label = name
+            if measure.size == 1:
+                label = add_value(label, name, measure[0], name_to_degeneracy[name][0])
+
+            node_attributes = (
+                _input_node_attributes if is_input else _output_node_attributes
+            )
+            return {"label": label, **node_attributes}
+
+        digraph = draw_coupling_graph(
+            DependencyGraph(disciplines),
+            get_edges=get_edges,
+            input_names=input_names,
+            output_names=output_names,
+            get_node_attributes=get_node_attributes,
+        )
+        if title is None:
+            measure_name = dispersion_measure if is_standardized else "Dispersion"
+            kind = "" if input_names or output_names else "coupling "
+            title = f"{measure_name} of the {kind}variables"
+
+        if title:
+            digraph.attr(label=title, labelloc="t")
+
+        return digraph
 
 
-_disp_meas_to_function: Final[
+_disp_meas_to_functions: Final[
     dict[
         UncertainCouplingGraph.DispersionMeasure,
-        Callable[[EmpiricalStatistics], dict[str, RealArray]],
+        tuple[
+            Callable[[EmpiricalStatistics], dict[str, RealArray]],
+            Callable[[EmpiricalStatistics], dict[str, RealArray]],
+        ],
     ]
 ] = {
     UncertainCouplingGraph.DispersionMeasure.CV: (
-        EmpiricalStatistics.compute_variation_coefficient
+        EmpiricalStatistics.compute_variation_coefficient,
+        EmpiricalStatistics.compute_standard_deviation,
     ),
     UncertainCouplingGraph.DispersionMeasure.QCD: (
-        EmpiricalStatistics.compute_quartile_coefficient_of_dispersion
+        EmpiricalStatistics.compute_quartile_coefficient_of_dispersion,
+        EmpiricalStatistics.compute_interquartile_range,
     ),
 }
-"""The functions computing the dispersion measures from empirical statistics."""
+"""The functions computing the dispersion measures from empirical statistics.
+
+For each measure,
+the function computing the standardized dispersion
+and the one computing the associated absolute spread.
+"""
+
+_coupling_expectation: Final[str] = (
+    "The coupling variables must be among the variables of interest "
+    "defined at instantiation"
+)
+"""The expectation on the names of coupling variables."""
+
+_uncertain_variable_expectation: Final[str] = (
+    "The input variables must be among the uncertain variables"
+)
+"""The expectation on the names of input variables."""
+
+_output_variable_expectation: Final[str] = (
+    "The output variables must be among the variables of interest "
+    "defined at instantiation"
+)
+"""The expectation on the names of output variables."""
+
+_variable_expectation: Final[str] = (
+    "The variables must be among the uncertain variables "
+    "and the variables of interest defined at instantiation"
+)
+"""The expectation on the names of variables whose dispersions are computed."""
+
+_input_node_attributes: Final[dict[str, str]] = {
+    "fillcolor": "lightblue",
+    "shape": "box",
+}
+"""The attributes of the node of an input variable.
+
+The nodes are filled, in white by default, by
+`gemseo.post.graph.draw_coupling_graph`.
+"""
+
+_output_node_attributes: Final[dict[str, str]] = {"shape": "box"}
+"""The attributes of the node of an output variable."""
+
+_absolute_spread_edge_attributes: Final[dict[str, str]] = {
+    "penwidth": "1",
+    "style": "dotted",
+}
+"""The attributes of the edge of a component whose absolute spread is drawn."""
