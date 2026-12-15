@@ -506,24 +506,19 @@ def test_user_statistic(
             formulation_settings=MDF_Settings(),
         )
         scenario.add_objective("f", statistic_settings)
-        scenario.execute(CustomDOE_Settings(samples=array([[1.0, 1.0, 1.0]])))
-        return scenario.formulation.problem
+        scenario.execute(
+            CustomDOE_Settings(samples=array([[1.0, 1.0, 1.0]]), eval_jac=True)
+        )
+        return scenario.formulation.problem.database.last_item
 
-    problem = execute(
+    data = execute(
         "ScaledMean"
         if use_name
         else user_statistic_module.ScaledMean_Settings(scale=scale)
     )
-    reference_problem = execute("Mean")
-    assert problem.objective.name == objective_name
-    assert_almost_equal(
-        problem.database.last_item[objective_name],
-        scale * reference_problem.database.last_item["E[f]"],
-    )
-    assert_almost_equal(
-        problem.objective.jac(array([1.0, 1.0, 1.0])),
-        scale * reference_problem.objective.jac(array([1.0, 1.0, 1.0])),
-    )
+    reference_data = execute("Mean")
+    assert_almost_equal(data[objective_name], scale * reference_data["E[f]"])
+    assert_almost_equal(data[f"@{objective_name}"], scale * reference_data["@E[f]"])
 
 
 def _get_ids(settings: Iterable[BaseUMDOFormulationSettings]) -> list[str]:
