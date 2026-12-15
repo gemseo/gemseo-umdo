@@ -31,7 +31,9 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     """Base statistic iterative estimator for a U-MDO formulation using sampling.
 
     The statistic is updated after each sample of the output,
-    when `estimate_statistics_iteratively` is `True`
+    when
+    [estimate_statistics_iteratively][gemseo_umdo.formulation.sampling_settings.Sampling_Settings.estimate_statistics_iteratively]
+    is `True`
     in the settings of
     [Sampling][gemseo_umdo.formulation.sampling.Sampling],
     which is the default.
@@ -45,7 +47,9 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
       to an iterative algorithm for an output of dimension `size`,
     - `_get_estimation()` returns the current estimation from `_estimator`,
 
-    and, when `can_compute_jacobian` is `True`:
+    and, when
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.can_compute_jacobian]
+    is `True`:
 
     - `_create_jac_estimator(size)` sets `_jac_estimator`
       to an iterative algorithm for a flattened Jacobian of size `size`,
@@ -53,8 +57,11 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
       of the Jacobian of the statistic from `_jac_estimator`.
 
     Alternatively,
-    a subclass can override `estimate_statistic`, `compute_jacobian`
-    and `reset`,
+    a subclass can override
+    [estimate_statistic()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.estimate_statistic],
+    [compute_jacobian()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.compute_jacobian]
+    and
+    [reset()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.reset],
     e.g. to combine other iterative estimators.
     """
 

@@ -34,9 +34,18 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     namely its mean, standard deviation and variance,
     estimated at the current design point.
 
-    A subclass lists in `arg_names` the names of the statistics of the PCE it uses,
-    among `mean_arg_name`, `std_arg_name` and `var_arg_name`,
-    and implements `estimate_statistic` and `compute_jacobian`
+    A subclass lists in
+    [arg_names][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.arg_names]
+    the names of the statistics of the PCE it uses,
+    among
+    [mean_arg_name][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.mean_arg_name],
+    [std_arg_name][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.std_arg_name]
+    and
+    [var_arg_name][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.var_arg_name],
+    and implements
+    [estimate_statistic()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.estimate_statistic]
+    and
+    [compute_jacobian()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.compute_jacobian]
     with one positional argument per name, in the same order.
     For example,
     a margin uses `(mean_arg_name, std_arg_name)`
