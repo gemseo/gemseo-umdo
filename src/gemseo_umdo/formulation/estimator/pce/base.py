@@ -51,6 +51,13 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     a margin uses `(mean_arg_name, std_arg_name)`
     and implements `estimate_statistic(mean, standard_deviation)`
     and `compute_jacobian(mean_jac, standard_deviation_jac)`.
+
+    This base class sets
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.can_compute_jacobian]
+    to `True`:
+    a subclass that does not implement
+    [compute_jacobian()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.compute_jacobian]
+    must set `can_compute_jacobian = False`.
     """
 
     can_compute_jacobian: ClassVar[bool] = True

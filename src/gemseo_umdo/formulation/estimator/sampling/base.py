@@ -41,6 +41,17 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     are also the ones of this technique,
     the samples being predictions of the surrogate model.
 
+    A subclass implements
+    [estimate_statistic()][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator.estimate_statistic]
+    and
+    [compute_jacobian()][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator.compute_jacobian].
+    This base class sets
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator.can_compute_jacobian]
+    to `True`:
+    a subclass that does not implement
+    [compute_jacobian()][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator.compute_jacobian]
+    must set `can_compute_jacobian = False`.
+
     A subclass can override
     [min_n_samples][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.min_n_samples],
     e.g. 2 for a variance.

@@ -56,6 +56,12 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     - `_get_estimation_jacobian()` returns the current estimation
       of the Jacobian of the statistic from `_jac_estimator`.
 
+    This base class sets
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.can_compute_jacobian]
+    to `True`:
+    a subclass that does not implement the Jacobian hooks
+    must set `can_compute_jacobian = False`.
+
     Alternatively,
     a subclass can override
     [estimate_statistic()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.estimate_statistic],

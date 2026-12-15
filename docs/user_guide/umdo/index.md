@@ -702,6 +702,14 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
     | [TaylorPolynomial][gemseo_umdo.formulation.taylor_polynomial.TaylorPolynomial] | [BaseTaylorPolynomialEstimator][gemseo_umdo.formulation.estimator.taylor_polynomial.base.BaseTaylorPolynomialEstimator] |
     | [PCE][gemseo_umdo.formulation.pce.PCE] | [BasePCEEstimator][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator] |
 
+    The base estimators of the sampling and PCE techniques set
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.can_compute_jacobian]
+    to `True`:
+    an estimator deriving from one of them
+    and not implementing the Jacobian of the statistic
+    must set `can_compute_jacobian = False`;
+    the Jacobian can then be approximated by finite differences.
+
     These classes must be defined in modules found by GEMSEO,
     e.g. in a directory listed in the environment variable `GEMSEO_PATH`
     or in a GEMSEO plugin,
