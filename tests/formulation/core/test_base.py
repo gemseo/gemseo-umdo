@@ -18,7 +18,8 @@ import sys
 from collections import Counter
 from copy import deepcopy
 from importlib import import_module
-from textwrap import dedent
+from pathlib import Path
+from shutil import copy
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import ClassVar
@@ -442,103 +443,30 @@ def test_settings_changed_after_use(
     assert_almost_equal(execute(True), execute(False))
 
 
-_user_statistic_module_name: Final[str] = "user_statistic_for_gemseo_umdo"
-"""The name of the module defining a statistic of the user and its estimator."""
+_user_module_names: Final[tuple[str, str]] = ("scaled_mean", "iterative_scaled_mean")
+"""The names of the modules of the user in the directory `data`.
 
-_user_iterative_estimator_module_name: Final[str] = (
-    "user_iterative_estimator_for_gemseo_umdo"
-)
-"""The name of the module defining the iterative sampling estimator of the user."""
-
-_user_statistic_module = '''
-from __future__ import annotations
-
-from pydantic import Field
-
-from gemseo_umdo.formulation.estimator.sampling.base import BaseSamplingEstimator
-from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
-
-
-class ScaledMean_Settings(BaseStatisticSettings):
-    """The settings of a shifted and scaled mean."""
-
-    scale: float = 1.0
-
-    offsets: list[float] = Field(default_factory=list)
-
-    def make_conservative(self, from_below):
-        # A shallow copy sharing the mutable fields with these settings.
-        return self.model_copy(update={"scale": self.scale})
-
-
-class ScaledMean(BaseSamplingEstimator[ScaledMean_Settings]):
-    """Estimator of a shifted and scaled mean."""
-
-    def estimate_statistic(self, samples):
-        return self._settings.scale * samples.mean(0) + sum(self._settings.offsets)
-
-    def compute_jacobian(self, samples, jac_samples):
-        return self._settings.scale * jac_samples.mean(0)
-'''
-"""A module defining a statistic of the user and its sampling estimator.
-
-It mirrors the note "Add a statistic" of `docs/user_guide/umdo/index.md`.
+The first one defines a statistic and its sampling estimator,
+the second one its iterative sampling estimator,
+whose class has the same name as the sampling estimator.
+The note "Add a statistic" of the user guide includes their sections.
 """
-
-_user_iterative_estimator_module = f'''
-from __future__ import annotations
-
-from numpy import array
-from openturns import IterativeMoments
-
-from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
-    BaseIterativeSamplingEstimator,
-)
-from {_user_statistic_module_name} import ScaledMean_Settings
-
-
-class ScaledMean(BaseIterativeSamplingEstimator[ScaledMean_Settings]):
-    """Iterative estimator of a shifted and scaled mean."""
-
-    can_compute_jacobian = True
-
-    def _create_estimator(self, size):
-        self._estimator = IterativeMoments(1, size)
-
-    def _create_jac_estimator(self, size):
-        self._jac_estimator = IterativeMoments(1, size)
-
-    def _get_estimation(self):
-        settings = self._settings
-        mean = array(self._estimator.getMean())
-        return settings.scale * mean + sum(settings.offsets)
-
-    def _get_estimation_jacobian(self):
-        return self._settings.scale * array(self._jac_estimator.getMean())
-'''
-"""A module defining the iterative sampling estimator of the user."""
 
 
 @pytest.fixture
 def user_statistic_module(tmp_wd, monkeypatch, reset_factory) -> ModuleType:
-    """A module of the user defining a statistic, found through GEMSEO_PATH.
+    """The module of the user defining a statistic, found through GEMSEO_PATH.
 
-    A second module defines its iterative sampling estimator,
-    whose class has the same name as the sampling estimator.
-    The modules are removed from the imported modules after the test.
+    The modules of the user are removed from the imported modules after the test.
     """
-    module_names = (_user_statistic_module_name, _user_iterative_estimator_module_name)
-    for module_name, module in zip(
-        module_names,
-        (_user_statistic_module, _user_iterative_estimator_module),
-        strict=True,
-    ):
-        (tmp_wd / f"{module_name}.py").write_text(dedent(module))
+    data_path = Path(__file__).parent / "data"
+    for module_name in _user_module_names:
+        copy(data_path / f"{module_name}.py", tmp_wd)
 
     monkeypatch.setenv("GEMSEO_PATH", str(tmp_wd))
     monkeypatch.syspath_prepend(str(tmp_wd))
-    yield import_module(_user_statistic_module_name)
-    for module_name in module_names:
+    yield import_module(_user_module_names[0])
+    for module_name in _user_module_names:
         sys.modules.pop(module_name, None)
 
 

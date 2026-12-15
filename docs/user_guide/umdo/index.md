@@ -716,61 +716,17 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
     is defined by the module `scaled_mean.py`:
 
     ``` py
-    from pydantic import Field
-
-    from gemseo_umdo.formulation.estimator.sampling.base import BaseSamplingEstimator
-    from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
+    --8<-- "tests/formulation/core/data/scaled_mean.py:settings"
 
 
-    class ScaledMean_Settings(BaseStatisticSettings):
-        """The settings of a shifted and scaled mean."""
-
-        scale: float = 1.0
-
-        offsets: list[float] = Field(default_factory=list)
-
-
-    class ScaledMean(BaseSamplingEstimator[ScaledMean_Settings]):
-        """Estimator of a shifted and scaled mean."""
-
-        def estimate_statistic(self, samples):
-            return self._settings.scale * samples.mean(0) + sum(self._settings.offsets)
-
-        def compute_jacobian(self, samples, jac_samples):
-            return self._settings.scale * jac_samples.mean(0)
+    --8<-- "tests/formulation/core/data/scaled_mean.py:estimator"
     ```
 
     and by the module `iterative_scaled_mean.py`,
     whose estimator updates an iterative algorithm of OpenTURNS at each sample:
 
     ``` py
-    from numpy import array
-    from openturns import IterativeMoments
-
-    from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
-        BaseIterativeSamplingEstimator,
-    )
-    from scaled_mean import ScaledMean_Settings
-
-
-    class ScaledMean(BaseIterativeSamplingEstimator[ScaledMean_Settings]):
-        """Iterative estimator of a shifted and scaled mean."""
-
-        can_compute_jacobian = True
-
-        def _create_estimator(self, size):
-            self._estimator = IterativeMoments(1, size)
-
-        def _create_jac_estimator(self, size):
-            self._jac_estimator = IterativeMoments(1, size)
-
-        def _get_estimation(self):
-            settings = self._settings
-            mean = array(self._estimator.getMean())
-            return settings.scale * mean + sum(settings.offsets)
-
-        def _get_estimation_jacobian(self):
-            return self._settings.scale * array(self._jac_estimator.getMean())
+    --8<-- "tests/formulation/core/data/iterative_scaled_mean.py:estimator"
     ```
 
     Then, use it as any other statistic,
