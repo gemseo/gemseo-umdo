@@ -19,6 +19,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from typing import TYPE_CHECKING
 from typing import ClassVar
+from typing import Final
 
 from gemseo_umdo.formulation.estimator.base import BaseStatisticEstimator
 from gemseo_umdo.formulation.estimator.base import StatisticSettingsT
@@ -63,13 +64,13 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
 
     can_compute_jacobian: ClassVar[bool] = True
 
-    mean_arg_name: ClassVar[str] = "mean"
+    mean_arg_name: Final[str] = "mean"
     """The name of the mean of the PCE."""
 
-    std_arg_name: ClassVar[str] = "std"
+    std_arg_name: Final[str] = "std"
     """The name of the standard deviation of the PCE."""
 
-    var_arg_name: ClassVar[str] = "var"
+    var_arg_name: Final[str] = "var"
     """The name of the variance of the PCE."""
 
     arg_names: ClassVar[tuple[str, ...]] = ()
