@@ -6982,7 +6982,7 @@
 to download the full example code</p>
 </div>
 <h1 id="the-uncertain-coupling-graph-for-the-sobieskis-ssbj-use-case">The uncertain coupling graph for the Sobieski's SSBJ use case.<a class="headerlink" href="#the-uncertain-coupling-graph-for-the-sobieskis-ssbj-use-case" title="Permanent link">&para;</a></h1>
-<!-- GENERATED FROM PYTHON SOURCE LINES 17-31 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 17-32 -->
 
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -6995,13 +6995,14 @@ to download the full example code</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gemseo.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">DesignSpace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gemseo.util.data_conversion</span><span class="w"> </span><span class="kn">import</span> <span class="n">split_array_to_dict_of_arrays</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">gemseo_umdo.visualization.uncertain_coupling_graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColorEncodingSettings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gemseo_umdo.visualization.uncertain_coupling_graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">UncertainCouplingGraph</span>
 </code></pre></div>
-<!-- GENERATED FROM PYTHON SOURCE LINES 32-34 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 33-35 -->
 
 <p>First,
 we define an uncertain space around the optimum design:</p>
-<!-- GENERATED FROM PYTHON SOURCE LINES 34-53 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 35-54 -->
 
 <div class="highlight"><pre><span></span><code><span class="n">design_space</span> <span class="o">=</span> <span class="n">SobieskiProblem</span><span class="p">()</span><span class="o">.</span><span class="n">design_space</span>
 <span class="n">design_variable_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"x_1"</span><span class="p">,</span> <span class="s2">"x_2"</span><span class="p">,</span> <span class="s2">"x_3"</span><span class="p">,</span> <span class="s2">"x_shared"</span><span class="p">]</span>
@@ -7022,11 +7023,11 @@ we define an uncertain space around the optimum design:</p>
         <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div>
-<!-- GENERATED FROM PYTHON SOURCE LINES 54-56 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 55-57 -->
 
 <p>Then,
 we define the disciplines:</p>
-<!-- GENERATED FROM PYTHON SOURCE LINES 56-63 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 57-64 -->
 
 <div class="highlight"><pre><span></span><code><span class="n">disciplines</span> <span class="o">=</span> <span class="p">[</span>
     <span class="n">SobieskiAerodynamics</span><span class="p">(),</span>
@@ -7035,26 +7036,26 @@ we define the disciplines:</p>
     <span class="n">SobieskiMission</span><span class="p">(),</span>
 <span class="p">]</span>
 </code></pre></div>
-<!-- GENERATED FROM PYTHON SOURCE LINES 64-66 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 65-67 -->
 
 <p>Thirdly,
 we instantiate an uncertain coupling graph:</p>
-<!-- GENERATED FROM PYTHON SOURCE LINES 66-68 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 67-69 -->
 
 <div class="highlight"><pre><span></span><code><span class="n">uncertain_coupling_graph</span> <span class="o">=</span> <span class="n">UncertainCouplingGraph</span><span class="p">(</span><span class="n">disciplines</span><span class="p">,</span> <span class="n">uncertain_space</span><span class="p">)</span>
 </code></pre></div>
-<!-- GENERATED FROM PYTHON SOURCE LINES 69-70 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 70-71 -->
 
 <p>and sample the multidisciplinary system with 100 evaluations:</p>
-<!-- GENERATED FROM PYTHON SOURCE LINES 70-72 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 71-73 -->
 
 <div class="highlight"><pre><span></span><code><span class="n">uncertain_coupling_graph</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">OT_OPT_LHS_Settings</span><span class="p">(</span><span class="n">n_samples</span><span class="o">=</span><span class="mi">100</span><span class="p">))</span>
 </code></pre></div>
-<!-- GENERATED FROM PYTHON SOURCE LINES 73-75 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 74-76 -->
 
 <p>Lastly,
 we draw it:</p>
-<!-- GENERATED FROM PYTHON SOURCE LINES 75-77 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 76-78 -->
 
 <div class="highlight"><pre><span></span><code><span class="n">uncertain_coupling_graph</span><span class="o">.</span><span class="n">draw</span><span class="p">()</span>
 </code></pre></div>
@@ -7065,10 +7066,11 @@ we draw it:</p>
     <!-- Generated by graphviz version 13.1.2 (20250808.2320)
      -->
     <!-- Pages: 1 -->
-    <svg width="377pt" height="303pt"
-     viewBox="0.00 0.00 377.00 303.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-    <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 298.75)">
-    <polygon fill="white" stroke="none" points="-4,4 -4,-298.75 373.01,-298.75 373.01,4 -4,4"/>
+    <svg width="377pt" height="325pt"
+     viewBox="0.00 0.00 377.00 325.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 321)">
+    <polygon fill="white" stroke="none" points="-4,4 -4,-321 373.01,-321 373.01,4 -4,4"/>
+    <text xml:space="preserve" text-anchor="middle" x="184.5" y="-299.7" font-family="Times,serif" font-size="14.00">QCD of the coupling variables</text>
     <!-- d0 -->
     <g id="node1" class="node">
     <title>d0</title>
@@ -7084,8 +7086,8 @@ we draw it:</p>
     <!-- d0&#45;&gt;d1 -->
     <g id="edge1" class="edge">
     <title>d0&#45;&gt;d1</title>
-    <path fill="none" stroke="black" stroke-width="13.82" d="M78.35,-259.81C58.49,-248.64 35.68,-231.57 25.57,-208.5 19.15,-193.85 19.15,-187.15 25.57,-172.5 33.25,-154.99 48.24,-140.93 63.71,-130.29"/>
-    <polygon fill="black" stroke="black" stroke-width="13.82" points="69.9,-140.68 72.08,-125.14 57.22,-120.08 69.9,-140.68"/>
+    <path fill="none" stroke="black" stroke-width="2.3" d="M78.35,-259.81C58.49,-248.64 35.68,-231.57 25.57,-208.5 19.15,-193.85 19.15,-187.15 25.57,-172.5 34.06,-153.14 51.48,-138.01 68.6,-127.04"/>
+    <polygon fill="black" stroke="black" stroke-width="2.3" points="69.91,-130.33 76.72,-122.21 66.33,-124.32 69.91,-130.33"/>
     <g id="a_edge1&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiStructure&#39;&#10;&#10;y_21, y_21, y_21">
     <text xml:space="preserve" text-anchor="middle" x="39.07" y="-184.32" font-family="Times,serif" font-size="14.00">y_21</text>
     </a>
@@ -7100,8 +7102,8 @@ we draw it:</p>
     <!-- d0&#45;&gt;d2 -->
     <g id="edge2" class="edge">
     <title>d0&#45;&gt;d2</title>
-    <path fill="none" stroke="black" stroke-width="28.48" d="M147.47,-259.7C172.37,-247.92 206.76,-231.64 235.7,-217.94"/>
-    <polygon fill="black" stroke="black" stroke-width="28.48" points="246.15,-240.57 244.53,-213.76 224.83,-195.52 246.15,-240.57"/>
+    <path fill="none" stroke="black" stroke-width="4.75" d="M147.47,-259.7C174.74,-246.8 213.38,-228.51 243.79,-214.12"/>
+    <polygon fill="black" stroke="black" stroke-width="4.75" points="245.55,-217.88 252.81,-209.85 241.99,-210.37 245.55,-217.88"/>
     <g id="a_edge2&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiPropulsion&#39;&#10;&#10;y_23, y_23, y_23">
     <text xml:space="preserve" text-anchor="middle" x="226.73" y="-227.45" font-family="Times,serif" font-size="14.00">y_23</text>
     </a>
@@ -7116,8 +7118,8 @@ we draw it:</p>
     <!-- d0&#45;&gt;d3 -->
     <g id="edge3" class="edge">
     <title>d0&#45;&gt;d3</title>
-    <path fill="none" stroke="black" stroke-width="22.66" d="M64.81,-261.2C53.27,-256.09 41.68,-249.4 32.57,-240.75 -0.98,-208.92 -5.06,-185.26 5.57,-140.25 11.74,-114.13 15.89,-107.27 32.57,-86.25 43.54,-72.43 57.75,-59.47 71.2,-48.69"/>
-    <polygon fill="black" stroke="black" stroke-width="22.66" points="83.12,-64.53 79.16,-42.68 59.23,-32.88 83.12,-64.53"/>
+    <path fill="none" stroke="black" stroke-width="3.78" d="M64.81,-261.2C53.27,-256.09 41.68,-249.4 32.57,-240.75 -0.98,-208.92 -5.06,-185.26 5.57,-140.25 11.74,-114.13 15.89,-107.27 32.57,-86.25 45.05,-70.53 61.73,-55.92 76.71,-44.36"/>
+    <polygon fill="black" stroke="black" stroke-width="3.78" points="78.74,-47.21 84.69,-38.44 74.57,-41.58 78.74,-47.21"/>
     <g id="a_edge3&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_24, y_24, y_24">
     <text xml:space="preserve" text-anchor="middle" x="19.07" y="-141.2" font-family="Times,serif" font-size="14.00">y_24</text>
     </a>
@@ -7126,8 +7128,8 @@ we draw it:</p>
     <!-- d1&#45;&gt;d0 -->
     <g id="edge4" class="edge">
     <title>d1&#45;&gt;d0</title>
-    <path fill="none" stroke="black" stroke-width="13.82" d="M105.31,-122.48C99.4,-135.79 91.96,-154.86 88.82,-172.5 86.01,-188.25 86.01,-192.75 88.82,-208.5 90.76,-219.39 94.34,-230.82 98.18,-241.11"/>
-    <polygon fill="black" stroke="black" stroke-width="13.82" points="86.93,-245.55 101.91,-250.23 109.31,-236.39 86.93,-245.55"/>
+    <path fill="none" stroke="black" stroke-width="2.3" d="M105.31,-122.48C99.4,-135.79 91.96,-154.86 88.82,-172.5 86.01,-188.25 86.01,-192.75 88.82,-208.5 91.1,-221.31 95.66,-234.89 100.24,-246.46"/>
+    <polygon fill="black" stroke="black" stroke-width="2.3" points="96.86,-247.45 103.96,-255.32 103.31,-244.74 96.86,-247.45"/>
     <g id="a_edge4&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_12, y_12, y_12">
     <text xml:space="preserve" text-anchor="middle" x="110.2" y="-184.32" font-family="Times,serif" font-size="14.00">y_12[0]</text>
     </a>
@@ -7136,8 +7138,8 @@ we draw it:</p>
     <!-- d1&#45;&gt;d0 -->
     <g id="edge5" class="edge">
     <title>d1&#45;&gt;d0</title>
-    <path fill="none" stroke="black" stroke-width="1.97" d="M119.5,-122.42C123.81,-135.86 129.29,-155.12 131.57,-172.5 133.66,-188.36 133.66,-192.64 131.57,-208.5 129.92,-221.04 126.61,-234.56 123.28,-246.17"/>
-    <polygon fill="black" stroke="black" stroke-width="1.97" points="120.02,-244.87 120.46,-255.45 126.71,-246.9 120.02,-244.87"/>
+    <path fill="none" stroke="black" stroke-width="0.33" d="M119.5,-122.42C123.81,-135.86 129.29,-155.12 131.57,-172.5 133.66,-188.36 133.66,-192.64 131.57,-208.5 129.82,-221.85 126.18,-236.31 122.63,-248.39"/>
+    <polygon fill="black" stroke="black" stroke-width="0.33" points="119.33,-247.24 119.74,-257.83 126.02,-249.3 119.33,-247.24"/>
     <g id="a_edge5&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_12, y_12, y_12">
     <text xml:space="preserve" text-anchor="middle" x="154.51" y="-184.32" font-family="Times,serif" font-size="14.00">y_12[1]</text>
     </a>
@@ -7146,8 +7148,8 @@ we draw it:</p>
     <!-- d1&#45;&gt;d3 -->
     <g id="edge6" class="edge">
     <title>d1&#45;&gt;d3</title>
-    <path fill="none" stroke="black" stroke-width="13.82" d="M93.33,-86.86C84.59,-77.69 77.28,-65.77 81.82,-54 82.24,-52.92 82.7,-51.86 83.21,-50.81"/>
-    <polygon fill="black" stroke="black" stroke-width="13.82" points="93.05,-57.84 88.99,-42.68 73.34,-43.82 93.05,-57.84"/>
+    <path fill="none" stroke="black" stroke-width="2.3" d="M93.33,-86.86C84.59,-77.69 77.28,-65.77 81.82,-54 82.9,-51.2 84.32,-48.49 85.96,-45.89"/>
+    <polygon fill="black" stroke="black" stroke-width="2.3" points="88.64,-48.15 92.04,-38.12 83.13,-43.84 88.64,-48.15"/>
     <g id="a_edge6&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_14, y_14, y_14">
     <text xml:space="preserve" text-anchor="middle" x="103.2" y="-54.95" font-family="Times,serif" font-size="14.00">y_14[0]</text>
     </a>
@@ -7156,8 +7158,8 @@ we draw it:</p>
     <!-- d1&#45;&gt;d3 -->
     <g id="edge7" class="edge">
     <title>d1&#45;&gt;d3</title>
-    <path fill="none" stroke="black" stroke-width="13.24" d="M120.12,-86.05C121.94,-80.46 123.66,-74.17 124.57,-68.25 125.27,-63.72 125.22,-58.98 124.7,-54.32"/>
-    <polygon fill="black" stroke="black" stroke-width="13.24" points="136.05,-51.97 122.56,-44.75 113.44,-57.04 136.05,-51.97"/>
+    <path fill="none" stroke="black" stroke-width="2.21" d="M120.12,-86.05C121.94,-80.46 123.66,-74.17 124.57,-68.25 125.54,-61.96 125.07,-55.27 123.9,-48.92"/>
+    <polygon fill="black" stroke="black" stroke-width="2.21" points="127.35,-48.27 121.47,-39.45 120.57,-50.01 127.35,-48.27"/>
     <g id="a_edge7&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_14, y_14, y_14">
     <text xml:space="preserve" text-anchor="middle" x="146.46" y="-54.95" font-family="Times,serif" font-size="14.00">y_14[1]</text>
     </a>
@@ -7166,8 +7168,8 @@ we draw it:</p>
     <!-- d2&#45;&gt;d0 -->
     <g id="edge8" class="edge">
     <title>d2&#45;&gt;d0</title>
-    <path fill="none" stroke="black" stroke-width="28.58" d="M279.39,-208.42C270.8,-219.17 258.4,-232.56 244.57,-240.75 233.01,-247.6 220.09,-253.14 206.99,-257.6"/>
-    <polygon fill="black" stroke="black" stroke-width="28.58" points="200.01,-233.59 197.46,-260.4 214.11,-281.58 200.01,-233.59"/>
+    <path fill="none" stroke="black" stroke-width="4.76" d="M279.39,-208.42C270.8,-219.17 258.4,-232.56 244.57,-240.75 230.37,-249.16 214.13,-255.59 198.02,-260.49"/>
+    <polygon fill="black" stroke="black" stroke-width="4.76" points="197.19,-256.4 188.66,-263.09 199.41,-264.43 197.19,-256.4"/>
     <g id="a_edge8&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_32, y_32, y_32">
     <text xml:space="preserve" text-anchor="middle" x="275.72" y="-227.45" font-family="Times,serif" font-size="14.00">y_32</text>
     </a>
@@ -7176,8 +7178,8 @@ we draw it:</p>
     <!-- d2&#45;&gt;d1 -->
     <g id="edge9" class="edge">
     <title>d2&#45;&gt;d1</title>
-    <path fill="none" stroke="black" stroke-width="30" d="M258.51,-173.85C233.58,-162.05 198.8,-145.59 169.56,-131.75"/>
-    <polygon fill="black" stroke="black" stroke-width="30" points="180.93,-108.09 160.67,-127.54 158.47,-155.55 180.93,-108.09"/>
+    <path fill="none" stroke="black" stroke-width="5" d="M258.51,-173.85C230.95,-160.81 191.35,-142.06 160.5,-127.46"/>
+    <polygon fill="black" stroke="black" stroke-width="5" points="162.7,-123.67 151.79,-123.34 158.96,-131.57 162.7,-123.67"/>
     <g id="a_edge9&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiStructure&#39;&#10;&#10;y_31, y_31, y_31">
     <text xml:space="preserve" text-anchor="middle" x="226.73" y="-141.2" font-family="Times,serif" font-size="14.00">y_31</text>
     </a>
@@ -7186,8 +7188,8 @@ we draw it:</p>
     <!-- d2&#45;&gt;d3 -->
     <g id="edge10" class="edge">
     <title>d2&#45;&gt;d3</title>
-    <path fill="none" stroke="black" stroke-width="14.82" d="M279.31,-172.6C259.02,-145.4 216.24,-91.2 171.57,-54 167.81,-50.87 163.75,-47.84 159.57,-44.95"/>
-    <polygon fill="black" stroke="black" stroke-width="14.82" points="166.64,-34.07 151.25,-39.65 152.73,-55.96 166.64,-34.07"/>
+    <path fill="none" stroke="black" stroke-width="2.47" d="M279.31,-172.6C259.02,-145.4 216.24,-91.2 171.57,-54 166.34,-49.64 160.51,-45.47 154.62,-41.61"/>
+    <polygon fill="black" stroke="black" stroke-width="2.47" points="156.87,-38.89 146.53,-36.6 153.19,-44.84 156.87,-38.89"/>
     <g id="a_edge10&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_34, y_34, y_34">
     <text xml:space="preserve" text-anchor="middle" x="252.33" y="-98.08" font-family="Times,serif" font-size="14.00">y_34</text>
     </a>
@@ -7198,7 +7200,7 @@ we draw it:</p>
 
 </div>
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 78-84 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 79-85 -->
 
 <p>The graph is a
 <a href="https://graphviz.readthedocs.io/en/stable/api.html#graphviz.Digraph">graphviz.Digraph</a>
@@ -7206,7 +7208,392 @@ displayed in a web page or a Jupyter notebook.
 Use <a class="autorefs autorefs-external" href="https://gemseo.gitlab.io/dev/gemseo/develop/reference/gemseo/post/graph/#gemseo.post.graph.save_graph">save_graph()</a>
 to save it on the disk,
 e.g. <code>save_graph(uncertain_coupling_graph.draw(), "graph.pdf")</code>.</p>
-<p><strong>Total running time of the script:</strong> ( 0 minutes  0.766 seconds)</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 87-90 -->
+
+<p>The dispersions of a few percent are hard to rank by eye from the thicknesses;
+we can encode them by the color of the edges
+and write their values in the labels:</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 90-92 -->
+
+<div class="highlight"><pre><span></span><code><span class="n">uncertain_coupling_graph</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="n">edge_encoding</span><span class="o">=</span><span class="n">ColorEncodingSettings</span><span class="p">(),</span> <span class="n">show_values</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<div class="output_subarea output_html rendered_html output_result">
+    <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+    <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+     "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+    <!-- Generated by graphviz version 13.1.2 (20250808.2320)
+     -->
+    <!-- Pages: 1 -->
+    <svg width="387pt" height="368pt"
+     viewBox="0.00 0.00 387.00 368.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 363.75)">
+    <polygon fill="white" stroke="none" points="-4,4 -4,-363.75 383.27,-363.75 383.27,4 -4,4"/>
+    <text xml:space="preserve" text-anchor="middle" x="189.64" y="-342.45" font-family="Times,serif" font-size="14.00">QCD of the coupling variables</text>
+    <!-- d0 -->
+    <g id="node1" class="node">
+    <title>d0</title>
+    <ellipse fill="white" stroke="black" cx="123.84" cy="-319.5" rx="90.79" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="123.84" y="-313.32" font-family="Times,serif" font-size="14.00">SobieskiAerodynamics</text>
+    </g>
+    <!-- d1 -->
+    <g id="node2" class="node">
+    <title>d1</title>
+    <ellipse fill="white" stroke="black" cx="123.84" cy="-118.5" rx="72.19" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="123.84" y="-112.33" font-family="Times,serif" font-size="14.00">SobieskiStructure</text>
+    </g>
+    <!-- d0&#45;&gt;d1 -->
+    <g id="edge1" class="edge">
+    <title>d0&#45;&gt;d1</title>
+    <path fill="none" stroke="#fc4f2a" stroke-width="3" d="M93.37,-302.11C71.34,-288.19 43.73,-265.88 33.59,-237 20.26,-199.04 41.12,-181.61 70.84,-154.5 75.03,-150.68 79.67,-146.98 84.42,-143.51"/>
+    <polygon fill="#fc4f2a" stroke="#fc4f2a" stroke-width="3" points="86.21,-146.52 92.48,-137.98 82.25,-140.75 86.21,-146.52"/>
+    <g id="a_edge1&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiStructure&#39;&#10;&#10;y_21, y_21, y_21">
+    <text xml:space="preserve" text-anchor="middle" x="48.21" y="-219.95" font-family="Times,serif" font-size="14.00">y_21</text>
+    <text xml:space="preserve" text-anchor="middle" x="48.21" y="-205.7" font-family="Times,serif" font-size="14.00">3.9%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2 -->
+    <g id="node3" class="node">
+    <title>d2</title>
+    <ellipse fill="white" stroke="black" cx="301.84" cy="-219" rx="77.44" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="301.84" y="-212.82" font-family="Times,serif" font-size="14.00">SobieskiPropulsion</text>
+    </g>
+    <!-- d0&#45;&gt;d2 -->
+    <g id="edge2" class="edge">
+    <title>d0&#45;&gt;d2</title>
+    <path fill="none" stroke="#910026" stroke-width="3" d="M152.48,-302.15C175.21,-289.23 207.85,-270.8 236.59,-255 243.86,-251 251.61,-246.8 259.14,-242.74"/>
+    <polygon fill="#910026" stroke="#910026" stroke-width="3" points="260.73,-245.86 267.88,-238.05 257.42,-239.69 260.73,-245.86"/>
+    <g id="a_edge2&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiPropulsion&#39;&#10;&#10;y_23, y_23, y_23">
+    <text xml:space="preserve" text-anchor="middle" x="251.21" y="-270.2" font-family="Times,serif" font-size="14.00">y_23</text>
+    <text xml:space="preserve" text-anchor="middle" x="251.21" y="-255.95" font-family="Times,serif" font-size="14.00">8.1%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d3 -->
+    <g id="node4" class="node">
+    <title>d3</title>
+    <ellipse fill="white" stroke="black" cx="123.84" cy="-18" rx="68.37" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="123.84" y="-11.82" font-family="Times,serif" font-size="14.00">SobieskiMission</text>
+    </g>
+    <!-- d0&#45;&gt;d3 -->
+    <g id="edge3" class="edge">
+    <title>d0&#45;&gt;d3</title>
+    <path fill="none" stroke="#ca0923" stroke-width="3" d="M70.95,-304.68C59.46,-299.59 48.24,-292.73 39.84,-283.5 0.12,-239.89 -7.86,-211.15 8.59,-154.5 21.93,-108.55 61.34,-68.59 90.37,-44.2"/>
+    <polygon fill="#ca0923" stroke="#ca0923" stroke-width="3" points="92.21,-47.21 97.77,-38.19 87.8,-41.77 92.21,-47.21"/>
+    <g id="a_edge3&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_24, y_24, y_24">
+    <text xml:space="preserve" text-anchor="middle" x="23.21" y="-169.7" font-family="Times,serif" font-size="14.00">y_24</text>
+    <text xml:space="preserve" text-anchor="middle" x="23.21" y="-155.45" font-family="Times,serif" font-size="14.00">6.4%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d0 -->
+    <g id="edge4" class="edge">
+    <title>d1&#45;&gt;d0</title>
+    <path fill="none" stroke="#fc4f2a" stroke-width="3" d="M116.36,-136.51C107.26,-159.26 93.73,-200.91 99.09,-237 101.66,-254.29 107.13,-272.99 112.28,-288.11"/>
+    <polygon fill="#fc4f2a" stroke="#fc4f2a" stroke-width="3" points="108.82,-288.84 115.48,-297.08 115.41,-286.48 108.82,-288.84"/>
+    <g id="a_edge4&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_12, y_12, y_12">
+    <text xml:space="preserve" text-anchor="middle" x="120.46" y="-219.95" font-family="Times,serif" font-size="14.00">y_12[0]</text>
+    <text xml:space="preserve" text-anchor="middle" x="120.46" y="-205.7" font-family="Times,serif" font-size="14.00">3.9%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d0 -->
+    <g id="edge5" class="edge">
+    <title>d1&#45;&gt;d0</title>
+    <path fill="none" stroke="#feba55" stroke-width="3" d="M128.81,-136.81C133.24,-153.18 139.39,-178.53 141.84,-201 145.03,-230.28 139.07,-263.44 133.17,-287.05"/>
+    <polygon fill="#feba55" stroke="#feba55" stroke-width="3" points="129.8,-286.09 130.58,-296.66 136.56,-287.92 129.8,-286.09"/>
+    <g id="a_edge5&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_12, y_12, y_12">
+    <text xml:space="preserve" text-anchor="middle" x="164.11" y="-219.95" font-family="Times,serif" font-size="14.00">y_12[1]</text>
+    <text xml:space="preserve" text-anchor="middle" x="164.11" y="-205.7" font-family="Times,serif" font-size="14.00">0.6%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d3 -->
+    <g id="edge6" class="edge">
+    <title>d1&#45;&gt;d3</title>
+    <path fill="none" stroke="#fc4f2a" stroke-width="3" d="M104.12,-100.77C99.25,-95.48 94.69,-89.24 92.09,-82.5 87.53,-70.68 87.53,-65.82 92.09,-54 93.04,-51.52 94.26,-49.12 95.67,-46.8"/>
+    <polygon fill="#fc4f2a" stroke="#fc4f2a" stroke-width="3" points="98.36,-49.03 101.69,-38.97 92.82,-44.77 98.36,-49.03"/>
+    <g id="a_edge6&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_14, y_14, y_14">
+    <text xml:space="preserve" text-anchor="middle" x="113.46" y="-69.2" font-family="Times,serif" font-size="14.00">y_14[0]</text>
+    <text xml:space="preserve" text-anchor="middle" x="113.46" y="-54.95" font-family="Times,serif" font-size="14.00">3.9%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d3 -->
+    <g id="edge7" class="edge">
+    <title>d1&#45;&gt;d3</title>
+    <path fill="none" stroke="#fc552c" stroke-width="3" d="M130.39,-100.3C132.21,-94.71 133.93,-88.42 134.84,-82.5 136.76,-69.98 136.76,-66.52 134.84,-54 134.64,-52.71 134.4,-51.39 134.13,-50.07"/>
+    <polygon fill="#fc552c" stroke="#fc552c" stroke-width="3" points="137.56,-49.33 131.57,-40.58 130.8,-51.15 137.56,-49.33"/>
+    <g id="a_edge7&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_14, y_14, y_14">
+    <text xml:space="preserve" text-anchor="middle" x="157.65" y="-69.2" font-family="Times,serif" font-size="14.00">y_14[1]</text>
+    <text xml:space="preserve" text-anchor="middle" x="157.65" y="-54.95" font-family="Times,serif" font-size="14.00">3.7%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2&#45;&gt;d0 -->
+    <g id="edge8" class="edge">
+    <title>d2&#45;&gt;d0</title>
+    <path fill="none" stroke="#8f0026" stroke-width="3" d="M296.34,-237.45C290.88,-251.93 281.09,-271.94 265.84,-283.5 251.71,-294.21 234.72,-301.68 217.48,-306.88"/>
+    <polygon fill="#8f0026" stroke="#8f0026" stroke-width="3" points="216.8,-303.44 208.04,-309.41 218.61,-310.2 216.8,-303.44"/>
+    <g id="a_edge8&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_32, y_32, y_32">
+    <text xml:space="preserve" text-anchor="middle" x="302.54" y="-270.2" font-family="Times,serif" font-size="14.00">y_32</text>
+    <text xml:space="preserve" text-anchor="middle" x="302.54" y="-255.95" font-family="Times,serif" font-size="14.00">8.1%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2&#45;&gt;d1 -->
+    <g id="edge9" class="edge">
+    <title>d2&#45;&gt;d1</title>
+    <path fill="none" stroke="#800026" stroke-width="3" d="M272.84,-201.96C243.53,-185.74 197.98,-160.53 164.95,-142.25"/>
+    <polygon fill="#800026" stroke="#800026" stroke-width="3" points="166.94,-139.35 156.5,-137.57 163.55,-145.48 166.94,-139.35"/>
+    <g id="a_edge9&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiStructure&#39;&#10;&#10;y_31, y_31, y_31">
+    <text xml:space="preserve" text-anchor="middle" x="248.64" y="-169.7" font-family="Times,serif" font-size="14.00">y_31</text>
+    <text xml:space="preserve" text-anchor="middle" x="248.64" y="-155.45" font-family="Times,serif" font-size="14.00">8.5%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2&#45;&gt;d3 -->
+    <g id="edge10" class="edge">
+    <title>d2&#45;&gt;d3</title>
+    <path fill="none" stroke="#f84528" stroke-width="3" d="M293.48,-200.76C286.87,-187.68 277.07,-169.46 266.84,-154.5 233.97,-106.45 227.17,-91.72 182.84,-54 177.86,-49.76 172.3,-45.73 166.64,-42.01"/>
+    <polygon fill="#f84528" stroke="#f84528" stroke-width="3" points="168.49,-39.04 158.14,-36.79 164.83,-45.01 168.49,-39.04"/>
+    <g id="a_edge10&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_34, y_34, y_34">
+    <text xml:space="preserve" text-anchor="middle" x="268.66" y="-119.45" font-family="Times,serif" font-size="14.00">y_34</text>
+    <text xml:space="preserve" text-anchor="middle" x="268.66" y="-105.2" font-family="Times,serif" font-size="14.00">4.2%</text>
+    </a>
+    </g>
+    </g>
+    </g>
+    </svg>
+
+</div>
+
+<!-- GENERATED FROM PYTHON SOURCE LINES 93-97 -->
+
+<p>We can also draw where the uncertainty enters the process,
+here the uncertain variables <code>x_2</code> and <code>x_3</code> above the disciplines,
+and which outputs of interest it reaches,
+here the range <code>y_4</code> below the disciplines:</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 97-104 -->
+
+<div class="highlight"><pre><span></span><code><span class="n">uncertain_coupling_graph</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span>
+    <span class="n">edge_encoding</span><span class="o">=</span><span class="n">ColorEncodingSettings</span><span class="p">(),</span>
+    <span class="n">show_values</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">input_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"x_2"</span><span class="p">,</span> <span class="s2">"x_3"</span><span class="p">],</span>
+    <span class="n">output_names</span><span class="o">=</span><span class="p">[</span><span class="s2">"y_4"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<div class="output_subarea output_html rendered_html output_result">
+    <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+    <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+     "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+    <!-- Generated by graphviz version 13.1.2 (20250808.2320)
+     -->
+    <!-- Pages: 1 -->
+    <svg width="387pt" height="515pt"
+     viewBox="0.00 0.00 387.00 515.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 510.75)">
+    <polygon fill="white" stroke="none" points="-4,4 -4,-510.75 383.29,-510.75 383.29,4 -4,4"/>
+    <text xml:space="preserve" text-anchor="middle" x="189.65" y="-489.45" font-family="Times,serif" font-size="14.00">QCD of the variables</text>
+    <!-- d0 -->
+    <g id="node1" class="node">
+    <title>d0</title>
+    <ellipse fill="white" stroke="black" cx="124.86" cy="-393" rx="90.79" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="124.86" y="-386.82" font-family="Times,serif" font-size="14.00">SobieskiAerodynamics</text>
+    </g>
+    <!-- d1 -->
+    <g id="node2" class="node">
+    <title>d1</title>
+    <ellipse fill="white" stroke="black" cx="123.86" cy="-192" rx="72.19" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="123.86" y="-185.82" font-family="Times,serif" font-size="14.00">SobieskiStructure</text>
+    </g>
+    <!-- d0&#45;&gt;d1 -->
+    <g id="edge1" class="edge">
+    <title>d0&#45;&gt;d1</title>
+    <path fill="none" stroke="#fd7e38" stroke-width="3" d="M94.02,-375.71C71.73,-361.85 43.81,-339.56 33.61,-310.5 20.28,-272.54 41.14,-255.11 70.86,-228 75.05,-224.18 79.69,-220.48 84.44,-217.01"/>
+    <polygon fill="#fd7e38" stroke="#fd7e38" stroke-width="3" points="86.23,-220.02 92.5,-211.48 82.27,-214.25 86.23,-220.02"/>
+    <g id="a_edge1&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiStructure&#39;&#10;&#10;y_21, y_21, y_21">
+    <text xml:space="preserve" text-anchor="middle" x="48.23" y="-293.45" font-family="Times,serif" font-size="14.00">y_21</text>
+    <text xml:space="preserve" text-anchor="middle" x="48.23" y="-279.2" font-family="Times,serif" font-size="14.00">3.9%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2 -->
+    <g id="node3" class="node">
+    <title>d2</title>
+    <ellipse fill="white" stroke="black" cx="301.86" cy="-292.5" rx="77.44" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="301.86" y="-286.32" font-family="Times,serif" font-size="14.00">SobieskiPropulsion</text>
+    </g>
+    <!-- d0&#45;&gt;d2 -->
+    <g id="edge2" class="edge">
+    <title>d0&#45;&gt;d2</title>
+    <path fill="none" stroke="#e1191d" stroke-width="3" d="M152.42,-375.54C160.88,-370.04 170.02,-363.61 177.86,-357 191.14,-345.8 190.09,-338.04 204.61,-328.5 214.79,-321.81 226.42,-316.2 238.01,-311.58"/>
+    <polygon fill="#e1191d" stroke="#e1191d" stroke-width="3" points="239.07,-314.92 247.24,-308.17 236.65,-308.35 239.07,-314.92"/>
+    <g id="a_edge2&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiPropulsion&#39;&#10;&#10;y_23, y_23, y_23">
+    <text xml:space="preserve" text-anchor="middle" x="219.23" y="-343.7" font-family="Times,serif" font-size="14.00">y_23</text>
+    <text xml:space="preserve" text-anchor="middle" x="219.23" y="-329.45" font-family="Times,serif" font-size="14.00">8.1%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d3 -->
+    <g id="node4" class="node">
+    <title>d3</title>
+    <ellipse fill="white" stroke="black" cx="123.86" cy="-91.5" rx="68.37" ry="18"/>
+    <text xml:space="preserve" text-anchor="middle" x="123.86" y="-85.33" font-family="Times,serif" font-size="14.00">SobieskiMission</text>
+    </g>
+    <!-- d0&#45;&gt;d3 -->
+    <g id="edge3" class="edge">
+    <title>d0&#45;&gt;d3</title>
+    <path fill="none" stroke="#f43d25" stroke-width="3" d="M70.91,-378.09C59.43,-373.02 48.26,-366.19 39.86,-357 0.04,-313.47 -7.84,-284.65 8.61,-228 21.95,-182.05 61.36,-142.09 90.39,-117.7"/>
+    <polygon fill="#f43d25" stroke="#f43d25" stroke-width="3" points="92.23,-120.71 97.79,-111.69 87.82,-115.27 92.23,-120.71"/>
+    <g id="a_edge3&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_24, y_24, y_24">
+    <text xml:space="preserve" text-anchor="middle" x="23.23" y="-243.2" font-family="Times,serif" font-size="14.00">y_24</text>
+    <text xml:space="preserve" text-anchor="middle" x="23.23" y="-228.95" font-family="Times,serif" font-size="14.00">6.4%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d0 -->
+    <g id="edge4" class="edge">
+    <title>d1&#45;&gt;d0</title>
+    <path fill="none" stroke="#fd7e38" stroke-width="3" d="M116.32,-210.02C107.15,-232.78 93.55,-274.44 99.11,-310.5 101.76,-327.73 107.4,-346.3 112.73,-361.36"/>
+    <polygon fill="#fd7e38" stroke="#fd7e38" stroke-width="3" points="109.29,-362.15 116.05,-370.31 115.85,-359.72 109.29,-362.15"/>
+    <g id="a_edge4&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_12, y_12, y_12">
+    <text xml:space="preserve" text-anchor="middle" x="120.48" y="-293.45" font-family="Times,serif" font-size="14.00">y_12[0]</text>
+    <text xml:space="preserve" text-anchor="middle" x="120.48" y="-279.2" font-family="Times,serif" font-size="14.00">3.9%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d0 -->
+    <g id="edge5" class="edge">
+    <title>d1&#45;&gt;d0</title>
+    <path fill="none" stroke="#feba55" stroke-width="3" d="M128.83,-210.31C133.26,-226.68 139.41,-252.03 141.86,-274.5 145.07,-303.91 139.33,-337.29 133.67,-360.93"/>
+    <polygon fill="#feba55" stroke="#feba55" stroke-width="3" points="130.31,-359.97 131.2,-370.53 137.09,-361.72 130.31,-359.97"/>
+    <g id="a_edge5&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_12, y_12, y_12">
+    <text xml:space="preserve" text-anchor="middle" x="164.16" y="-293.45" font-family="Times,serif" font-size="14.00">y_12[1]</text>
+    <text xml:space="preserve" text-anchor="middle" x="164.16" y="-279.2" font-family="Times,serif" font-size="14.00">0.6%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d3 -->
+    <g id="edge6" class="edge">
+    <title>d1&#45;&gt;d3</title>
+    <path fill="none" stroke="#fd7e38" stroke-width="3" d="M104.14,-174.27C99.27,-168.98 94.71,-162.74 92.11,-156 87.55,-144.18 87.55,-139.32 92.11,-127.5 93.06,-125.02 94.28,-122.62 95.69,-120.3"/>
+    <polygon fill="#fd7e38" stroke="#fd7e38" stroke-width="3" points="98.38,-122.53 101.71,-112.47 92.83,-118.27 98.38,-122.53"/>
+    <g id="a_edge6&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_14, y_14, y_14">
+    <text xml:space="preserve" text-anchor="middle" x="113.48" y="-142.7" font-family="Times,serif" font-size="14.00">y_14[0]</text>
+    <text xml:space="preserve" text-anchor="middle" x="113.48" y="-128.45" font-family="Times,serif" font-size="14.00">3.9%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d1&#45;&gt;d3 -->
+    <g id="edge7" class="edge">
+    <title>d1&#45;&gt;d3</title>
+    <path fill="none" stroke="#fd8239" stroke-width="3" d="M130.41,-173.8C132.23,-168.21 133.95,-161.92 134.86,-156 136.78,-143.48 136.78,-140.02 134.86,-127.5 134.66,-126.21 134.42,-124.89 134.15,-123.57"/>
+    <polygon fill="#fd8239" stroke="#fd8239" stroke-width="3" points="137.58,-122.83 131.59,-114.08 130.82,-124.65 137.58,-122.83"/>
+    <g id="a_edge7&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiStructure&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_14, y_14, y_14">
+    <text xml:space="preserve" text-anchor="middle" x="157.67" y="-142.7" font-family="Times,serif" font-size="14.00">y_14[1]</text>
+    <text xml:space="preserve" text-anchor="middle" x="157.67" y="-128.45" font-family="Times,serif" font-size="14.00">3.7%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2&#45;&gt;d0 -->
+    <g id="edge8" class="edge">
+    <title>d2&#45;&gt;d0</title>
+    <path fill="none" stroke="#e1191d" stroke-width="3" d="M279.67,-310.23C272.7,-315.8 265.14,-322.19 258.61,-328.5 246.54,-340.15 247.86,-347.76 233.86,-357 223.08,-364.11 210.74,-369.87 198.34,-374.5"/>
+    <polygon fill="#e1191d" stroke="#e1191d" stroke-width="3" points="197.55,-371.07 189.22,-377.63 199.82,-377.7 197.55,-371.07"/>
+    <g id="a_edge8&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;y_32, y_32, y_32">
+    <text xml:space="preserve" text-anchor="middle" x="273.23" y="-343.7" font-family="Times,serif" font-size="14.00">y_32</text>
+    <text xml:space="preserve" text-anchor="middle" x="273.23" y="-329.45" font-family="Times,serif" font-size="14.00">8.1%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2&#45;&gt;d1 -->
+    <g id="edge9" class="edge">
+    <title>d2&#45;&gt;d1</title>
+    <path fill="none" stroke="#da141e" stroke-width="3" d="M272.86,-275.46C243.55,-259.24 198,-234.03 164.97,-215.75"/>
+    <polygon fill="#da141e" stroke="#da141e" stroke-width="3" points="166.96,-212.85 156.52,-211.07 163.57,-218.98 166.96,-212.85"/>
+    <g id="a_edge9&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiStructure&#39;&#10;&#10;y_31, y_31, y_31">
+    <text xml:space="preserve" text-anchor="middle" x="248.66" y="-243.2" font-family="Times,serif" font-size="14.00">y_31</text>
+    <text xml:space="preserve" text-anchor="middle" x="248.66" y="-228.95" font-family="Times,serif" font-size="14.00">8.5%</text>
+    </a>
+    </g>
+    </g>
+    <!-- d2&#45;&gt;d3 -->
+    <g id="edge10" class="edge">
+    <title>d2&#45;&gt;d3</title>
+    <path fill="none" stroke="#fd7636" stroke-width="3" d="M293.5,-274.26C286.89,-261.18 277.09,-242.96 266.86,-228 233.99,-179.95 227.19,-165.22 182.86,-127.5 177.88,-123.26 172.32,-119.23 166.66,-115.51"/>
+    <polygon fill="#fd7636" stroke="#fd7636" stroke-width="3" points="168.51,-112.54 158.16,-110.29 164.85,-118.51 168.51,-112.54"/>
+    <g id="a_edge10&#45;label"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_34, y_34, y_34">
+    <text xml:space="preserve" text-anchor="middle" x="268.68" y="-192.95" font-family="Times,serif" font-size="14.00">y_34</text>
+    <text xml:space="preserve" text-anchor="middle" x="268.68" y="-178.7" font-family="Times,serif" font-size="14.00">4.2%</text>
+    </a>
+    </g>
+    </g>
+    <!-- out0 -->
+    <g id="node7" class="node">
+    <title>out0</title>
+    <polygon fill="white" stroke="black" points="150.86,-36.5 96.86,-36.5 96.86,0 150.86,0 150.86,-36.5"/>
+    <text xml:space="preserve" text-anchor="middle" x="123.86" y="-19.2" font-family="Times,serif" font-size="14.00">y_4</text>
+    <text xml:space="preserve" text-anchor="middle" x="123.86" y="-4.95" font-family="Times,serif" font-size="14.00">12.6%</text>
+    </g>
+    <!-- d3&#45;&gt;out0 -->
+    <g id="edge13" class="edge">
+    <title>d3&#45;&gt;out0</title>
+    <g id="a_edge13"><a xlink:title="Global name, Name in discipline &#39;SobieskiMission&#39;&#10;&#10;y_4, y_4">
+    <path fill="none" stroke="#800026" stroke-width="3" d="M123.86,-73.25C123.86,-66.61 123.86,-58.8 123.86,-51.21"/>
+    <polygon fill="#800026" stroke="#800026" stroke-width="3" points="127.36,-51.37 123.86,-41.37 120.36,-51.37 127.36,-51.37"/>
+    </a>
+    </g>
+    </g>
+    <!-- in0 -->
+    <g id="node5" class="node">
+    <title>in0</title>
+    <polygon fill="lightblue" stroke="black" points="151.86,-484.5 97.86,-484.5 97.86,-448 151.86,-448 151.86,-484.5"/>
+    <text xml:space="preserve" text-anchor="middle" x="124.86" y="-467.2" font-family="Times,serif" font-size="14.00">x_2</text>
+    <text xml:space="preserve" text-anchor="middle" x="124.86" y="-452.95" font-family="Times,serif" font-size="14.00">2.5%</text>
+    </g>
+    <!-- in0&#45;&gt;d0 -->
+    <g id="edge11" class="edge">
+    <title>in0&#45;&gt;d0</title>
+    <g id="a_edge11"><a xlink:title="Global name, Name in discipline &#39;SobieskiAerodynamics&#39;&#10;&#10;x_2, x_2">
+    <path fill="none" stroke="#fd9a42" stroke-width="3" d="M124.86,-447.64C124.86,-440.99 124.86,-433.22 124.86,-425.68"/>
+    <polygon fill="#fd9a42" stroke="#fd9a42" stroke-width="3" points="128.36,-425.95 124.86,-415.95 121.36,-425.95 128.36,-425.95"/>
+    </a>
+    </g>
+    </g>
+    <!-- in1 -->
+    <g id="node6" class="node">
+    <title>in1</title>
+    <polygon fill="lightblue" stroke="black" points="328.86,-484.5 274.86,-484.5 274.86,-448 328.86,-448 328.86,-484.5"/>
+    <text xml:space="preserve" text-anchor="middle" x="301.86" y="-467.2" font-family="Times,serif" font-size="14.00">x_3</text>
+    <text xml:space="preserve" text-anchor="middle" x="301.86" y="-452.95" font-family="Times,serif" font-size="14.00">2.5%</text>
+    </g>
+    <!-- in1&#45;&gt;d2 -->
+    <g id="edge12" class="edge">
+    <title>in1&#45;&gt;d2</title>
+    <g id="a_edge12"><a xlink:title="Global name, Name in discipline &#39;SobieskiPropulsion&#39;&#10;&#10;x_3, x_3">
+    <path fill="none" stroke="#fd9a42" stroke-width="3" d="M301.86,-447.52C301.86,-418.7 301.86,-361.31 301.86,-325.3"/>
+    <polygon fill="#fd9a42" stroke="#fd9a42" stroke-width="3" points="305.36,-325.42 301.86,-315.42 298.36,-325.42 305.36,-325.42"/>
+    </a>
+    </g>
+    </g>
+    </g>
+    </svg>
+
+</div>
+
+<!-- GENERATED FROM PYTHON SOURCE LINES 105-106 -->
+
+<p>The values of the dispersions are also available:</p>
+<!-- GENERATED FROM PYTHON SOURCE LINES 106-107 -->
+
+<div class="highlight"><pre><span></span><code><span class="n">uncertain_coupling_graph</span><span class="o">.</span><span class="n">compute_dispersions</span><span class="p">()</span>
+</code></pre></div>
+<p class="mkd-glr-script-out">Out:</p>
+<div class="mkd-glr-script-out-disp highlight"><pre><span></span><code><span class="o">{</span><span class="s1">'g_1'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.77797071,<span class="w"> </span><span class="m">0</span>.37724776,<span class="w"> </span><span class="m">0</span>.23887037,<span class="w"> </span><span class="m">0</span>.17313549,<span class="w"> </span><span class="m">0</span>.13500106,
+<span class="w">       </span><span class="m">0</span>.03823083,<span class="w"> </span><span class="m">0</span>.04698596<span class="o">])</span>,<span class="w"> </span><span class="s1">'g_2'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">3923</span>.46668216<span class="o">])</span>,<span class="w"> </span><span class="s1">'g_3'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.07753294,<span class="w"> </span><span class="m">0</span>.25319033,<span class="w"> </span><span class="m">6</span>.76792208,<span class="w"> </span><span class="m">0</span>.02463321<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_1'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.03908574,<span class="w"> </span><span class="m">0</span>.03744244,<span class="w"> </span><span class="m">0</span>.00557365<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_11'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.04159015<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_12'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.03908574,<span class="w"> </span><span class="m">0</span>.00557365<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_14'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.03908574,<span class="w"> </span><span class="m">0</span>.03744244<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_2'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.03908583,<span class="w"> </span><span class="m">0</span>.08053626,<span class="w"> </span><span class="m">0</span>.0640977<span class="w"> </span><span class="o">])</span>,<span class="w"> </span><span class="s1">'y_21'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.03908583<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_23'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.08053626<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_24'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.0640977<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_3'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.04191846,<span class="w"> </span><span class="m">0</span>.0848416<span class="w"> </span>,<span class="w"> </span><span class="m">0</span>.08081939<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_31'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.0848416<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_32'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.08081939<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_34'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.04191846<span class="o">])</span>,<span class="w"> </span><span class="s1">'y_4'</span>:<span class="w"> </span>array<span class="o">([</span><span class="m">0</span>.12584131<span class="o">])}</span>
+</code></pre></div>
+<p><strong>Total running time of the script:</strong> ( 0 minutes  0.993 seconds)</p>
 <div id="download_links"></div>
 
 <p><a class="md-button center" href=".././plot_sobieski_coupling_graph.py"><span aria-hidden="true" class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32v210.7l-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7zM64 320c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64h320c35.3 0 64-28.7 64-64v-32c0-35.3-28.7-64-64-64h-46.9l-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48"/></svg></span> Download Python source code: plot_sobieski_coupling_graph.py</a></p>

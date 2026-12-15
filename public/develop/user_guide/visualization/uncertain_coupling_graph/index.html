@@ -1262,6 +1262,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7118,6 +7129,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7182,6 +7204,9 @@ is not comparable with the graph of all the coupling variables.</p>
 <p>A node connected only by ultra-thin edges
 will therefore be judged to be very insensitive
 to uncertain inputs.</p>
+<p>A coupling variable with a zero or undefined dispersion,
+e.g. a constant coupling variable,
+is drawn with a gray dashed edge of minimum thickness.</p>
 <h3 id="dispersion-measures">Dispersion measures<a class="headerlink" href="#dispersion-measures" title="Permanent link">&para;</a></h3>
 <p>The dispersion of a coupling variable is computed using a
 <a class="autorefs autorefs-internal" title="            DispersionMeasure" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.DispersionMeasure">DispersionMeasure</a>.
@@ -7258,13 +7283,128 @@ e.g. <code>OT_MONTE_CARLO_Settings(n_samples=100)</code>,
 to the method
 <a class="autorefs autorefs-internal" title="            sample" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample">sample()</a>.</p>
 <p>At the drawing stage,
-the string argument <code>dispersion_measure</code>
-allows to change the dispersion measure (QCD by default).</p>
+the argument <code>dispersion_measure</code>
+allows to change the dispersion measure (QCD by default),
+e.g. <code>"CV"</code>,
+or to pass a function computing the dispersion of a variable
+from its sample shaped as <code>(n_samples, size)</code>,
+e.g. <code>lambda x: x.std(0)</code>.
+The title of the graph names the dispersion measure;
+the argument <code>title</code> changes it
+and an empty string removes it.</p>
 <p>It is also possible to filter some coupling variables
-with the argument <code>variable_names</code> (all coupling variables are displayed by default).</p>
-<p>Lastly,
-the float argument <code>maximum_thickness</code> can be used
-to set the maximum edge thickness.</p>
+with the argument <code>coupling_names</code> (all coupling variables are displayed by default).</p>
+<p>The maximum edge thickness (5 by default)
+and the minimum one (0.1 by default),
+which is also that of the degenerate couplings,
+can be set with
+<code>edge_encoding=ThicknessEncodingSettings(maximum_thickness=..., minimum_thickness=...)</code>,
+see <a class="autorefs autorefs-internal" title="            ThicknessEncodingSettings" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings">ThicknessEncodingSettings</a>.
+The settings of the edge encodings are imported from the module of the graph:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">gemseo_umdo.visualization.uncertain_coupling_graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColorEncodingSettings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gemseo_umdo.visualization.uncertain_coupling_graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ThicknessEncodingSettings</span>
+</code></pre></div>
+<p>The following figures illustrate these options
+on a toy problem with three disciplines <code>D1</code>, <code>D2</code> and <code>D3</code>
+and two Gaussian uncertain variables
+<span class="arithmatex">\(u_1\sim\mathcal{N}(1,0.05^2)\)</span> and <span class="arithmatex">\(u_2\sim\mathcal{N}(1,0.03^2)\)</span>,
+sampled 200 times
+and drawn with the CV:</p>
+<ul>
+<li><span class="arithmatex">\(y_1=u_1\)</span>, <span class="arithmatex">\(y_4=\sqrt{u_2}\)</span> and <span class="arithmatex">\(y_5=y_1u_2\)</span>,
+  whose CVs are between 1.5 % and 6 %,</li>
+<li><span class="arithmatex">\(y_2=2\)</span>, which is constant,</li>
+<li><span class="arithmatex">\(y_3=0\)</span>, which is identically zero,</li>
+<li><span class="arithmatex">\(g=y_1+y_4-1.95\)</span>, a margin whose zero is a threshold.</li>
+</ul>
+<p><img alt="Uncertain coupling graph with the thickness encoding" src="../../../images/uncertain_coupling_graph_thickness.png" /></p>
+<p><em><code>graph.draw(dispersion_measure="CV")</code>:
+the constant coupling <span class="arithmatex">\(y_2\)</span> and the zero coupling <span class="arithmatex">\(y_3\)</span>
+are drawn with gray dashed edges,
+and the large CV of the margin <span class="arithmatex">\(g\)</span> (about 105 %)
+makes the other edges thin.</em></p>
+<p>When the dispersions span less than a decade,
+the thicknesses are hard to rank by eye
+and the color reads better:
+<code>edge_encoding</code> set to
+<a class="autorefs autorefs-internal" title="            ColorEncodingSettings" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings">ColorEncodingSettings</a>
+draws edges of constant thickness (<code>thickness</code>, 3 by default)
+whose color is given by the dispersion on the matplotlib colormap <code>color_map</code>,
+with a logarithmic scale if <code>log_scale</code> is <code>True</code>.
+The default colormap <code>"YlOrRd"</code> goes from yellow to red,
+so that the most dispersed couplings are the darkest
+and stand out on the white background;
+the field <code>color_map_range</code> sets the part of the colormap that is used,
+<span class="arithmatex">\([0.35, 1]\)</span> by default,
+which leaves out its lightest colors
+on which the least dispersed couplings would vanish.
+The argument <code>show_values</code> writes the dispersions
+under the names of the coupling variables,
+so that the graph can be read without a legend.</p>
+<p><img alt="Uncertain coupling graph with the color encoding" src="../../../images/uncertain_coupling_graph_color.png" /></p>
+<p><em><code>graph.draw(dispersion_measure="CV", edge_encoding=ColorEncodingSettings(), show_values=True)</code>:
+the CVs are written in the labels,
+but the margin <span class="arithmatex">\(g\)</span> still stretches the color scale.</em></p>
+<p>The coupling variables with a zero or undefined dispersion
+can be left out with <code>show_degenerate_couplings=False</code>.
+A standardized dispersion below <code>degeneracy_threshold</code> (<span class="arithmatex">\(10^{-6}\)</span> by default)
+is also considered as zero,
+e.g. the CV of a constant output computed with round-off errors
+or that of an output computed by an MDA up to its tolerance:
+otherwise,
+it would be drawn as a real coupling
+and would stretch the logarithmic color scale.</p>
+<p>The CV and the QCD are relative,
+so they are meaningless for a quantity whose zero is a threshold
+rather than a physical zero,
+e.g. a constraint margin <span class="arithmatex">\(g=y-y_{\max}\)</span>:
+its standardized dispersion depends on an arbitrary origin
+and can stretch the scale of the other variables.
+The argument <code>absolute_spread_names</code> lists such variables,
+whose absolute spread is drawn instead,
+namely the standard deviation for the CV
+and the interquartile range for the QCD;
+their edges are dotted,
+labeled with the value of the absolute spread
+and left out of the scale of the other variables.</p>
+<p><img alt="Uncertain coupling graph with an absolute spread" src="../../../images/uncertain_coupling_graph_absolute_spread.png" /></p>
+<p><em><code>graph.draw(dispersion_measure="CV", edge_encoding=ColorEncodingSettings(), show_values=True, absolute_spread_names=["g"])</code>:
+the margin <span class="arithmatex">\(g\)</span> is drawn dotted with its standard deviation,
+so that the CVs between 1.5 % and 6 % span the colormap.</em></p>
+<p>The coupling graph shows how the uncertainty propagates between the disciplines.
+To also show where it enters the process
+and which outputs of interest it reaches,
+the argument <code>input_names</code> draws uncertain variables
+as nodes above the disciplines,
+with an edge to each discipline that has them as inputs,
+and the argument <code>output_names</code> draws variables of interest,
+e.g. the objective and the constraints of a design problem,
+as nodes below the disciplines,
+with an edge from each discipline that computes them.
+These edges encode the dispersions of these variables
+on the same scale as the coupling variables,
+and the dispersion of a scalar variable is written in its node
+when <code>show_values</code> is <code>True</code>.</p>
+<p><img alt="Uncertain coupling graph with input and output variables" src="../../../images/uncertain_coupling_graph_inputs_outputs.png" /></p>
+<p><em><code>graph.draw(dispersion_measure="CV", edge_encoding=ColorEncodingSettings(), show_values=True, absolute_spread_names=["g"], input_names=["u1", "u2"], output_names=["g", "z"])</code>:
+the uncertain variables <span class="arithmatex">\(u_1\)</span> and <span class="arithmatex">\(u_2\)</span> enter <code>D1</code> and <code>D2</code>
+and the output <span class="arithmatex">\(z\)</span> is computed by <code>D3</code>.</em></p>
+<h3 id="values">Values<a class="headerlink" href="#values" title="Permanent link">&para;</a></h3>
+<p>The method
+<a class="autorefs autorefs-internal" title="            compute_dispersions" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions">compute_dispersions()</a>
+returns the dispersions, made non-negative,
+of variables of interest or uncertain variables,
+as encoded by
+<a class="autorefs autorefs-internal" title="            draw" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">draw()</a>,
+for a report, a table or a test:</p>
+<div class="highlight"><pre><span></span><code><span class="n">dispersions</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">compute_dispersions</span><span class="p">(</span><span class="s2">"CV"</span><span class="p">)</span>
+</code></pre></div>
+<p>The method
+<a class="autorefs autorefs-internal" title="            to_dataset" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.to_dataset">to_dataset()</a>
+returns the samples of the uncertain variables and of the variables of interest,
+gathered from all the calls to
+<a class="autorefs autorefs-internal" title="            sample" href="../../../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample">sample()</a>,
+to estimate other statistics without sampling again.</p>
 <div class="footnote">
 <hr />
 <ol>

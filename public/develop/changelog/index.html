@@ -8075,9 +8075,81 @@ and this project adheres to
   e.g. <code>from gemseo_umdo.statistic import Margin_Settings</code>,
   and the U-scenarios from <a class="autorefs autorefs-internal" title="            scenario" href="../reference/gemseo_umdo/scenario/#gemseo_umdo.scenario">gemseo_umdo.scenario</a>,
   e.g. <code>from gemseo_umdo.scenario import UMDOScenario</code>.</li>
+<li><a class="autorefs autorefs-internal" title="            compute_dispersions" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions">UncertainCouplingGraph.compute_dispersions()</a>
+  returns the component-wise dispersions, made non-negative,
+  of the variables of interest and of the uncertain variables,
+  as encoded by
+  <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">draw()</a>,
+  e.g. for a report or a table,
+  and <a class="autorefs autorefs-internal" title="            to_dataset" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.to_dataset">UncertainCouplingGraph.to_dataset()</a>
+  the samples of the uncertain variables and of the variables of interest,
+  e.g. to estimate other statistics without sampling again.</li>
+<li>The argument <code>dispersion_measure</code> of
+  <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  can be a
+  <a class="autorefs autorefs-internal" title="            DispersionFunction
+
+
+  
+      module-attribute
+  " href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.DispersionFunction">DispersionFunction</a>,
+  computing the dispersion of a variable from its sample.</li>
+<li><a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  can encode the dispersion by the color of the edges
+  instead of their thickness,
+  which reads better when the dispersions span less than a decade,
+  with its argument <code>edge_encoding</code> set to
+  <a class="autorefs autorefs-internal" title="            ColorEncodingSettings" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.ColorEncodingSettings">ColorEncodingSettings</a>,
+  on the part <code>color_map_range</code> (default: <code>(0.35, 1.0)</code>)
+  of the matplotlib colormap <code>color_map</code> (default: <code>"YlOrRd"</code>),
+  from the least to the most dispersed coupling,
+  with edges of thickness <code>thickness</code> (default: 3),
+  and with a logarithmic scale if <code>log_scale</code> is <code>True</code>;
+  it writes the dispersions under the names of the coupling variables
+  if <code>show_values</code> is <code>True</code>;
+  its argument <code>title</code> sets the title of the graph,
+  an empty string drawing none.</li>
+<li>The argument <code>absolute_spread_names</code> of
+  <a class="autorefs autorefs-internal" title="            compute_dispersions" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions">UncertainCouplingGraph.compute_dispersions()</a>
+  and
+  <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  lists the variables whose absolute spread is used
+  instead of their standardized dispersion,
+  namely the standard deviation instead of the coefficient of variation
+  and the interquartile range instead of the quartile coefficient of dispersion,
+  e.g. for a constraint margin whose zero is a threshold;
+  <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">draw()</a>
+  draws their edges dotted, labeled with their absolute spread
+  and off the scale of the other variables.</li>
+<li>The arguments <code>input_names</code> and <code>output_names</code> of
+  <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  draw uncertain variables as nodes above the disciplines
+  and variables of interest,
+  e.g. the objective and the constraints of a design problem,
+  as nodes below the disciplines,
+  with edges encoding their dispersions on the same scale as the coupling variables;
+  <a class="autorefs autorefs-internal" title="            compute_dispersions" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions">UncertainCouplingGraph.compute_dispersions()</a>
+  computes the dispersions of uncertain variables too.</li>
+<li>The argument <code>show_degenerate_couplings</code> (default: <code>True</code>) of
+  <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  is whether to draw the components whose dispersion is zero or undefined
+  with gray dashed edges, at most as thick as the other ones,
+  or to leave them out,
+  and its argument <code>degeneracy_threshold</code> (default: <code>1e-6</code>)
+  is the standardized dispersion below which a component is considered as such,
+  e.g. a constant component computed with round-off errors.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>BREAKING CHANGE:
+  the argument <code>maximum_thickness</code> of
+  <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  moved to
+  <a class="autorefs autorefs-internal" title="            ThicknessEncodingSettings" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings">ThicknessEncodingSettings</a>,
+  the default value of its argument <code>edge_encoding</code>,
+  and accepts a positive float;
+  use <code>draw(edge_encoding=ThicknessEncodingSettings(maximum_thickness=10.0))</code>
+  instead of <code>draw(maximum_thickness=10)</code>.</li>
 <li>BREAKING CHANGE:
   <a class="autorefs autorefs-internal" title="            SobolGraph" href="../reference/gemseo_umdo/visualization/sobol_graph/#gemseo_umdo.visualization.sobol_graph.SobolGraph">SobolGraph</a>
   is no longer a graph but holds the Sobol' indices,
@@ -8113,6 +8185,11 @@ and this project adheres to
   The nodes are named <code>"d&lt;i&gt;"</code> for the discipline at position <code>i</code>,
   as described in <a class="autorefs autorefs-external" href="https://gemseo.gitlab.io/dev/gemseo/develop/reference/gemseo/post/graph/#gemseo.post.graph.draw_coupling_graph">draw_coupling_graph()</a>,
   and the edges show the tooltips of the coupling variables.</li>
+<li><a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  draws a title naming the dispersion measure by default,
+  e.g. <code>"CV of the coupling variables"</code>,
+  or <code>"CV of the variables"</code> when input or output variables are drawn;
+  pass <code>title=""</code> to draw none.</li>
 <li><a class="autorefs autorefs-internal" title="            AdvancedBeamRandomSpace" href="../reference/gemseo_umdo/problem/beam_model/advanced_random_space/#gemseo_umdo.problem.beam_model.advanced_random_space.AdvancedBeamRandomSpace">AdvancedBeamRandomSpace</a>
   raises a <code>ValueError</code>
   when a name in <code>nominal_values</code> or in the dispersions is not an uncertain variable,
@@ -8358,17 +8435,27 @@ and this project adheres to
   a U-scenario whose driver requires this Jacobian
   raises it before executing the driver, so before sampling the disciplines.</li>
 <li>BREAKING CHANGE:
+  the argument <code>variable_names</code> of
   <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
-  raises a <code>ValueError</code> naming the variables of interest
-  that were not defined at instantiation;
+  was renamed to <code>coupling_names</code>,
+  as it selects the coupling variables drawn as edges between disciplines,
+  the input and output variables being selected with <code>input_names</code> and <code>output_names</code>;
+  it raises a <code>ValueError</code> naming the variables
+  that are not variables of interest defined at instantiation;
   previously, such a variable was ignored if it was not a coupling variable
   and raised a <code>KeyError</code> otherwise.</li>
 <li><a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
-  scales the thickness of the edges by the largest finite absolute dispersion,
-  so that the most dispersed coupling is drawn with <code>maximum_thickness</code>;
-  previously, the thickness was the dispersion times <code>maximum_thickness</code>,
-  which could exceed <code>maximum_thickness</code>
-  as a dispersion measure can be greater than 1.</li>
+  scales the thickness of the edges by the largest finite dispersion,
+  made non-negative,
+  so that the most dispersed coupling is drawn with the maximum thickness
+  and the other non-degenerate couplings with a thickness of at least
+  <code>minimum_thickness</code> (default: 0.1), a field of
+  <a class="autorefs autorefs-internal" title="            ThicknessEncodingSettings" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings">ThicknessEncodingSettings</a>;
+  previously, the thickness was the dispersion times the maximum thickness,
+  which could exceed the maximum thickness
+  as a dispersion measure can be greater than 1;
+  the default maximum thickness is 5 instead of 30,
+  which was too thick for the most dispersed coupling.</li>
 </ul>
 <h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -8452,6 +8539,10 @@ and this project adheres to
   previously, this iterable was exhausted at instantiation
   and <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">draw()</a>
   drew no edge.</li>
+<li><a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
+  raises a <code>ValueError</code>
+  when <code>dispersion_measure</code> is not the name of a dispersion measure;
+  previously, it raised a <code>KeyError</code>.</li>
 <li>The sampling-based U-MDO formulations sample the disciplines once per design point
   to estimate the objective and the constraints,
   instead of 1 + number of constraints times
@@ -8654,9 +8745,14 @@ and this project adheres to
 <li><a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
   draws an edge of maximum thickness for an infinite dispersion,
   e.g. the coefficient of variation of a non-constant component whose mean is zero,
-  and an edge of zero thickness for an undefined dispersion,
-  e.g. the coefficient of variation of a component equal to zero;
-  previously, the thickness of this edge was <code>inf</code> or <code>nan</code>.</li>
+  and a thin gray dashed edge for a zero or undefined dispersion,
+  e.g. a constant component
+  or the coefficient of variation of a component equal to zero,
+  or for a standardized dispersion below <code>degeneracy_threshold</code> (default: <code>1e-6</code>),
+  e.g. the round-off error of a constant component,
+  or leaves it out with <code>show_degenerate_couplings=False</code>;
+  previously, the thickness of these edges was <code>inf</code>, <code>0</code> or <code>nan</code>,
+  and the label of an edge of zero or undefined thickness was drawn without its line.</li>
 </ul>
 <h2 id="version-430-october-2025">Version 4.3.0 (October 2025)<a class="headerlink" href="#version-430-october-2025" title="Permanent link">&para;</a></h2>
 <h3 id="added_1">Added<a class="headerlink" href="#added_1" title="Permanent link">&para;</a></h3>
