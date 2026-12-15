@@ -78,7 +78,9 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     def estimate_statistic(self, *args: RealArray) -> RealArray:
         """
         Args:
-            *args: The statistics of the PCE named in `arg_names`, in this order,
+            *args: The statistics of the PCE named in
+                [arg_names][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.arg_names],
+                in this order,
                 each one being an array of shape `(output_size,)`.
         """  # noqa: D205 D212 D415
 
@@ -86,7 +88,9 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
         """
         Args:
             *args: The Jacobians of the statistics of the PCE
-                named in `arg_names`, in this order,
+                named in
+                [arg_names][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.arg_names],
+                in this order,
                 with respect to the design variables,
                 each one being an array of shape `(output_size, n_design_variables)`.
         """  # noqa: D205 D212 D415
