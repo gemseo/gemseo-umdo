@@ -67,7 +67,8 @@ DispersionFunction: TypeAlias = Callable[[RealArray], RealArray | float]
 
 It takes the sample of a variable, shaped as `(n_samples, size)`,
 and returns its dispersion, shaped as `(size,)`,
-or as any shape with `size` elements, e.g. a scalar for a variable of size 1.
+or as any shape with `size` elements,
+e.g. a scalar for a variable of size 1.
 """
 
 
@@ -105,7 +106,7 @@ class UncertainCouplingGraph:
     The values of the dispersions are given by
     [compute_dispersions()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.compute_dispersions]
     and the samples by
-    [dataset][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.dataset],
+    [to_dataset()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.to_dataset],
     e.g. to estimate other statistics without sampling again.
 
     If you want to improve the estimations of the statistics,
@@ -153,14 +154,16 @@ class UncertainCouplingGraph:
         """
         self.__scenario.execute(algorithm_settings)
 
-    @property
-    def dataset(self) -> Dataset:
-        """The samples of the uncertain variables and of the variables of interest.
+    def to_dataset(self) -> Dataset:
+        """Return the samples of the uncertain variables and variables of interest.
 
         They gather the samples of all the calls to
         [sample()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample],
         the uncertain variables in the group `"inputs"`
         and the variables of interest in the group `"outputs"`.
+
+        Returns:
+            The samples.
 
         Raises:
             ValueError: When the multidisciplinary system has not been sampled.
@@ -259,7 +262,7 @@ class UncertainCouplingGraph:
             raise ValueError(msg)
 
         # The dataset is read first to check that the system has been sampled.
-        dataset = self.dataset
+        dataset = self.to_dataset()
         if not variable_names:
             return {}
 
@@ -408,7 +411,8 @@ class UncertainCouplingGraph:
                 e.g. a constant component
                 or, for the coefficient of variation,
                 a component identically equal to zero,
-                with thin gray dashed edges.
+                with gray dashed edges
+                that are at most as thick as the other ones.
                 Otherwise, leave them out,
                 as well as the nodes of the input and output variables
                 whose components are all degenerate.
@@ -559,6 +563,12 @@ class UncertainCouplingGraph:
         largest_measure = max(positive_finite_measures, default=1.0)
         smallest_measure = min(positive_finite_measures, default=1.0)
 
+        degenerate_edge_attributes = {
+            "color": "gray",
+            "penwidth": f"{edge_encoding._degenerate_thickness:g}",
+            "style": "dashed",
+        }
+
         def add_value(label: str, name: str, value: float, is_degenerate: bool) -> str:
             """Add the value of a dispersion to a label if it is to be shown.
 
@@ -622,7 +632,7 @@ class UncertainCouplingGraph:
                     if not show_degenerate_couplings:
                         continue
 
-                    attributes = _degenerate_edge_attributes
+                    attributes = degenerate_edge_attributes
                 elif name in spread_names:
                     attributes = _absolute_spread_edge_attributes
                 else:
@@ -734,7 +744,7 @@ _input_node_attributes: Final[dict[str, str]] = {
 """The attributes of the node of an input variable.
 
 The nodes are filled, in white by default, by
-[draw_coupling_graph()][gemseo.post.graph.draw_coupling_graph].
+`gemseo.post.graph.draw_coupling_graph`.
 """
 
 _output_node_attributes: Final[dict[str, str]] = {"shape": "box"}
@@ -745,10 +755,3 @@ _absolute_spread_edge_attributes: Final[dict[str, str]] = {
     "style": "dotted",
 }
 """The attributes of the edge of a component whose absolute spread is drawn."""
-
-_degenerate_edge_attributes: Final[dict[str, str]] = {
-    "color": "gray",
-    "penwidth": "1",
-    "style": "dashed",
-}
-"""The attributes of the edge of a component with a zero or undefined dispersion."""

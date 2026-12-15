@@ -49,16 +49,22 @@ are at least `minimum_thickness` thick.""",
         description="""The minimum thickness of a line,
 given to the edges of the non-degenerate components
 whose dispersion is small,
-so that they remain visible.
+so that they remain visible,
+and to the edges of the degenerate components.
 
 If it is greater than `maximum_thickness`,
 use `maximum_thickness`.""",
     )
 
+    @property
+    def _degenerate_thickness(self) -> float:
+        return min(self.minimum_thickness, self.maximum_thickness)
+
     def _get_edge_attributes(  # noqa: D102
         self, value: float, smallest_value: float, largest_value: float
     ) -> dict[str, str]:
         level = compute_level(value, 0.0, largest_value)
-        minimum_thickness = min(self.minimum_thickness, self.maximum_thickness)
-        thickness = max(round(level * self.maximum_thickness, 2), minimum_thickness)
+        thickness = max(
+            round(level * self.maximum_thickness, 2), self._degenerate_thickness
+        )
         return {"penwidth": str(thickness)}

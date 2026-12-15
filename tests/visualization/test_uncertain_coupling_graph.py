@@ -33,6 +33,7 @@ from graphviz import Digraph
 from matplotlib import colormaps
 from matplotlib.colors import to_hex
 from numpy import array
+from numpy import nan
 from numpy import sqrt
 from numpy.testing import assert_allclose
 from numpy.testing import assert_array_equal
@@ -137,9 +138,9 @@ def toy_graph() -> UncertainCouplingGraph:
     return graph
 
 
-def test_dataset(toy_graph):
-    """Check that the dataset gathers the samples of all the calls to sample()."""
-    dataset = toy_graph.dataset
+def test_to_dataset(toy_graph):
+    """Check that to_dataset() gathers the samples of all the calls to sample()."""
+    dataset = toy_graph.to_dataset()
     assert set(dataset.get_variable_names("inputs")) == {"u"}
     assert set(dataset.get_variable_names("outputs")) == {"a", "b", "z"}
     assert_array_equal(
@@ -148,70 +149,76 @@ def test_dataset(toy_graph):
 
 
 @pytest.mark.parametrize(
-    ("dispersion_measure", "expected"),
-    [
-        (UncertainCouplingGraph.DispersionMeasure.CV, sqrt(1.25) / 2.5),
-        (UncertainCouplingGraph.DispersionMeasure.QCD, 0.3),
-        (lambda x: x.min(0) - x.max(0), 3.0),
-        (lambda x: float(x.min() - x.max()), 3.0),
-    ],
-    ids=["CV", "QCD", "callable", "callable_scalar"],
-)
-def test_compute_dispersions(toy_graph, dispersion_measure, expected):
-    """Check the absolute dispersions.
-
-    The dispersions of b = -u and the opposite of the range are negative
-    before taking their absolute values.
-    A scalar returned by a function for a variable of size 1 is made 1-d.
-    """
-    dispersions = toy_graph.compute_dispersions(dispersion_measure)
-    assert dispersions.keys() == {"a", "b", "z"}
-    for name in ["a", "b"]:
-        assert_allclose(dispersions[name], [expected], rtol=1e-12, atol=0.0)
-
-
-@pytest.mark.parametrize(
-    ("dispersion_measure", "variable_names", "absolute_spread_names", "expected"),
+    ("kwargs", "expected"),
     [
         (
-            UncertainCouplingGraph.DispersionMeasure.CV,
-            ["a", "b"],
-            ["b", "z"],
+            {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV},
+            {"a": sqrt(1.25) / 2.5, "b": sqrt(1.25) / 2.5, "z": nan},
+        ),
+        (
+            {"dispersion_measure": UncertainCouplingGraph.DispersionMeasure.QCD},
+            {"a": 0.3, "b": 0.3, "z": nan},
+        ),
+        (
+            {"dispersion_measure": lambda x: x.min(0) - x.max(0)},
+            {"a": 3.0, "b": 3.0, "z": 0.0},
+        ),
+        (
+            {"dispersion_measure": lambda x: float(x.min() - x.max())},
+            {"a": 3.0, "b": 3.0, "z": 0.0},
+        ),
+        (
+            {
+                "dispersion_measure": UncertainCouplingGraph.DispersionMeasure.CV,
+                "variable_names": ["a", "b"],
+                "absolute_spread_names": ["b", "z"],
+            },
             {"a": sqrt(1.25) / 2.5, "b": sqrt(1.25)},
         ),
         (
-            UncertainCouplingGraph.DispersionMeasure.QCD,
-            ["a", "b"],
-            ["b", "z"],
+            {
+                "dispersion_measure": UncertainCouplingGraph.DispersionMeasure.QCD,
+                "variable_names": ["a", "b"],
+                "absolute_spread_names": ["b", "z"],
+            },
             {"a": 0.3, "b": 1.5},
         ),
-        (UncertainCouplingGraph.DispersionMeasure.QCD, ["b"], ["b"], {"b": 1.5}),
-        (UncertainCouplingGraph.DispersionMeasure.QCD, ["u"], [], {"u": 0.3}),
-        (lambda x: x.max(0) - x.min(0), ["a"], ["b"], {"a": 3.0}),
+        ({"variable_names": ["b"], "absolute_spread_names": ["b"]}, {"b": 1.5}),
+        ({"variable_names": ["u"]}, {"u": 0.3}),
+        (
+            {
+                "dispersion_measure": lambda x: x.max(0) - x.min(0),
+                "variable_names": ["a"],
+                "absolute_spread_names": ["b"],
+            },
+            {"a": 3.0},
+        ),
     ],
     ids=[
         "CV",
         "QCD",
+        "callable",
+        "callable_scalar",
+        "CV_absolute_spread",
+        "QCD_absolute_spread",
         "absolute_spread_only",
         "uncertain_variable",
         "callable_without_absolute_spread",
     ],
 )
-def test_compute_dispersions_with_absolute_spread(
-    toy_graph, dispersion_measure, variable_names, absolute_spread_names, expected
-):
-    """Check the absolute spread of b, i.e. its standard deviation or its IQR.
+def test_compute_dispersions(toy_graph, kwargs, expected):
+    """Check the dispersions.
 
-    The absolute spread of z is ignored as z is not among the variable names.
-    The uncertain variable u can be selected.
-    The absolute spread of a variable that is not computed is ignored
+    The dispersions of b = -u and the opposite of the range are negative
+    before taking their absolute values.
+    The standardized dispersions of z = a + b = 0 are undefined.
+    A scalar returned by a function for a variable of size 1 is made 1-d.
+    The absolute spread of b is its standard deviation or its IQR.
+    The absolute spread of a variable that is not computed is ignored,
     even when a function computes the dispersion.
+    The uncertain variable u can be selected.
     """
-    dispersions = toy_graph.compute_dispersions(
-        dispersion_measure,
-        variable_names=variable_names,
-        absolute_spread_names=absolute_spread_names,
-    )
+    dispersions = toy_graph.compute_dispersions(**kwargs)
     assert dispersions.keys() == expected.keys()
     for name, value in expected.items():
         assert_allclose(dispersions[name], [value], rtol=1e-12, atol=0.0)
@@ -255,6 +262,11 @@ def test_compute_dispersions_error(toy_graph, kwargs, snapshot):
             "show_degenerate_couplings": False,
         },
         {"coupling_names": ["a"], "output_names": ["b"]},
+        {"output_names": ["z"], "edge_encoding": ColorEncodingSettings()},
+        {
+            "output_names": ["z"],
+            "edge_encoding": ColorEncodingSettings(thickness=0.5),
+        },
     ],
     ids=[
         "absolute_spread",
@@ -263,15 +275,19 @@ def test_compute_dispersions_error(toy_graph, kwargs, snapshot):
         "inputs_outputs",
         "inputs_outputs_without_degenerate",
         "output_coupling_not_of_interest",
+        "color_degenerate",
+        "thin_color_degenerate",
     ],
 )
 def test_draw_toy_graph(toy_graph, kwargs, snapshot):
     """Check the graph drawn by draw() for the toy problem.
 
     The absolute spread of b is drawn with a dotted edge labeled with its value
-    and left out of the scale, so a is drawn with the maximum thickness.
+    and left out of the scale,
+    so a is drawn with the maximum thickness.
     The output z = a + b = 0 is degenerate,
     so its node is left out with its edge when the degenerate couplings are not shown.
+    Its edge is never thicker than the edges encoding a dispersion.
     An output coupling left out of the coupling names, e.g. b,
     is drawn as an output variable but not as a coupling between D1 and D2.
     """
@@ -288,11 +304,12 @@ def test_draw_toy_graph(toy_graph, kwargs, snapshot):
     ],
     ids=["default", "zero", "callable_measure"],
 )
-def test_degeneracy_threshold(degeneracy_threshold, dispersion_measure, snapshot):
+def test_draw_degeneracy_threshold(degeneracy_threshold, dispersion_measure, snapshot):
     """Check the threshold below which a standardized dispersion is degenerate.
 
     The CV of c is about 1e-9, e.g. the round-off error of a constant output,
-    so c is degenerate with the default threshold, but not with a zero threshold
+    so c is degenerate with the default threshold,
+    but not with a zero threshold
     nor with a dispersion computed by a function.
     """
     uncertain_coupling_graph = _create_graph(
@@ -315,22 +332,22 @@ def test_compute_dispersions_with_variable_names(toy_graph):
 @pytest.mark.parametrize(
     "use_samples",
     [
-        lambda graph: graph.dataset,
+        UncertainCouplingGraph.to_dataset,
         UncertainCouplingGraph.compute_dispersions,
         lambda graph: graph.compute_dispersions(variable_names=()),
         UncertainCouplingGraph.draw,
         lambda graph: graph.draw(coupling_names=()),
     ],
     ids=[
-        "dataset",
+        "to_dataset",
         "compute_dispersions",
         "compute_dispersions_without_variables",
         "draw",
         "draw_without_variables",
     ],
 )
-def test_without_samples(disciplines, uncertain_space, use_samples, snapshot):
-    """Check that the samples are required."""
+def test_sample_required(disciplines, uncertain_space, use_samples, snapshot):
+    """Check that sample() must be called before using the samples."""
     uncertain_coupling_graph = UncertainCouplingGraph(disciplines, uncertain_space)
     with assert_exception(ValueError, snapshot):
         use_samples(uncertain_coupling_graph)
@@ -400,7 +417,7 @@ def test_draw(uncertain_coupling_graph, kwargs, snapshot):
     [(["a", "b", "c"], {"a": 1.0, "c": 0.0}), (["b"], {"b": 1.0})],
     ids=["several", "single"],
 )
-def test_color_map_range_bounds(log_scale, coupling_names, expected_levels):
+def test_draw_color_map_range_bounds(log_scale, coupling_names, expected_levels):
     """Check the colors of the least and most dispersed couplings.
 
     The CVs of a = u, b = u + 1 and c = u + 2 are distinct,
@@ -449,6 +466,7 @@ def test_draw_error(toy_graph, kwargs, snapshot):
         lambda: ThicknessEncodingSettings(maximum_thickness=0.0),
         lambda: ThicknessEncodingSettings(minimum_thickness=-0.1),
         lambda: ColorEncodingSettings(thickness=0.0),
+        lambda: ColorEncodingSettings(color_map="YlOrRed"),
         lambda: ColorEncodingSettings(color_map_range=(-0.1, 1.0)),
         lambda: ColorEncodingSettings(color_map_range=(0.8, 0.2)),
         lambda: ColorEncodingSettings(color_map_range=(0.0, 1.1)),
@@ -457,6 +475,7 @@ def test_draw_error(toy_graph, kwargs, snapshot):
         "zero_maximum_thickness",
         "negative_minimum_thickness",
         "zero_thickness",
+        "unknown_color_map",
         "negative_lower",
         "reversed",
         "upper_above_1",

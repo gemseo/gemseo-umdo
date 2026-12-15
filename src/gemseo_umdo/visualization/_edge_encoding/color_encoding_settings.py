@@ -79,6 +79,29 @@ on a white background.""",
 with a logarithmic scale.""",
     )
 
+    @field_validator("color_map")
+    @classmethod
+    def _check_color_map(cls, color_map: str) -> str:
+        """Check that the colormap is known by matplotlib.
+
+        Args:
+            color_map: The name of the colormap.
+
+        Returns:
+            The name of the colormap.
+
+        Raises:
+            ValueError: When the colormap is unknown.
+        """
+        if color_map not in colormaps:
+            msg = (
+                "The colormap must be one of those listed by "
+                f"list(matplotlib.colormaps); got {color_map!r}."
+            )
+            raise ValueError(msg)
+
+        return color_map
+
     @field_validator("color_map_range")
     @classmethod
     def _check_color_map_range(
@@ -110,6 +133,10 @@ with a logarithmic scale.""",
     def _colormap(self) -> Colormap:
         """The matplotlib colormap, looked up once as the settings are frozen."""
         return colormaps[self.color_map]
+
+    @property
+    def _degenerate_thickness(self) -> float:
+        return min(1.0, self.thickness)
 
     def _get_edge_attributes(  # noqa: D102
         self, value: float, smallest_value: float, largest_value: float

@@ -46,7 +46,7 @@ to uncertain inputs.
 
 A coupling variable with a zero or undefined dispersion,
 e.g. a constant coupling variable,
-is drawn with a thin gray dashed edge.
+is drawn with a gray dashed edge of minimum thickness.
 
 ### Dispersion measures
 
@@ -159,7 +159,8 @@ It is also possible to filter some coupling variables
 with the argument `coupling_names` (all coupling variables are displayed by default).
 
 The maximum edge thickness (5 by default)
-and the minimum one of the non-degenerate couplings (0.1 by default)
+and the minimum one (0.1 by default),
+which is also that of the degenerate couplings,
 can be set with
 `edge_encoding=ThicknessEncodingSettings(maximum_thickness=..., minimum_thickness=...)`,
 see [ThicknessEncodingSettings][gemseo_umdo.visualization.uncertain_coupling_graph.ThicknessEncodingSettings].
@@ -281,8 +282,8 @@ for a report, a table or a test:
 dispersions = graph.compute_dispersions("CV")
 ```
 
-The property
-[dataset][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.dataset]
+The method
+[to_dataset()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.to_dataset]
 returns the samples of the uncertain variables and of the variables of interest,
 gathered from all the calls to
 [sample()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.sample],

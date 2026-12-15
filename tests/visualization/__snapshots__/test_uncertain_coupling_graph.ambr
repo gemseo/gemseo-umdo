@@ -17,57 +17,6 @@
 # name: test_compute_dispersions_error[unknown_variable_name]
   "The variables must be among the uncertain variables and the variables of interest defined at instantiation; got unknown ones: 'foo'."
 # ---
-# name: test_degeneracy_threshold[callable_measure]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d0 -> d1 [label="c\n8.16e-10" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  c, c, c" penwidth=0.1]
-  	d0 -> d1 [label="y\n0.408" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  y, y, y" penwidth=5.0]
-  	label="Dispersion of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
-# name: test_degeneracy_threshold[default]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d0 -> d1 [label=c color=gray labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  c, c, c" penwidth=1 style=dashed]
-  	d0 -> d1 [label="y\n40.8%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  y, y, y" penwidth=5.0]
-  	label="CV of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
-# name: test_degeneracy_threshold[zero]
-  '''
-  digraph {
-  	node [fillcolor=white style=filled]
-  	d0 [label=D1]
-  	d1 [label=D2]
-  	d0 -> d1 [label="c\n0.0%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  c, c, c" penwidth=0.1]
-  	d0 -> d1 [label="y\n40.8%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
-  
-  y, y, y" penwidth=5.0]
-  	label="CV of the coupling variables" labelloc=t
-  }
-  
-  '''
-# ---
 # name: test_draw[callable_measure]
   '''
   digraph {
@@ -952,6 +901,57 @@
   
   '''
 # ---
+# name: test_draw_degeneracy_threshold[callable_measure]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d0 -> d1 [label="c\n8.16e-10" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  c, c, c" penwidth=0.1]
+  	d0 -> d1 [label="y\n0.408" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  y, y, y" penwidth=5.0]
+  	label="Dispersion of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw_degeneracy_threshold[default]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d0 -> d1 [label=c color=gray labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  c, c, c" penwidth=0.1 style=dashed]
+  	d0 -> d1 [label="y\n40.8%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  y, y, y" penwidth=5.0]
+  	label="CV of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
+# name: test_draw_degeneracy_threshold[zero]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	d0 -> d1 [label="c\n0.0%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  c, c, c" penwidth=0.1]
+  	d0 -> d1 [label="y\n40.8%" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  y, y, y" penwidth=5.0]
+  	label="CV of the coupling variables" labelloc=t
+  }
+  
+  '''
+# ---
 # name: test_draw_error[coupling_not_of_interest]
   "The coupling variables must be among the variables of interest defined at instantiation; got unknown ones: 'foo'."
 # ---
@@ -1012,6 +1012,30 @@
   
   '''
 # ---
+# name: test_draw_toy_graph[color_degenerate]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	subgraph sink_nodes {
+  		rank=sink
+  		out0 [label=z shape=box]
+  	}
+  	d0 -> d1 [label=a color="#800026" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=3]
+  	d0 -> d1 [label=b color="#800026" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  b, b, b" penwidth=3]
+  	d1 -> out0 [color=gray edgetooltip="Global name, Name in discipline 'D2'
+  
+  z, z" penwidth=1 style=dashed]
+  	label="QCD of the variables" labelloc=t
+  }
+  
+  '''
+# ---
 # name: test_draw_toy_graph[inputs_outputs]
   '''
   digraph {
@@ -1037,7 +1061,7 @@
   u, u" penwidth=5.0]
   	d1 -> out0 [color=gray edgetooltip="Global name, Name in discipline 'D2'
   
-  z, z" penwidth=1 style=dashed]
+  z, z" penwidth=0.1 style=dashed]
   	label="QCD of the variables" labelloc=t
   }
   
@@ -1088,6 +1112,30 @@
   
   '''
 # ---
+# name: test_draw_toy_graph[thin_color_degenerate]
+  '''
+  digraph {
+  	node [fillcolor=white style=filled]
+  	d0 [label=D1]
+  	d1 [label=D2]
+  	subgraph sink_nodes {
+  		rank=sink
+  		out0 [label=z shape=box]
+  	}
+  	d0 -> d1 [label=a color="#800026" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  a, a, a" penwidth=0.5]
+  	d0 -> d1 [label=b color="#800026" labeltooltip="Global name, Name in discipline 'D1', Name in discipline 'D2'
+  
+  b, b, b" penwidth=0.5]
+  	d1 -> out0 [color=gray edgetooltip="Global name, Name in discipline 'D2'
+  
+  z, z" penwidth=0.5 style=dashed]
+  	label="QCD of the variables" labelloc=t
+  }
+  
+  '''
+# ---
 # name: test_edge_encoding_settings_error[negative_lower]
   '''
   1 validation error for ColorEncodingSettings
@@ -1109,6 +1157,14 @@
   1 validation error for ColorEncodingSettings
   color_map_range
     Value error, The range of the colormap must be an interval of [0, 1]; got (0.8, 0.2). [type=value_error, input_value=(0.8, 0.2), input_type=tuple]
+      For further information visit https://errors.pydantic.dev/X.Y/v/value_error
+  '''
+# ---
+# name: test_edge_encoding_settings_error[unknown_color_map]
+  '''
+  1 validation error for ColorEncodingSettings
+  color_map
+    Value error, The colormap must be one of those listed by list(matplotlib.colormaps); got 'YlOrRed'. [type=value_error, input_value='YlOrRed', input_type=str]
       For further information visit https://errors.pydantic.dev/X.Y/v/value_error
   '''
 # ---
@@ -1183,7 +1239,7 @@
   y, y, y" penwidth=5.0]
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
-  w, w, w" penwidth=1 style=dashed]
+  w, w, w" penwidth=0.1 style=dashed]
   	label="CV of the coupling variables" labelloc=t
   }
   
@@ -1228,7 +1284,7 @@
   y, y, y" penwidth=5.0]
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
-  w, w, w" penwidth=1 style=dashed]
+  w, w, w" penwidth=0.1 style=dashed]
   	label="QCD of the coupling variables" labelloc=t
   }
   
@@ -1261,7 +1317,7 @@
   y, y, y" penwidth=10.0]
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
-  w, w, w" penwidth=1 style=dashed]
+  w, w, w" penwidth=0.1 style=dashed]
   	label="CV of the coupling variables" labelloc=t
   }
   
@@ -1294,7 +1350,7 @@
   y, y, y" penwidth=10.0]
   	d1 -> d2 [label=w color=gray labeltooltip="Global name, Name in discipline 'D2', Name in discipline 'D3'
   
-  w, w, w" penwidth=1 style=dashed]
+  w, w, w" penwidth=0.1 style=dashed]
   	label="QCD of the coupling variables" labelloc=t
   }
   
@@ -1348,6 +1404,21 @@
   
   '''
 # ---
+# name: test_sample_required[compute_dispersions]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_sample_required[compute_dispersions_without_variables]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_sample_required[draw]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_sample_required[draw_without_variables]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
+# name: test_sample_required[to_dataset]
+  'The multidisciplinary system must be sampled with sample() before using its samples.'
+# ---
 # name: test_self_coupled
   '''
   digraph {
@@ -1384,19 +1455,4 @@
   }
   
   '''
-# ---
-# name: test_without_samples[compute_dispersions]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
-# name: test_without_samples[compute_dispersions_without_variables]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
-# name: test_without_samples[dataset]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
-# name: test_without_samples[draw]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
-# ---
-# name: test_without_samples[draw_without_variables]
-  'The multidisciplinary system must be sampled with sample() before using its samples.'
 # ---

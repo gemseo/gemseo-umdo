@@ -20,7 +20,6 @@ from abc import abstractmethod
 from typing import TYPE_CHECKING
 
 from gemseo.util.pydantic import BasePydanticModel
-from pydantic import ConfigDict
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,14 +52,20 @@ def compute_level(
     return (transform(value) - offset) / scale
 
 
-class BaseEdgeEncodingSettings(BasePydanticModel):
+class BaseEdgeEncodingSettings(BasePydanticModel, frozen=True):
     """The settings of an encoding of the dispersions by the edges.
 
     They are frozen,
     so that an instance can be shared, e.g. as a default value.
     """
 
-    model_config = ConfigDict(frozen=True)
+    @property
+    @abstractmethod
+    def _degenerate_thickness(self) -> float:
+        """The thickness of the edges of the degenerate components.
+
+        It is at most the thickness of any edge encoding a dispersion.
+        """
 
     @abstractmethod
     def _get_edge_attributes(
