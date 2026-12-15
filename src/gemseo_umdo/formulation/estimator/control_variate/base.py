@@ -34,10 +34,6 @@ class BaseControlVariateEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     The statistic is estimated from samples of the output
     and from a surrogate model used as control variate,
     namely a first-order Taylor polynomial or a regressor.
-
-    A subclass implements
-    `estimate_statistic(evaluations, mean, variance, some_predictions,
-    many_predictions)`.
     """
 
     @abstractmethod

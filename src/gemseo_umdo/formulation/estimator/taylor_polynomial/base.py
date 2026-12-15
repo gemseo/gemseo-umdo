@@ -37,8 +37,6 @@ class BaseTaylorPolynomialEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     the constructor takes the uncertain space before the settings;
     the standard deviations of the uncertain variables
     are stored in `_standard_deviations`.
-
-    A subclass implements `estimate_statistic(func, jac, hess)`.
     """
 
     _standard_deviations: RealArray

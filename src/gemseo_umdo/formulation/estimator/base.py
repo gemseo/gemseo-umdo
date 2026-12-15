@@ -40,21 +40,14 @@ class BaseStatisticEstimator(
 ):
     """The base statistic estimator for U-MDO formulations.
 
-    A statistic `X` is estimated by a class `X`
-    deriving from the base estimator of a statistic estimation technique,
-    e.g.
-    [BaseSamplingEstimator][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator],
-    and parametrized by the settings of the statistic,
-    e.g. `class X(BaseSamplingEstimator[X_Settings])`.
-    The constructor receives these settings as argument `settings`,
-    stored in `_settings`.
-
-    The estimator implements `estimate_statistic`
-    and, when
-    [can_compute_jacobian][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.can_compute_jacobian]
-    is `True`,
-    `compute_jacobian`,
-    whose arguments depend on the statistic estimation technique.
+    An estimator of a statistic `X` derives
+    from the base estimator of a statistic estimation technique,
+    parametrized by the settings of the statistic,
+    e.g. `class X(BaseSamplingEstimator[X_Settings])`,
+    and reads them from `_settings`.
+    It implements `estimate_statistic`
+    and, when `can_compute_jacobian` is `True`, `compute_jacobian`,
+    whose arguments depend on the technique.
     """
 
     can_compute_jacobian: ClassVar[bool] = False

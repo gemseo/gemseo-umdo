@@ -39,10 +39,7 @@ class BaseSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     are also the ones of this technique,
     the samples being predictions of the surrogate model.
 
-    A subclass implements `estimate_statistic(samples)`
-    and, optionally,
-    `compute_jacobian(samples, jac_samples)`.
-    It can also override `min_n_samples`,
+    A subclass can override `min_n_samples`,
     e.g. 2 for a variance.
     """
 
