@@ -95,6 +95,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from gemseo.discipline import Discipline
+    from gemseo.util.typing import RealArray
     from gemseo.util.typing import StrKeyMapping
     from numpy import ndarray
 
@@ -1942,3 +1943,28 @@ def test_unused_constraint_not_referenced(create_sampling):
     del constraint
     gc.collect()
     assert statistic_function() is None
+
+
+class _EstimatorWithoutCreateEstimator(BaseIterativeSamplingEstimator[Mean_Settings]):
+    """An iterative estimator missing the hook `_create_estimator`."""
+
+    def _get_estimation(self) -> RealArray:
+        return array([0.0])
+
+
+class _EstimatorWithoutGetEstimation(BaseIterativeSamplingEstimator[Mean_Settings]):
+    """An iterative estimator missing the hook `_get_estimation`."""
+
+    def _create_estimator(self, size: int) -> None:
+        self._estimator = mock.Mock()
+
+
+@pytest.mark.parametrize(
+    "estimator_class",
+    [_EstimatorWithoutCreateEstimator, _EstimatorWithoutGetEstimation],
+)
+def test_iterative_estimator_missing_hook(estimator_class, snapshot):
+    """Check the error raised when a subclass does not implement a hook."""
+    estimator = estimator_class(Mean_Settings())
+    with assert_exception(NotImplementedError, snapshot):
+        estimator.estimate_statistic(array([1.0]))

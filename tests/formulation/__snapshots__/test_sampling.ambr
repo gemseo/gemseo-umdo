@@ -23,6 +23,12 @@
 # name: test_failed_sampling[True]
   'Failure.'
 # ---
+# name: test_iterative_estimator_missing_hook[_EstimatorWithoutCreateEstimator]
+  'The class _EstimatorWithoutCreateEstimator must implement _create_estimator.'
+# ---
+# name: test_iterative_estimator_missing_hook[_EstimatorWithoutGetEstimation]
+  'The class _EstimatorWithoutGetEstimation must implement _get_estimation.'
+# ---
 # name: test_iterative_statistic_jacobian_without_gradient[True]
   'The Jacobian of the statistics of f cannot be estimated, as f and its gradient are not available together at any sample of the uncertain variables, e.g. because their evaluation failed or the DOE algorithm does not store the Jacobian.'
 # ---

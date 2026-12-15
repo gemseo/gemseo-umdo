@@ -109,7 +109,12 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
 
         Args:
             size: The dimension of the output.
+
+        Raises:
+            NotImplementedError: When the subclass does not implement this hook.
         """
+        msg = f"The class {self.__class__.__name__} must implement _create_estimator."
+        raise NotImplementedError(msg)
 
     def _create_jac_estimator(self, size: int) -> None:
         """Create the iterative estimator of the Jacobian of the statistic.
@@ -118,13 +123,17 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
             size: The size of the Jacobian matrix.
         """
 
-    def _get_estimation(self) -> RealArray | None:
+    def _get_estimation(self) -> RealArray:
         """Return the current estimation of the statistic.
 
         Returns:
-            The current estimation of the statistic if required;
-            otherwise ``None``.
+            The current estimation of the statistic.
+
+        Raises:
+            NotImplementedError: When the subclass does not implement this hook.
         """
+        msg = f"The class {self.__class__.__name__} must implement _get_estimation."
+        raise NotImplementedError(msg)
 
     def _get_estimation_jacobian(self) -> RealArray | None:
         """Return the Jacobian of the current estimation of the statistic.
