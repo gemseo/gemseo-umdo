@@ -80,17 +80,13 @@ class BaseIterativeSamplingEstimator(BaseStatisticEstimator[StatisticSettingsT])
     _estimator: IterativeAlgorithmImplementation | None
     """The iterative estimator of the statistic.
 
-    `None` before the first call to
-    [estimate_statistic()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.estimate_statistic]
-    since the last reset.
+    `None` before the first call to `estimate_statistic()` since the last reset.
     """
 
     _jac_estimator: IterativeAlgorithmImplementation | None
     """The iterative estimator of the Jacobian of the statistic.
 
-    `None` before the first call to
-    [compute_jacobian()][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator.compute_jacobian]
-    since the last reset.
+    `None` before the first call to `compute_jacobian()` since the last reset.
     """
 
     _shape: tuple[int] | None

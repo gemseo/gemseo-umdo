@@ -121,8 +121,7 @@ class BaseStatisticEstimator(
             name: The name of the method.
             is_jacobian: Whether the method is used to estimate the Jacobian,
                 in which case the subclass can set
-                [can_compute_jacobian][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.can_compute_jacobian]
-                to `False` instead.
+                `can_compute_jacobian` to `False` instead.
 
         Raises:
             NotImplementedError: Always.
