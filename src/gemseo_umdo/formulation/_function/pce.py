@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import ClassVar
 from typing import Final
+from typing import TypeAlias
 from typing import TypeVar
 
 from gemseo.machine_learning.regression.model.factory import RegressorFactory
@@ -35,6 +36,7 @@ from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurr
 from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from collections.abc import MutableMapping
 
     from gemseo.machine_learning.regression.core.base_fce import BaseFCERegressor
@@ -58,13 +60,21 @@ _jac_key: Final[str] = "jac"
 The first part is the statistic.
 """
 
+_DataKey: TypeAlias = PCEStatistic | tuple[PCEStatistic, str] | str
+"""The type of the keys of the data.
+
+A statistic of the PCE,
+the pair identifying its Jacobian
+or the name of another item, e.g. the functional chaos expansion.
+"""
+
 
 class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
     """A function to compute a statistic from `PCE`."""
 
     _can_estimate_jacobian: ClassVar[bool] = True
 
-    def _compute_statistic_estimation(self, data: dict[Any, Any]) -> RealArray:
+    def _compute_statistic_estimation(self, data: Mapping[_DataKey, Any]) -> RealArray:
         function_name = self._output_name
         estimator = self._statistic_estimator
         return estimator.estimate_statistic(*[
@@ -72,7 +82,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
         ])
 
     def _compute_statistic_jacobian_estimation(
-        self, data: MutableMapping[Any, Any]
+        self, data: MutableMapping[_DataKey, Any]
     ) -> RealArray:
         fce = data.get(_fce_name)
         if fce is not None:
@@ -92,7 +102,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
 
     def _compute_data_for_statistic_estimation(
         self, input_data: RealArray, estimate_jacobian: bool
-    ) -> dict[Any, Any]:
+    ) -> dict[_DataKey, Any]:
         pce_formulation = self._umdo_formulation
         settings = pce_formulation._settings
         regressor_settings = settings.regressor_settings
@@ -151,7 +161,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
 
     @staticmethod
     def __store_jacobians(
-        data: MutableMapping[Any, Any],
+        data: MutableMapping[_DataKey, Any],
         fce: BaseFCERegressor,
         jac_mean: RealArray,
         jac_std: RealArray,
