@@ -49,12 +49,12 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     namely its mean, standard deviation and variance,
     estimated at the current design point.
 
-    A subclass lists in
+    A subclass must list in
     [pce_statistics][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.pce_statistics]
     the statistics of the PCE it uses,
     among the members of
     [PCEStatistic][gemseo_umdo.formulation.estimator.pce.base.PCEStatistic],
-    and implements
+    and implement
     [estimate_statistic()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.estimate_statistic]
     and
     [compute_jacobian()][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator.compute_jacobian]
@@ -75,8 +75,11 @@ class BasePCEEstimator(BaseStatisticEstimator[StatisticSettingsT]):
 
     can_compute_jacobian: ClassVar[bool] = True
 
-    pce_statistics: ClassVar[tuple[PCEStatistic, ...]] = ()
-    """The statistics of the PCE used by the estimator."""
+    pce_statistics: ClassVar[tuple[PCEStatistic, ...]]
+    """The statistics of the PCE used by the estimator.
+
+    A subclass must set this attribute, which has no default value.
+    """
 
     @abstractmethod
     def estimate_statistic(self, *args: RealArray) -> RealArray:
