@@ -24,7 +24,7 @@ and [Mean][gemseo_umdo.formulation.estimator.sampling.mean.Mean].
 To add a statistic `Foo`,
 derive an estimator `Foo` from the base estimator of each technique supporting it,
 in a module found by GEMSEO;
-see the note "Add a statistic" of the user guide.
+see the note "Add a statistic" of the [user guide][statistic-settings].
 """
 
 from __future__ import annotations
