@@ -77,4 +77,4 @@ class BaseTaylorPolynomialEstimator(BaseStatisticEstimator[StatisticSettingsT]):
                 `(output_size, n_uncertain_variables, n_uncertain_variables)`,
                 if the Taylor polynomial is of second order;
                 otherwise `None`.
-        """  # noqa: D205 D212 D415 E112
+        """  # noqa: D205 D212 D415

@@ -91,7 +91,7 @@ class BaseStatisticEstimator(
         return 1
 
     @abstractmethod
-    def estimate_statistic(self, *args: Any, **kwargs: Any) -> RealArray:  # noqa: D102
+    def estimate_statistic(self, *args: Any, **kwargs: Any) -> RealArray:
         """Estimate the statistic.
 
         Args:
@@ -102,7 +102,7 @@ class BaseStatisticEstimator(
             The estimation of the statistic.
         """
 
-    def compute_jacobian(self, *args: Any, **kwargs: Any) -> RealArray:  # noqa: D102
+    def compute_jacobian(self, *args: Any, **kwargs: Any) -> RealArray:
         """Compute the Jacobian of the statistic estimation.
 
         Args:
