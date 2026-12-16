@@ -41,15 +41,15 @@ from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
-from gemseo_umdo.formulation._estimator.control_variate.margin import Margin
-from gemseo_umdo.formulation._estimator.control_variate.mean import Mean
-from gemseo_umdo.formulation._estimator.control_variate.probability import Probability
-from gemseo_umdo.formulation._estimator.control_variate.standard_deviation import (
-    StandardDeviation,
-)
-from gemseo_umdo.formulation._estimator.control_variate.variance import Variance
 from gemseo_umdo.formulation.control_variate import ControlVariate
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
+from gemseo_umdo.formulation.estimator.control_variate.margin import Margin
+from gemseo_umdo.formulation.estimator.control_variate.mean import Mean
+from gemseo_umdo.formulation.estimator.control_variate.probability import Probability
+from gemseo_umdo.formulation.estimator.control_variate.standard_deviation import (
+    StandardDeviation,
+)
+from gemseo_umdo.formulation.estimator.control_variate.variance import Variance
 from gemseo_umdo.scenario.mdo import UMDOScenario
 from gemseo_umdo.statistic.settings.margin import Margin_Settings
 from gemseo_umdo.statistic.settings.mean import Mean_Settings
@@ -209,9 +209,9 @@ variance: Final[RealArray] = diagonal(jac @ diag(array([1.0, 2.0, 1.5])) @ jac.T
 """The variance of the regressor's output vector."""
 
 
-def test_estimate_mean(umdo_formulation):
+def test_estimate_mean():
     """Check the estimation of the mean."""
-    statistic_function = Mean(umdo_formulation.uncertain_space, Mean_Settings())
+    statistic_function = Mean(Mean_Settings())
     assert_almost_equal(
         statistic_function.estimate_statistic(
             array([[0.0, 0.0], [1.0, 2.0]]),
@@ -224,9 +224,9 @@ def test_estimate_mean(umdo_formulation):
     )
 
 
-def test_estimate_variance(umdo_formulation):
+def test_estimate_variance():
     """Check the estimation of the variance."""
-    statistic_function = Variance(umdo_formulation.uncertain_space, Variance_Settings())
+    statistic_function = Variance(Variance_Settings())
     assert_almost_equal(
         statistic_function.estimate_statistic(
             array([[0.0, 0.0], [1.0, 2.0]]),
@@ -240,11 +240,9 @@ def test_estimate_variance(umdo_formulation):
     )
 
 
-def test_estimate_standard_derivation(umdo_formulation):
+def test_estimate_standard_derivation():
     """Check the estimation of the standard deviation."""
-    statistic_function = StandardDeviation(
-        umdo_formulation.uncertain_space, StandardDeviation_Settings()
-    )
+    statistic_function = StandardDeviation(StandardDeviation_Settings())
     assert_almost_equal(
         statistic_function.estimate_statistic(
             array([[0.0, 0.0], [1.0, 2.0]]),
@@ -258,11 +256,9 @@ def test_estimate_standard_derivation(umdo_formulation):
     )
 
 
-def test_estimate_margin(umdo_formulation):
+def test_estimate_margin():
     """Check the estimation of the margin."""
-    statistic_function = Margin(
-        umdo_formulation.uncertain_space, Margin_Settings(factor=3)
-    )
+    statistic_function = Margin(Margin_Settings(factor=3))
     assert_almost_equal(
         statistic_function.estimate_statistic(
             array([[0.0, 0.0], [1.0, 2.0]]),
@@ -279,10 +275,9 @@ def test_estimate_margin(umdo_formulation):
 @pytest.mark.parametrize(
     ("greater", "result"), [(False, array([1.0, 0.5])), (True, array([0.0, 0.5]))]
 )
-def test_estimate_probability(umdo_formulation, greater, result):
+def test_estimate_probability(greater, result):
     """Check the estimation of the probability."""
     statistic_function = Probability(
-        umdo_formulation.uncertain_space,
         Probability_Settings(threshold=1.5, greater=greater),
     )
     assert_equal(

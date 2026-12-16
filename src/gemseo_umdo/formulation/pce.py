@@ -39,8 +39,8 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from gemseo_umdo.formulation._estimator.pce.factory import PCEEstimatorFactory
 from gemseo_umdo.formulation._function.pce import StatisticFunctionForPCE
+from gemseo_umdo.formulation.estimator.pce.factory import PCEEstimatorFactory
 from gemseo_umdo.formulation.pce_settings import PCE_Settings
 from gemseo_umdo.formulation.surrogate import Surrogate
 

@@ -53,7 +53,7 @@ gemseo_umdo
       base.py # Base class for statistic estimation functions
       specific_u_mdo_formulation.py # Statistic estimation functions for a U-MDO formulation
       ...
-    _estimator # Subpackage of statistic estimators
+    estimator # Subpackage of statistic estimators
       base.py # Base class for statistic estimators
       specific_u_mdo_formulation # The subpackage of statistic estimators associated with a specific U-MDO formulation
         base.py # The base class for statistic estimators associated with this U-MDO formulation
@@ -111,7 +111,8 @@ while the estimation technique is in charge to
    which are particular `ArrayFunction`s
    attached to the problem of the `BaseUMDOFormulation`.
 
-A `BaseStatisticFunction` relies on a basic functor, called `BaseStatisticEstimator`.
+A `BaseStatisticFunction` relies on a basic functor, called
+[BaseStatisticEstimator][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator].
 
 So,
 adding a new U-MDO formulation `Foo` implies to
@@ -122,7 +123,9 @@ adding a new U-MDO formulation `Foo` implies to
 - subclass `BaseUMDOFormulationSettings` to `Foo_Settings`
   (the naming convention `Foo_Settings` binds the settings to `Foo`),
 - subclass `BaseStatisticFunction` to `StatisticFunctionForFoo`,
-- subclass `BaseStatisticEstimator[T]` to `BaseFooEstimator[T]`,
+- subclass
+  [BaseStatisticEstimator][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator]`[T]`
+  to `BaseFooEstimator[T]`,
   generic in the type `T` of the settings of the statistic,
 - subclass `BaseFooEstimator` to `Mean`, `Variance`, etc.,
   e.g. `class Margin(BaseFooEstimator[Margin_Settings])`,

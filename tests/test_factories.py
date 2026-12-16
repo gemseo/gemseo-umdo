@@ -20,15 +20,15 @@ import pytest
 from gemseo.core.base_factory import BaseFactory
 
 from gemseo_umdo.discipline.noiser.factory import NoiserFactory
-from gemseo_umdo.formulation._estimator.control_variate.factory import (
+from gemseo_umdo.formulation.estimator.control_variate.factory import (
     ControlVariateEstimatorFactory,
 )
-from gemseo_umdo.formulation._estimator.iterative_sampling.factory import (
+from gemseo_umdo.formulation.estimator.iterative_sampling.factory import (
     IterativeSamplingEstimatorFactory,
 )
-from gemseo_umdo.formulation._estimator.pce.factory import PCEEstimatorFactory
-from gemseo_umdo.formulation._estimator.sampling.factory import SamplingEstimatorFactory
-from gemseo_umdo.formulation._estimator.taylor_polynomial.factory import (
+from gemseo_umdo.formulation.estimator.pce.factory import PCEEstimatorFactory
+from gemseo_umdo.formulation.estimator.sampling.factory import SamplingEstimatorFactory
+from gemseo_umdo.formulation.estimator.taylor_polynomial.factory import (
     TaylorPolynomialEstimatorFactory,
 )
 from gemseo_umdo.formulation.factory import UMDOFormulationFactory

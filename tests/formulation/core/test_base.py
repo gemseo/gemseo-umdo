@@ -18,7 +18,8 @@ import sys
 from collections import Counter
 from copy import deepcopy
 from importlib import import_module
-from textwrap import dedent
+from pathlib import Path
+from shutil import copy
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import ClassVar
@@ -42,10 +43,10 @@ from numpy import array_equal
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
-from gemseo_umdo.formulation._estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
 from gemseo_umdo.formulation.core.base import _copy_settings
+from gemseo_umdo.formulation.estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.pce_settings import PCE_Settings
 from gemseo_umdo.formulation.sampling_settings import Sampling_Settings
 from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
@@ -442,62 +443,36 @@ def test_settings_changed_after_use(
     assert_almost_equal(execute(True), execute(False))
 
 
-_user_statistic_module_name: Final[str] = "user_statistic_for_gemseo_umdo"
-"""The name of the module defining a statistic of the user."""
+_user_module_names: Final[tuple[str, str]] = ("scaled_mean", "iterative_scaled_mean")
+"""The names of the modules of the user in the directory `data`.
 
-_user_statistic_module = '''
-from __future__ import annotations
-
-from pydantic import Field
-
-from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
-from gemseo_umdo.formulation._estimator.sampling.base import (
-    BaseSamplingEstimator,
-)
-
-
-class ScaledMean_Settings(BaseStatisticSettings):
-    """The settings of a shifted and scaled mean."""
-
-    scale: float = 1.0
-
-    offsets: list[float] = Field(default_factory=list)
-
-    def make_conservative(self, from_below):
-        # A shallow copy sharing the mutable fields with these settings.
-        return self.model_copy(update={"scale": self.scale})
-
-
-# The base class is not parametrized by the settings class,
-# as the cache of typing would keep the settings class alive after the test,
-# and so registered as a subclass of BaseStatisticSettings.
-class ScaledMean(BaseSamplingEstimator):
-    """Estimator of a shifted and scaled mean."""
-
-    def estimate_statistic(self, samples):
-        return self._settings.scale * samples.mean(0) + sum(self._settings.offsets)
-
-    def compute_jacobian(self, samples, jac_samples):
-        return self._settings.scale * jac_samples.mean(0)
-'''
-"""A module defining a statistic of the user."""
+The first one defines a statistic and its sampling estimator,
+the second one its iterative sampling estimator,
+whose class has the same name as the sampling estimator.
+The note "Add a statistic" of the user guide includes their sections.
+"""
 
 
 @pytest.fixture
 def user_statistic_module(tmp_wd, monkeypatch, reset_factory) -> ModuleType:
-    """A module of the user defining a statistic, found through GEMSEO_PATH.
+    """The module of the user defining a statistic, found through GEMSEO_PATH.
 
-    The module is removed from the imported modules after the test.
+    The modules of the user are removed from the imported modules after the test.
     """
-    (tmp_wd / f"{_user_statistic_module_name}.py").write_text(
-        dedent(_user_statistic_module)
-    )
+    data_path = Path(__file__).parent / "data"
+    for module_name in _user_module_names:
+        copy(data_path / f"{module_name}.py", tmp_wd)
+
     monkeypatch.setenv("GEMSEO_PATH", str(tmp_wd))
     monkeypatch.syspath_prepend(str(tmp_wd))
-    yield import_module(_user_statistic_module_name)
-    del sys.modules[_user_statistic_module_name]
+    yield import_module(_user_module_names[0])
+    for module_name in _user_module_names:
+        sys.modules.pop(module_name, None)
 
 
+@pytest.mark.parametrize(
+    "estimate_statistics_iteratively", [False, True], ids=["at_once", "iteratively"]
+)
 @pytest.mark.parametrize(
     ("use_name", "scale", "objective_name"),
     [(False, 3.0, "scaled_mean[f; 3.0]"), (True, 1.0, "scaled_mean[f; 1.0]")],
@@ -511,37 +486,38 @@ def test_user_statistic(
     use_name,
     scale,
     objective_name,
+    estimate_statistics_iteratively,
 ):
-    """Check that a user can add a statistic with its settings and estimator.
+    """Check that a user can add a statistic with its settings and estimators.
 
-    The statistic can be set by its settings or by its name for its default settings.
+    The statistic can be set by its settings or by its name for its default settings,
+    and estimated by sampling at once or iteratively.
     """
 
-    def execute(statistic_settings):
-        scenario = UMDOScenario(
-            disciplines,
-            design_space,
-            uncertain_space,
-            statistic_estimation_settings=Sampling_Settings(
-                n_samples=10, estimate_statistics_iteratively=False
-            ),
-            formulation_settings=MDF_Settings(),
-        )
-        scenario.add_objective("f", statistic_settings)
-        scenario.execute(CustomDOE_Settings(samples=array([[1.0, 1.0, 1.0]])))
-        return scenario.formulation.problem
-
-    problem = execute(
+    scenario = UMDOScenario(
+        disciplines,
+        design_space,
+        uncertain_space,
+        statistic_estimation_settings=Sampling_Settings(
+            n_samples=10,
+            estimate_statistics_iteratively=estimate_statistics_iteratively,
+        ),
+        formulation_settings=MDF_Settings(),
+    )
+    scenario.add_objective(
+        "f",
         "ScaledMean"
         if use_name
-        else user_statistic_module.ScaledMean_Settings(scale=scale)
+        else user_statistic_module.ScaledMean_Settings(scale=scale),
     )
-    reference_problem = execute("Mean")
-    assert problem.objective.name == objective_name
-    assert_almost_equal(
-        problem.database.last_item[objective_name],
-        scale * reference_problem.database.last_item["E[f]"],
+    # The mean estimated from the same samples is the reference.
+    scenario.add_constraint("f", "Mean")
+    scenario.execute(
+        CustomDOE_Settings(samples=array([[1.0, 1.0, 1.0]]), eval_jac=True)
     )
+    data = scenario.formulation.problem.database.last_item
+    assert_almost_equal(data[objective_name], scale * data["E[f]"])
+    assert_almost_equal(data[f"@{objective_name}"], scale * data["@E[f]"])
 
 
 def _get_ids(settings: Iterable[BaseUMDOFormulationSettings]) -> list[str]:

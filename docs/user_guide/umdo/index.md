@@ -675,7 +675,7 @@ the sign of the factor of a margin is changed if necessary
 and the level $\alpha$ of a quantile is replaced by $1-\alpha$ if necessary,
 e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
 
-!!! note "Add a statistic"
+??? note "Add a statistic"
 
     A statistic `Foo` is defined by
 
@@ -685,27 +685,68 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
       and which may override
       [make_conservative()][gemseo_umdo.statistic.settings.core.base.BaseStatisticSettings.make_conservative],
     - for each statistic estimation technique supporting `Foo`,
-      an estimator class `Foo` whose constructor takes these settings
-      as argument `settings`
-      (after the uncertain space for the techniques requiring it)
-      and reads them from `self._settings`,
-      e.g. `class Foo(BaseSamplingEstimator)`
-      for [Sampling][gemseo_umdo.formulation.sampling.Sampling],
-      with `BaseSamplingEstimator` imported
-      from `gemseo_umdo.formulation._estimator.sampling.base`,
-      in a module found by GEMSEO,
-      e.g. in a directory listed in the environment variable `GEMSEO_PATH`
-      or in a GEMSEO plugin.
+      an estimator class `Foo`
+      deriving from the base estimator of this technique,
+      parametrized by `Foo_Settings`,
+      and reading the settings from `self._settings`.
 
-    The base classes of the estimators,
-    such as `BaseSamplingEstimator`,
-    are internal to gemseo-umdo
-    and may change without notice.
+    The base estimators,
+    whose documentation gives the methods to implement and their arguments,
+    are
+
+    | Technique | Base estimator |
+    |---|---|
+    | [Sampling][gemseo_umdo.formulation.sampling.Sampling] (`estimate_statistics_iteratively=False`) and [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate] | [BaseSamplingEstimator][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator] |
+    | [Sampling][gemseo_umdo.formulation.sampling.Sampling] (`estimate_statistics_iteratively=True`, the default) | [BaseIterativeSamplingEstimator][gemseo_umdo.formulation.estimator.iterative_sampling.base.BaseIterativeSamplingEstimator] |
+    | [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate] | [BaseControlVariateEstimator][gemseo_umdo.formulation.estimator.control_variate.base.BaseControlVariateEstimator] |
+    | [TaylorPolynomial][gemseo_umdo.formulation.taylor_polynomial.TaylorPolynomial] | [BaseTaylorPolynomialEstimator][gemseo_umdo.formulation.estimator.taylor_polynomial.base.BaseTaylorPolynomialEstimator] |
+    | [PCE][gemseo_umdo.formulation.pce.PCE] | [BasePCEEstimator][gemseo_umdo.formulation.estimator.pce.base.BasePCEEstimator] |
+
+    The base estimators of the sampling and PCE techniques set
+    [can_compute_jacobian][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.can_compute_jacobian]
+    to `True`:
+    an estimator deriving from one of them
+    and not implementing the Jacobian of the statistic
+    must set `can_compute_jacobian = False`;
+    the Jacobian can then be approximated by finite differences.
+
+    An estimator of a statistic requiring more than one sample,
+    e.g. a variance,
+    overrides
+    [min_n_samples][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.min_n_samples],
+    so that [Sampling][gemseo_umdo.formulation.sampling.Sampling]
+    raises an explicit error when too few samples are available.
+
+    These classes must be defined in modules found by GEMSEO,
+    e.g. in a directory listed in the environment variable `GEMSEO_PATH`
+    or in a GEMSEO plugin,
+    and not in the script using them.
+    As the estimators of the different techniques have the same name,
+    they are defined in different modules.
+
+    For example,
+    a shifted and scaled mean
+    estimated by sampling,
+    at once or iteratively,
+    is defined by the module `scaled_mean.py`:
+
+    ``` py
+    --8<-- "tests/formulation/core/data/scaled_mean.py:settings"
+
+
+    --8<-- "tests/formulation/core/data/scaled_mean.py:estimator"
+    ```
+
+    and by the module `iterative_scaled_mean.py`,
+    whose estimator updates an iterative algorithm of OpenTURNS at each sample:
+
+    ``` py
+    --8<-- "tests/formulation/core/data/iterative_scaled_mean.py:estimator"
+    ```
 
     Then, use it as any other statistic,
-    e.g. `scenario.add_objective("f", Foo_Settings(bar=1.0))`,
-    or `scenario.add_objective("f", "Foo")` for its default settings
-    when `Foo_Settings` is also defined in a module found by GEMSEO.
+    e.g. `scenario.add_objective("f", ScaledMean_Settings(scale=2.0))`,
+    or `scenario.add_objective("f", "ScaledMean")` for its default settings.
 
 ### Statistic estimation
 

@@ -125,7 +125,7 @@ variables).
 
 Each objective/constraint/observable becomes a `BaseStatisticFunction` (an
 `ArrayFunction`, in `formulation/_function/`) wrapping a statistic estimator.
-Estimators live in `formulation/_estimator/<technique>/` (base class in `base.py`), one module per statistic
+Estimators live in `formulation/estimator/<technique>/` (base class in `base.py`), one module per statistic
 (`mean.py`, `variance.py`, `standard_deviation.py`, `margin.py`, `probability.py`,
 `quantile.py`), discovered by the `BaseFactory` of that package. A statistic is set by
 a settings model of `statistic/settings/<name>.py` deriving from

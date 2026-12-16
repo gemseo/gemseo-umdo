@@ -88,7 +88,12 @@ and this project adheres to
   by deriving `Foo_Settings` from
   [BaseStatisticSettings][gemseo_umdo.statistic.settings.core.base.BaseStatisticSettings]
   and implementing an estimator `Foo` for each statistic estimation technique
-  supporting it.
+  supporting it,
+  deriving from the base estimator of this technique,
+  e.g. [BaseSamplingEstimator][gemseo_umdo.formulation.estimator.sampling.base.BaseSamplingEstimator]
+  for [Sampling][gemseo_umdo.formulation.sampling.Sampling];
+  the estimators are in the package
+  [gemseo_umdo.formulation.estimator][gemseo_umdo.formulation.estimator].
 - The settings of the U-MDO formulations can be imported from
   [gemseo_umdo.formulation][gemseo_umdo.formulation],
   e.g. `from gemseo_umdo.formulation import Sampling_Settings`,

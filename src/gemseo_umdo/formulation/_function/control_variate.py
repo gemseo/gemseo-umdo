@@ -38,7 +38,6 @@ from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 if TYPE_CHECKING:
     from gemseo.core.function.array_function import ArrayFunction
     from gemseo.optimization import OptimizationProblem
-    from gemseo.space import RandomSpace
     from gemseo.util.typing import RealArray
 
     from gemseo_umdo.formulation.control_variate import ControlVariate
@@ -94,10 +93,6 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         self.__input_mean = distribution.mean
         self.__input_variance = distribution.standard_deviation**2
         self.__problem = formulation.auxiliary_mdo_formulation.problem
-
-    @property
-    def _statistic_estimator_parameters(self) -> tuple[RandomSpace]:
-        return (self._umdo_formulation.uncertain_space,)
 
     def _compute_data_for_statistic_estimation(
         self, input_data: RealArray, estimate_jacobian: bool

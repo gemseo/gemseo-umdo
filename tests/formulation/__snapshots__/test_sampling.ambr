@@ -23,6 +23,18 @@
 # name: test_failed_sampling[True]
   'Failure.'
 # ---
+# name: test_iterative_estimator_missing_hook[_EstimatorWithoutCreateEstimator]
+  'The class _EstimatorWithoutCreateEstimator must implement _create_estimator.'
+# ---
+# name: test_iterative_estimator_missing_hook[_EstimatorWithoutCreateJacEstimator]
+  'The class _EstimatorWithoutCreateJacEstimator must implement _create_jac_estimator or set can_compute_jacobian to False.'
+# ---
+# name: test_iterative_estimator_missing_hook[_EstimatorWithoutGetEstimationJacobian]
+  'The class _EstimatorWithoutGetEstimationJacobian must implement _get_estimation_jacobian or set can_compute_jacobian to False.'
+# ---
+# name: test_iterative_estimator_missing_hook[_EstimatorWithoutGetEstimation]
+  'The class _EstimatorWithoutGetEstimation must implement _get_estimation.'
+# ---
 # name: test_iterative_statistic_jacobian_without_gradient[True]
   'The Jacobian of the statistics of f cannot be estimated, as f and its gradient are not available together at any sample of the uncertain variables, e.g. because their evaluation failed or the DOE algorithm does not store the Jacobian.'
 # ---
@@ -49,6 +61,9 @@
 # ---
 # name: test_quantile_with_iterative_estimation[create_objective]
   'The statistic \'Quantile\' cannot be estimated iteratively; use "estimate_statistics_iteratively=False".'
+# ---
+# name: test_sampling_estimator_jacobian
+  'The class BaseSamplingEstimator must implement compute_jacobian or set can_compute_jacobian to False.'
 # ---
 # name: test_statistic_jacobian_with_failing_jacobian_of_other_output
   'The Jacobian of the statistics of o cannot be estimated, as o and its gradient are not available together at any sample of the uncertain variables, e.g. because their evaluation failed or the DOE algorithm does not store the Jacobian.'
