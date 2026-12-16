@@ -53,9 +53,9 @@ from gemseo.util.logging import LoggingContext
 from gemseo.util.pydantic import create_model
 from numpy import full
 
-from gemseo_umdo.formulation._estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurrogate
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
+from gemseo_umdo.formulation.estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
 
 if TYPE_CHECKING:

@@ -46,12 +46,12 @@ from gemseo.doe.factory import DOELibraryFactory
 from gemseo.util.logging import LoggingContext
 from gemseo.util.pydantic import create_model
 
-from gemseo_umdo.formulation._estimator.iterative_sampling.factory import (
-    IterativeSamplingEstimatorFactory,
-)
-from gemseo_umdo.formulation._estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation._function.sampling import StatisticFunctionForSampling
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
+from gemseo_umdo.formulation.estimator.iterative_sampling.factory import (
+    IterativeSamplingEstimatorFactory,
+)
+from gemseo_umdo.formulation.estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.sampling_settings import Sampling_Settings
 
 if TYPE_CHECKING:

@@ -42,6 +42,7 @@ from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTNormalDistribution_Settings
 from gemseo.util.comparison import compare_dict_of_arrays
 from gemseo.util.testing.helper import assert_exception
+from gemseo.util.testing.helper import concretize_classes
 from numpy import arange
 from numpy import array
 from numpy.testing import assert_allclose
@@ -49,36 +50,36 @@ from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 from pandas._testing import assert_frame_equal
 
-from gemseo_umdo.formulation._estimator.iterative_sampling.base import (
-    BaseIterativeSamplingEstimator,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.margin import (
-    Margin as IterativeMargin,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.mean import (
-    Mean as IterativeMean,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.probability import (
-    Probability as IterativeProbability,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.standard_deviation import (
-    StandardDeviation as IterativeStandardDeviation,
-)
-from gemseo_umdo.formulation._estimator.iterative_sampling.variance import (
-    Variance as IterativeVariance,
-)
-from gemseo_umdo.formulation._estimator.sampling.base import BaseSamplingEstimator
-from gemseo_umdo.formulation._estimator.sampling.margin import Margin
-from gemseo_umdo.formulation._estimator.sampling.mean import Mean
-from gemseo_umdo.formulation._estimator.sampling.probability import Probability
-from gemseo_umdo.formulation._estimator.sampling.quantile import Quantile
-from gemseo_umdo.formulation._estimator.sampling.standard_deviation import (
-    StandardDeviation,
-)
-from gemseo_umdo.formulation._estimator.sampling.variance import Variance
 from gemseo_umdo.formulation._function import sampling as sampling_function_module
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 from gemseo_umdo.formulation._function.iterative_estimation import IterativeEstimation
+from gemseo_umdo.formulation.estimator.iterative_sampling.base import (
+    BaseIterativeSamplingEstimator,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.margin import (
+    Margin as IterativeMargin,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.mean import (
+    Mean as IterativeMean,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.probability import (
+    Probability as IterativeProbability,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.standard_deviation import (
+    StandardDeviation as IterativeStandardDeviation,
+)
+from gemseo_umdo.formulation.estimator.iterative_sampling.variance import (
+    Variance as IterativeVariance,
+)
+from gemseo_umdo.formulation.estimator.sampling.base import BaseSamplingEstimator
+from gemseo_umdo.formulation.estimator.sampling.margin import Margin
+from gemseo_umdo.formulation.estimator.sampling.mean import Mean
+from gemseo_umdo.formulation.estimator.sampling.probability import Probability
+from gemseo_umdo.formulation.estimator.sampling.quantile import Quantile
+from gemseo_umdo.formulation.estimator.sampling.standard_deviation import (
+    StandardDeviation,
+)
+from gemseo_umdo.formulation.estimator.sampling.variance import Variance
 from gemseo_umdo.formulation.sampling import Sampling
 from gemseo_umdo.formulation.sampling_settings import Sampling_Settings
 from gemseo_umdo.scenario.mdo import UMDOScenario
@@ -95,6 +96,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from gemseo.discipline import Discipline
+    from gemseo.util.typing import RealArray
     from gemseo.util.typing import StrKeyMapping
     from numpy import ndarray
 
@@ -1284,7 +1286,7 @@ def test_quantile_warning(caplog):
     estimator.estimate_statistic(samples)
     assert caplog.record_tuples == [
         (
-            "gemseo_umdo.formulation._estimator.sampling.quantile",
+            "gemseo_umdo.formulation.estimator.sampling.quantile",
             logging.WARNING,
             (
                 "The estimation of the 0.95-quantile from 20 samples may be inaccurate "
@@ -1942,3 +1944,82 @@ def test_unused_constraint_not_referenced(create_sampling):
     del constraint
     gc.collect()
     assert statistic_function() is None
+
+
+class _EstimatorWithoutCreateEstimator(BaseIterativeSamplingEstimator[Mean_Settings]):
+    """An iterative estimator missing the hook `_create_estimator`."""
+
+    def _get_estimation(self) -> RealArray:
+        return array([0.0])
+
+
+class _EstimatorWithoutGetEstimation(BaseIterativeSamplingEstimator[Mean_Settings]):
+    """An iterative estimator missing the hook `_get_estimation`."""
+
+    def _create_estimator(self, size: int) -> None:
+        self._estimator = mock.Mock()
+
+
+class _EstimatorWithoutCreateJacEstimator(
+    BaseIterativeSamplingEstimator[Mean_Settings]
+):
+    """An iterative estimator missing the hook `_create_jac_estimator`."""
+
+    def _get_estimation_jacobian(self) -> RealArray:
+        return array([[0.0]])
+
+
+class _EstimatorWithoutGetEstimationJacobian(
+    BaseIterativeSamplingEstimator[Mean_Settings]
+):
+    """An iterative estimator missing the hook `_get_estimation_jacobian`."""
+
+    def _create_jac_estimator(self, size: int) -> None:
+        self._jac_estimator = mock.Mock()
+
+
+@pytest.mark.parametrize(
+    ("estimator_class", "method_name", "args"),
+    [
+        pytest.param(
+            _EstimatorWithoutCreateEstimator,
+            "estimate_statistic",
+            (array([1.0]),),
+            id="_EstimatorWithoutCreateEstimator",
+        ),
+        pytest.param(
+            _EstimatorWithoutGetEstimation,
+            "estimate_statistic",
+            (array([1.0]),),
+            id="_EstimatorWithoutGetEstimation",
+        ),
+        pytest.param(
+            _EstimatorWithoutCreateJacEstimator,
+            "compute_jacobian",
+            (array([1.0]), array([[1.0]])),
+            id="_EstimatorWithoutCreateJacEstimator",
+        ),
+        pytest.param(
+            _EstimatorWithoutGetEstimationJacobian,
+            "compute_jacobian",
+            (array([1.0]), array([[1.0]])),
+            id="_EstimatorWithoutGetEstimationJacobian",
+        ),
+    ],
+)
+def test_iterative_estimator_missing_hook(estimator_class, method_name, args, snapshot):
+    """Check the error raised when a subclass does not implement a hook."""
+    estimator = estimator_class(Mean_Settings())
+    with assert_exception(NotImplementedError, snapshot):
+        getattr(estimator, method_name)(*args)
+
+
+def test_sampling_estimator_jacobian(snapshot):
+    """Check that the base sampling-based estimator does not compute the Jacobian."""
+    with (
+        concretize_classes(BaseSamplingEstimator),
+        assert_exception(NotImplementedError, snapshot),
+    ):
+        BaseSamplingEstimator(Mean_Settings()).compute_jacobian(
+            array([[1.0]]), array([[[1.0]]])
+        )

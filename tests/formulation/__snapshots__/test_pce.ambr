@@ -1,4 +1,7 @@
 # serializer version: 1
+# name: test_base_estimator_jacobian
+  'The class BasePCEEstimator must implement compute_jacobian or set can_compute_jacobian to False.'
+# ---
 # name: test_settings_error[learn_jacobian_data]
   '''
   1 validation error for PCE_Settings
