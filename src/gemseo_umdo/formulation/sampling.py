@@ -138,8 +138,7 @@ class Sampling(BaseUMDOFormulation):
             if self._estimate_statistics_iteratively
             else SamplingEstimatorFactory()
         )
-        doe_algo_settings = settings.doe_algo_settings
-        algo_name = doe_algo_settings.target_class_name
+        algo_name = settings.doe_algo_settings.target_class_name
         self.__doe_algo = DOELibraryFactory().create(algo_name)
         super().__init__(
             problem,
@@ -148,11 +147,6 @@ class Sampling(BaseUMDOFormulation):
             uncertain_space=uncertain_space,
             mdo_formulation_settings=mdo_formulation_settings,
         )
-        mdo_formulation = self._mdo_formulation.__class__.__name__
-        formulation = self.__class__.__name__
-        self.name = f"{formulation}[{mdo_formulation}; {algo_name}"
-        if "n_samples" in type(doe_algo_settings).model_fields:
-            self.name += f"({doe_algo_settings.n_samples})]"
 
     @property
     def doe_algo(self) -> BaseDOELibrary:

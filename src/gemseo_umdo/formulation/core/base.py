@@ -37,6 +37,7 @@ from gemseo.util.string import pretty_repr
 from pydantic import BaseModel
 
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
+from gemseo_umdo.formulation.core.base_sampling_settings import BaseSamplingSettings
 from gemseo_umdo.statistic.settings.core.factory import StatisticSettingsFactory
 
 if TYPE_CHECKING:
@@ -254,9 +255,15 @@ class BaseUMDOFormulation(BaseFormulation["BaseUMDOFormulationSettings", DesignS
         super().__init__(problem, disciplines, settings=settings)
         # The formulation and its regressors write into this copy.
         self._settings = _copy_settings(self._settings)
-        self.name = (
-            f"{self.__class__.__name__}[{self._mdo_formulation.__class__.__name__}]"
-        )
+        name = f"{self.__class__.__name__}[{self._mdo_formulation.__class__.__name__}"
+        if isinstance(self._settings, BaseSamplingSettings):
+            # The name shows the DOE algorithm and its number of samples, if any.
+            doe_algo_settings = self._settings.doe_algo_settings
+            name += f"; {doe_algo_settings.target_class_name}"
+            if "n_samples" in type(doe_algo_settings).model_fields:
+                name += f"({doe_algo_settings.n_samples})"
+
+        self.name = f"{name}]"
 
         self.__objective_and_constraint_functions = WeakKeyDictionary()
 

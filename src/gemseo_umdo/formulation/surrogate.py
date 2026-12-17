@@ -176,11 +176,7 @@ class Surrogate(BaseUMDOFormulation):
             uncertain_space=uncertain_space,
             mdo_formulation_settings=mdo_formulation_settings,
         )
-        mdo_formulation = self._mdo_formulation.__class__.__name__
-        formulation = self.__class__.__name__
         smaller_is_better = self.quality.smaller_is_better
-        doe_n_samples = settings.n_samples
-        self.name = f"{formulation}[{mdo_formulation}; {algo_name}({doe_n_samples})]"
         self.is_surrogate_quality_bad = gt if smaller_is_better else lt
         self.quality_operators = ("<=", ">") if smaller_is_better else (">=", "<")
         self.threshold = {}
