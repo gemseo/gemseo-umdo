@@ -42,6 +42,7 @@ from numpy import diagonal
 from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
+from openturns import RandomGenerator
 
 from gemseo_umdo.formulation._function import doe_sample as doe_sample_module
 from gemseo_umdo.formulation.control_variate import ControlVariate
@@ -362,13 +363,18 @@ def test_seeds_validator():
 
 
 def _create_formulation(
-    regressor_settings: BaseRegressorSettings | None, samples: RealArray
+    regressor_settings: BaseRegressorSettings | None,
+    samples: RealArray,
+    regressor_samples: RealArray | None = None,
 ) -> ControlVariate:
     """Create a U-MDO formulation estimating statistics of a non-linear problem.
 
     Args:
         regressor_settings: The regressor settings if any.
         samples: The samples of the uncertain variable `u`.
+        regressor_samples: The samples of the uncertain variable `u`
+            to train the regressor.
+            If `None`, use the default DOE algorithm.
 
     Returns:
         The U-MDO formulation,
@@ -380,12 +386,19 @@ def _create_formulation(
     design_space.add_variable("x", lower_bound=0.0, upper_bound=1.0, value=0.5)
     uncertain_space = RandomSpace()
     uncertain_space.add_variable("u", OTUniformDistribution_Settings())
+    settings = {}
+    if regressor_samples is not None:
+        settings["regressor_doe_algo_settings"] = CustomDOE_Settings(
+            samples=regressor_samples
+        )
+
     formulation = ControlVariate(
         OptimizationProblem(design_space),
         [discipline],
         ControlVariate_Settings(
             doe_algo_settings=CustomDOE_Settings(samples=samples),
             regressor_settings=regressor_settings,
+            **settings,
         ),
         uncertain_space=uncertain_space,
         mdo_formulation_settings=DisciplinaryOpt_Settings(),
@@ -479,6 +492,53 @@ def test_failed_evaluation_warning(regressor_settings, monkeypatch, caplog):
                 "Some outputs or gradients are missing at some of the 3 samples "
                 "of the uncertain variables, e.g. because their evaluation failed; "
                 "the numbers of samples used to estimate the statistics are: 2 for g."
+            ),
+        )
+    ]
+
+
+def test_failed_evaluation_for_regressor(monkeypatch, caplog):
+    """Check the statistics when an evaluation fails at a sample to train the regressor.
+
+    The evaluation of `g` fails at the second sample to train the regressor,
+    while `f`, evaluated before `g`, is available at this sample.
+    As the regressor learns all the outputs from the same samples,
+    it is trained as if the DOE algorithm had not generated this sample.
+    """
+    samples = array([[0.1], [0.5], [0.9]])
+    regressor_samples = array([[0.2], [0.4], [0.6], [0.8]])
+    formulation = _create_formulation(
+        RBFRegressor_Settings(), samples, regressor_samples
+    )
+    _make_g_fail(monkeypatch, formulation, [0.4])
+    reference = _create_formulation(
+        RBFRegressor_Settings(), samples, regressor_samples[[0, 2, 3]]
+    )
+    x = array([0.5])
+    caplog.set_level(logging.WARNING)
+    values = []
+    for problem in [formulation.problem, reference.problem]:
+        # The statistics are estimated from random samples of the regressor,
+        # whose generator is reset to compare these estimations.
+        RandomGenerator.SetSeed(1)
+        values.append([
+            function.evaluate(x)
+            for function in [problem.objective, *problem.observables]
+        ])
+
+    assert_allclose(*values)
+
+    assert [
+        (level, text)
+        for name, level, text in caplog.record_tuples
+        if name == doe_sample_module.__name__
+    ] == [
+        (
+            logging.WARNING,
+            (
+                "Some outputs or gradients are missing at some of the 4 samples "
+                "of the uncertain variables, e.g. because their evaluation failed; "
+                "the regressor is trained from the 3 samples where all are available."
             ),
         )
     ]

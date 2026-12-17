@@ -1,0 +1,4 @@
+# serializer version: 1
+# name: test_create_training_dataset_error
+  'The regressor cannot be trained, as an output or a gradient is missing at each of the 3 samples of the uncertain variables, e.g. because its evaluation failed.'
+# ---

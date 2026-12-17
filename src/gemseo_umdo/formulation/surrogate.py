@@ -53,6 +53,7 @@ from gemseo.util.logging import LoggingContext
 from gemseo.util.pydantic import create_model
 from numpy import full
 
+from gemseo_umdo.formulation._function.doe_sample import create_training_dataset
 from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurrogate
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
 from gemseo_umdo.formulation.estimator.sampling.factory import SamplingEstimatorFactory
@@ -190,6 +191,11 @@ class Surrogate(BaseUMDOFormulation):
         Args:
             problem: The problem.
             compute_jacobian: Whether to compute the Jacobian of the objective.
+
+        Returns:
+            The samples of the inputs, outputs and gradients,
+            without those where an output or a gradient is missing,
+            e.g. because its evaluation failed.
         """
         doe_algo_settings = self._settings.doe_algo_settings
         doe_algo_settings.eval_jac = compute_jacobian
@@ -197,7 +203,9 @@ class Surrogate(BaseUMDOFormulation):
         with LoggingContext(logging.getLogger("gemseo")):
             self.__doe_algo.execute(problem, settings=doe_algo_settings)
 
-        io_dataset = problem.to_dataset(export_gradients=True)
+        io_dataset = create_training_dataset(
+            problem, len(self.__doe_algo.samples), with_gradient=compute_jacobian
+        )
         if not self.threshold:
             names_to_sizes = {
                 name: len(
