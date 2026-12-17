@@ -607,6 +607,9 @@ and this project adheres to
   that is not available at any of them
   or at fewer of them than this statistic requires,
   e.g. a variance, a standard deviation or a margin from a single sample.
+  It also estimates the statistics
+  when the DOE settings set `use_database` to `False`,
+  which previously raised a `KeyError`.
 - [Sampling][gemseo_umdo.formulation.sampling.Sampling]
   with `estimate_statistics_iteratively=False`
   uses a sample generated several times by the DOE algorithm,

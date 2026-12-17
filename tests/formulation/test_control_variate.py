@@ -500,3 +500,18 @@ def test_failed_evaluation_error(
     formulation.problem.objective.evaluate(x)
     with assert_exception(ValueError, snapshot):
         formulation.problem.observables[observable_index].evaluate(x)
+
+
+def test_without_database(regressor_settings):
+    """Check that the statistics do not depend on the setting use_database."""
+    samples = array([[0.1], [0.5], [0.9]])
+    formulation = _create_formulation(regressor_settings, samples)
+    formulation._settings.doe_algo_settings = CustomDOE_Settings(
+        samples=samples, use_database=False
+    )
+    reference = _create_formulation(regressor_settings, samples)
+    x = array([0.5])
+    assert_allclose(
+        formulation.problem.objective.evaluate(x),
+        reference.problem.objective.evaluate(x),
+    )
