@@ -94,9 +94,20 @@ then the U-MDO formulation will use [seed][gemseo.util.seeder.seed].
         when their classes are the same, e.g.
         ``` py
         settings = ControlVariate_Settings(
-            doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=20, n_processes=2, seed=2),
+            doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=20, n_processes=2, seed=4),
             regressor_settings=RBFRegressor_Settings(),
             regressor_doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=15, seed=3),
+        )
+        ```
+
+    !!! warning
+        The `seed` of `doe_algo_settings` must differ from `regressor_sampling_seed`,
+        the seed for drawing the large sample of the uncertain variables,
+        whose default value is [seed][gemseo.util.seeder.seed] + 2, e.g.
+        ``` py
+        settings = ControlVariate_Settings(
+            doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=20, seed=2),
+            regressor_sampling_seed=5,
         )
         ```
 

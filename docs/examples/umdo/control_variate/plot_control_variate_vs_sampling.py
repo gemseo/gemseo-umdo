@@ -82,28 +82,18 @@ uncertain_space.add_variable("u", OTNormalDistribution_Settings(mu=1.0, sigma=si
 # %%
 # Then,
 # we create a function to solve the optimization problem under uncertainty
-# from a statistics estimation technique
-# and a seed for the pseudo-random numbers generator:
-def solve_problem(
-    settings_class: type[BaseUMDOFormulationSettings], seed: int
-) -> RealArray:
+# from the settings of a statistics estimation technique:
+def solve_problem(settings: BaseUMDOFormulationSettings) -> RealArray:
     """Solve the optimization problem under uncertainty.
 
     Args:
-        settings_class: The class
-            for defining the settings of the statistics estimation technique.
-        seed: The seed for the pseudo-random numbers generator.
+        settings: The settings of the statistics estimation technique.
 
     Returns:
         The optimal values of the design variables.
     """
     discipline.cache.clear()
-    scenario = UMDOScenario(
-        [discipline],
-        design_space,
-        uncertain_space,
-        settings_class(doe_algo_settings=OT_MONTE_CARLO_Settings(n_samples=50, seed=i)),
-    )
+    scenario = UMDOScenario([discipline], design_space, uncertain_space, settings)
     scenario.add_objective("z", "Mean")
     scenario.set_differentiation_method("finite_differences")
     scenario.execute(NLOPT_SLSQP_Settings(max_iter=100))
@@ -114,14 +104,19 @@ def solve_problem(
 # Now,
 # we are ready to solve the optimization problem under uncertainty
 # with the `Sampling` and `ControlVariate` techniques
-# and repeat this experiment 10 times to account for samples variability:
+# and repeat this experiment 20 times to account for samples variability:
 x_opt_s = []
 x_opt_cv = []
 x_star = array([1.0, 1.0])
 for i in range(20):
-    x_opt = solve_problem(Sampling_Settings, i)
+    doe_algo_settings = OT_MONTE_CARLO_Settings(n_samples=50, seed=i)
+    x_opt = solve_problem(Sampling_Settings(doe_algo_settings=doe_algo_settings))
     x_opt_s.append([norm(x_opt - x_star)])
-    x_opt = solve_problem(ControlVariate_Settings, i)
+    x_opt = solve_problem(
+        ControlVariate_Settings(
+            doe_algo_settings=doe_algo_settings, regressor_sampling_seed=100
+        )
+    )
     x_opt_cv.append([norm(x_opt - x_star)])
 
 # %%
@@ -130,6 +125,11 @@ for i in range(20):
 # while `x_opt_method[i]` represents the numerical solution obtained
 # with the method `Sampling` (s) or `ControlVariate` (cv)
 # at the `i`-th repetition.
+# The seed of the DOE algorithm takes the values $0,1,\ldots,19$;
+# as `ControlVariate` requires it to differ from `regressor_sampling_seed`,
+# the seed of the large sample of the uncertain variables,
+# whose default value is the GEMSEO seed plus 2,
+# this example sets the latter to 100.
 #
 # Finally,
 # we use boxplots to compare the `Sampling` and `ControlVariate` techniques

@@ -453,6 +453,15 @@ and this project adheres to
   as a dispersion measure can be greater than 1;
   the default maximum thickness is 5 instead of 30,
   which was too thick for the most dispersed coupling.
+- BREAKING CHANGE:
+  the default value of `regressor_sampling_seed` of
+  [ControlVariate_Settings][gemseo_umdo.formulation.control_variate_settings.ControlVariate_Settings]
+  is 2 instead of 0
+  and these settings raise a `ValueError`
+  when `doe_algo_settings` have the seed `regressor_sampling_seed`,
+  as a DOE algorithm such as `MC` would then generate the first samples
+  of the large sample of the uncertain variables;
+  use another seed for one of them.
 
 ### Removed
 

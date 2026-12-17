@@ -25,6 +25,7 @@ from gemseo.machine_learning.regression.core.base_regressor_settings import (
 )
 from gemseo.util.seeder import seed
 from pydantic import Field
+from pydantic import NonNegativeInt
 from pydantic import model_validator
 
 from gemseo_umdo.formulation.core.base_surrogate_settings import (
@@ -64,6 +65,18 @@ This field is ignored when ``regressor_settings`` is ``None``.
 If ``None``, the control variates use first-order Taylor polynomials.""",
     )
 
+    regressor_sampling_seed: NonNegativeInt = Field(
+        default=seed + 2,
+        description="""The seed of the Monte Carlo sampling
+of the large sample of the uncertain variables
+at which the control variates are predicted
+to estimate a probability or, with a regressor, a variance.
+
+It must differ from the seed of `doe_algo_settings`, if any,
+as a DOE algorithm drawing its samples like the large sample,
+e.g. `MC`, would then generate the first samples of the large sample.""",
+    )
+
     @model_validator(mode="after")
     def __validate_seeds(self) -> Self:
         """Validate the seeds."""
@@ -79,4 +92,16 @@ If ``None``, the control variates use first-order Taylor polynomials.""",
                 f"must be different; both are {self.doe_algo_settings.seed}."
             )
             raise ValueError(msg)
+
+        if (
+            "seed" in type(self.doe_algo_settings).model_fields
+            and self.doe_algo_settings.seed == self.regressor_sampling_seed
+        ):
+            msg = (
+                "The seed for sampling and the seed for drawing "
+                "the large sample of the uncertain variables must be different; "
+                f"both are {self.regressor_sampling_seed}."
+            )
+            raise ValueError(msg)
+
         return self

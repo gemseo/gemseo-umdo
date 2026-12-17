@@ -24,9 +24,10 @@ from gemseo.machine_learning.regression.core.base_regressor_settings import (
     BaseRegressorSettings,
 )
 from gemseo.util.seeder import seed
+from pydantic import BaseModel
 from pydantic import Field
-from pydantic import NonNegativeInt  # noqa: TC002
-from pydantic import PositiveInt  # noqa: TC002
+from pydantic import NonNegativeInt
+from pydantic import PositiveInt
 
 from gemseo_umdo.formulation.core.base_sampling_settings import BaseSamplingSettings
 
@@ -43,7 +44,7 @@ class BaseSurrogate_Settings(BaseSamplingSettings):  # noqa: N801
     )
 
 
-class BaseSurrogateWithMCStatistics_Settings:  # noqa: N801
+class BaseSurrogateWithMCStatistics_Settings(BaseModel):  # noqa: N801
     """The base settings class for the surrogate-based U-MDO formulations.
 
     The DOE settings for creating the training dataset are defined
