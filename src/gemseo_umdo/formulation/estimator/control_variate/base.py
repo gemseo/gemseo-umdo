@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from typing import TYPE_CHECKING
+from typing import ClassVar
 
 from gemseo.util.constant import epsilon
 
@@ -36,14 +37,20 @@ class BaseControlVariateEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     namely a first-order Taylor polynomial or a regressor.
     """
 
+    uses_many_predictions: ClassVar[bool] = False
+    """Whether the estimation uses the predictions at many other samples."""
+
+    uses_variance: ClassVar[bool] = False
+    """Whether the estimation uses the variance of the surrogate model."""
+
     @abstractmethod
     def estimate_statistic(
         self,
         evaluations: RealArray,
         mean: RealArray,
-        variance: RealArray,
+        variance: RealArray | None,
         some_predictions: RealArray,
-        many_predictions: RealArray,
+        many_predictions: RealArray | None,
     ) -> RealArray:
         """
         Args:
@@ -52,13 +59,15 @@ class BaseControlVariateEstimator(BaseStatisticEstimator[StatisticSettingsT]):
             mean: The mean of the output of the surrogate model,
                 shaped as `(output_size,)`.
             variance: The variance of the output of the surrogate model,
-                shaped as `(output_size,)`.
+                shaped as `(output_size,)`,
+                if `uses_variance` is `True`.
             some_predictions: The predictions of the surrogate model
                 at the samples of `evaluations`,
                 shaped as `(n_samples, output_size)`.
             many_predictions: The predictions of the surrogate model
                 at many other samples,
-                shaped as `(n_many_samples, output_size)`.
+                shaped as `(n_many_samples, output_size)`,
+                if `uses_many_predictions` is `True`.
         """  # noqa: D205 D212 D415
 
     @staticmethod

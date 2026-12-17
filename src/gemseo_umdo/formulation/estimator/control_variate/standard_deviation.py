@@ -32,9 +32,9 @@ class StandardDeviation(Variance[StandardDeviation_Settings]):
         self,
         evaluations: RealArray,
         mean: RealArray,
-        variance: RealArray,
+        variance: RealArray | None,
         some_predictions: RealArray,
-        many_predictions: RealArray,
+        many_predictions: RealArray | None,
     ) -> RealArray:
         return (
             super().estimate_statistic(

@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from typing import ClassVar
 
 from gemseo_umdo.formulation.estimator.control_variate.base import (
     BaseControlVariateEstimator,
@@ -30,13 +31,15 @@ if TYPE_CHECKING:
 class Probability(BaseControlVariateEstimator[Probability_Settings]):
     """Estimator of a probability."""
 
+    uses_many_predictions: ClassVar[bool] = True
+
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,
         mean: RealArray,
-        variance: RealArray,
+        variance: RealArray | None,
         some_predictions: RealArray,
-        many_predictions: RealArray,
+        many_predictions: RealArray | None,
     ) -> RealArray:
         settings = self._settings
         compare = settings.comparison_operator

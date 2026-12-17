@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from typing import ClassVar
 
 from gemseo_umdo.formulation.estimator.base import StatisticSettingsT
 from gemseo_umdo.formulation.estimator.control_variate.base import (
@@ -30,6 +31,8 @@ if TYPE_CHECKING:
 class Variance(BaseControlVariateEstimator[StatisticSettingsT]):
     """Estimator of the variance."""
 
+    uses_variance: ClassVar[bool] = True
+
     @property
     def min_n_samples(self) -> int:  # noqa: D102
         return 2
@@ -38,9 +41,9 @@ class Variance(BaseControlVariateEstimator[StatisticSettingsT]):
         self,
         evaluations: RealArray,
         mean: RealArray,
-        variance: RealArray,
+        variance: RealArray | None,
         some_predictions: RealArray,
-        many_predictions: RealArray,
+        many_predictions: RealArray | None,
     ) -> RealArray:
         diff2 = (evaluations - evaluations.mean(0)) ** 2
         cv_diff2 = (some_predictions - some_predictions.mean(0)) ** 2

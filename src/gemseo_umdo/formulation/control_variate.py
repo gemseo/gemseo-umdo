@@ -87,6 +87,9 @@ class ControlVariate(BaseUMDOFormulation):
     __doe_algo_for_regressor: BaseDOELibrary
     """The DOE algorithm to sample the regressor."""
 
+    _output_names_using_large_sample: set[str]
+    """The names of the outputs whose statistics use the large sample."""
+
     _statistic_factory: ControlVariateEstimatorFactory = (
         ControlVariateEstimatorFactory()
     )
@@ -110,6 +113,7 @@ class ControlVariate(BaseUMDOFormulation):
         self.__doe_algo_for_regressor = DOELibraryFactory().create(
             settings.regressor_doe_algo_settings.target_class_name
         )
+        self._output_names_using_large_sample = set()
         super().__init__(
             problem,
             disciplines,
@@ -117,6 +121,17 @@ class ControlVariate(BaseUMDOFormulation):
             uncertain_space=uncertain_space,
             mdo_formulation_settings=mdo_formulation_settings,
         )
+
+    def _register_statistic_function(  # noqa: D102
+        self, function: StatisticFunctionForControlVariate
+    ) -> None:
+        output_names = self._output_names_using_large_sample
+        output_name = function._output_name
+        if function.uses_large_sample and output_name not in output_names:
+            output_names.add(output_name)
+            # The cached data have been computed
+            # without the predictions at the large sample for this output.
+            self.input_data_to_output_data.clear()
 
     @cached_property
     def _large_sample(self) -> RealArray:
