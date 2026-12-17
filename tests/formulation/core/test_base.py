@@ -135,9 +135,26 @@ def test_uncertain_space(formulation):
     assert list(formulation.uncertain_space.variables) == ["u"]
 
 
-def test_name(formulation):
-    """Check the name of the BaseUMDOFormulation."""
-    assert formulation.name == "MyUMDOFormulation[MDF]"
+@pytest.mark.parametrize(
+    ("settings", "name"),
+    [
+        (Sampling_Settings(n_samples=3), "Sampling[MDF; OT_OPT_LHS(3)]"),
+        (TaylorPolynomial_Settings(), "TaylorPolynomial[MDF]"),
+    ],
+    ids=[
+        "n_samples",
+        "not_sampling",
+    ],
+)
+def test_name(toy_disciplines, toy_design_space, toy_uncertain_space, settings, name):
+    """Check the name of a U-MDO formulation, with its DOE and number of samples."""
+    scenario = UMDOScenario(
+        toy_disciplines,
+        toy_design_space,
+        toy_uncertain_space,
+        statistic_estimation_settings=settings,
+    )
+    assert scenario.formulation.name == name
 
 
 def test_objective(formulation):
