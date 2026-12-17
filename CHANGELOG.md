@@ -607,6 +607,12 @@ and this project adheres to
   that is not available at any of them
   or at fewer of them than this statistic requires,
   e.g. a variance, a standard deviation or a margin from a single sample.
+  Without regressor,
+  when the evaluation of an output or of its Jacobian
+  at the mean of the uncertain variables fails,
+  it logs the error
+  and raises a `ValueError` when estimating a statistic of this output only;
+  previously, the statistics of all the outputs could not be estimated.
   It also estimates the statistics
   when the DOE settings set `use_database` to `False`,
   which previously raised a `KeyError`.

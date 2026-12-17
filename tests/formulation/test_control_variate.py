@@ -400,6 +400,7 @@ def _make_g_fail(
     monkeypatch: pytest.MonkeyPatch,
     formulation: ControlVariate,
     u_values: Iterable[float] | None = None,
+    at_mean: bool = False,
 ) -> None:
     """Make the evaluation of `g` fail.
 
@@ -408,12 +409,16 @@ def _make_g_fail(
         formulation: The U-MDO formulation.
         u_values: The values of `u` at which the evaluation fails.
             If `None`, it fails at all the samples.
+        at_mean: Whether to make fail the function evaluated
+            at the mean of the uncertain variables by the Taylor polynomial
+            rather than the one evaluated at the samples.
     """
-    (function,) = (
-        function
-        for function in formulation.mdo_formulation.problem.functions
-        if function.name == "g"
-    )
+    if at_mean:
+        problem = formulation.auxiliary_mdo_formulation.problem
+    else:
+        problem = formulation.mdo_formulation.problem
+
+    (function,) = (function for function in problem.functions if function.name == "g")
     func = function.func
 
     def _fail(input_value: RealArray) -> RealArray:
@@ -496,6 +501,27 @@ def test_failed_evaluation_error(
     x = array([0.5])
     with assert_exception(ValueError, snapshot):
         formulation.problem.observables[observable_index].evaluate(x)
+
+
+def test_failed_evaluation_at_mean(monkeypatch):
+    """Check the statistics of `f` when `g` fails at the mean of `u` with Taylor."""
+    samples = array([[0.1], [0.9]])
+    formulation = _create_formulation(None, samples)
+    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
+    reference = _create_formulation(None, samples)
+    x = array([0.5])
+    assert_allclose(
+        formulation.problem.objective.evaluate(x),
+        reference.problem.objective.evaluate(x),
+    )
+
+
+def test_failed_evaluation_at_mean_error(monkeypatch, snapshot):
+    """Check the error raised when `g` fails at the mean of `u` with Taylor."""
+    formulation = _create_formulation(None, array([[0.1], [0.9]]))
+    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
+    with assert_exception(ValueError, snapshot):
+        formulation.problem.observables[0].evaluate(array([0.5]))
 
 
 def test_without_database(regressor_settings):

@@ -19,6 +19,7 @@ See also [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Final
@@ -44,6 +45,8 @@ if TYPE_CHECKING:
     from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
 
 ControlVariateT = TypeVar("ControlVariateT", bound="ControlVariate")
+
+logger = logging.getLogger(__name__)
 
 
 _doe_pred_template: Final[str] = "pred_{}"
@@ -129,8 +132,20 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
             centered_doe = doe - mean_input_value
             for function in functions:
                 output_name = function.name
-                mean = atleast_1d(function.evaluate(mean_input_value))
-                jac = atleast_2d(function.jac(mean_input_value))
+                try:
+                    mean = atleast_1d(function.evaluate(mean_input_value))
+                    jac = atleast_2d(function.jac(mean_input_value))
+                except ValueError:
+                    # As the DOE algorithm does at a sample,
+                    # a failure of an output stops the estimation
+                    # of its own statistics only.
+                    logger.exception(
+                        "The evaluation of %s or of its Jacobian "
+                        "at the mean of the uncertain variables raised a ValueError.",
+                        output_name,
+                    )
+                    continue
+
                 variance = diagonal(multi_dot([jac, diag(input_variance), jac.T]))
                 data[_mean_template.format(output_name)] = mean
                 data[_variance_template.format(output_name)] = variance
@@ -168,9 +183,18 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         output_name = self._output_name
         samples = data.get(output_name)
         self._check_n_samples(self._get_n_samples(samples), False)
+        mean_name = _mean_template.format(output_name)
+        if mean_name not in data:
+            msg = (
+                f"The statistics of {output_name} cannot be estimated, "
+                f"as the evaluation of {output_name} or of its Jacobian failed "
+                "at the mean of the uncertain variables."
+            )
+            raise ValueError(msg)
+
         return self._statistic_estimator.estimate_statistic(
             samples,
-            data[_mean_template.format(output_name)],
+            data[mean_name],
             data[_variance_template.format(output_name)],
             data[_doe_pred_template.format(output_name)],
             data[_large_doe_pred_template.format(output_name)],

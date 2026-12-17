@@ -1,4 +1,7 @@
 # serializer version: 1
+# name: test_failed_evaluation_at_mean_error
+  'The statistics of g cannot be estimated, as the evaluation of g or of its Jacobian failed at the mean of the uncertain variables.'
+# ---
 # name: test_failed_evaluation_error[regressor-mean_at_all_samples]
   'The statistics of g cannot be estimated, as g is not available at any sample of the uncertain variables, e.g. because its evaluation failed.'
 # ---
