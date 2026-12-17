@@ -29,6 +29,7 @@ from unittest import mock
 import pytest
 from gemseo.core.function.array_function import ArrayFunction
 from gemseo.doe import CustomDOE_Settings
+from gemseo.doe import OT_HALTON_Settings
 from gemseo.formulation import MDF_Settings
 from gemseo.machine_learning import FCERegressor_Settings
 from gemseo.mda import MDAChain_Settings
@@ -139,10 +140,27 @@ def test_uncertain_space(formulation):
     ("settings", "name"),
     [
         (Sampling_Settings(n_samples=3), "Sampling[MDF; OT_OPT_LHS(3)]"),
+        (
+            Sampling_Settings(
+                doe_algo_settings=CustomDOE_Settings(samples=array([[0.0, 0.0]]))
+            ),
+            "Sampling[MDF; CustomDOE]",
+        ),
+        (
+            Surrogate_Settings(doe_algo_settings=OT_HALTON_Settings(n_samples=4)),
+            "Surrogate[MDF; OT_HALTON(4)]",
+        ),
+        (
+            ControlVariate_Settings(doe_algo_settings=OT_HALTON_Settings(n_samples=4)),
+            "ControlVariate[MDF; OT_HALTON(4)]",
+        ),
         (TaylorPolynomial_Settings(), "TaylorPolynomial[MDF]"),
     ],
     ids=[
         "n_samples",
+        "doe_without_n_samples",
+        "surrogate_doe_n_samples",
+        "control_variate_doe_n_samples",
         "not_sampling",
     ],
 )
