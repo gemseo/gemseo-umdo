@@ -27,7 +27,9 @@ from gemseo import to_pickle
 from gemseo.discipline import AnalyticDiscipline
 from gemseo.doe import CustomDOE_Settings
 from gemseo.doe import MC_Settings
+from gemseo.doe import OT_MONTE_CARLO_Settings
 from gemseo.doe import OT_OPT_LHS_Settings
+from gemseo.doe import PYDOE_FULLFACT_Settings
 from gemseo.formulation import DisciplinaryOpt_Settings
 from gemseo.formulation import MDF_Settings
 from gemseo.machine_learning import RBFRegressor_Settings
@@ -35,6 +37,7 @@ from gemseo.optimization import OptimizationProblem
 from gemseo.space import DesignSpace
 from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTUniformDistribution_Settings
+from gemseo.util.seeder import seed
 from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy import diag
@@ -347,8 +350,15 @@ def test_uncertain_input_data_non_normalization():
             "doe_algo_settings": MC_Settings(seed=1, n_samples=10),
             "regressor_doe_algo_settings": OT_OPT_LHS_Settings(seed=1, n_samples=10),
         },
+        # The seed of the DOE settings is set to the default one of GEMSEO,
+        # which differs from the default seed of the large sample.
+        {"doe_algo_settings": MC_Settings(n_samples=10)},
+        {
+            "doe_algo_settings": PYDOE_FULLFACT_Settings(n_samples=10),
+            "regressor_sampling_seed": seed,
+        },
     ],
-    ids=["different_seeds", "non_mc_training_doe"],
+    ids=["different_seeds", "non_mc_training_doe", "default_seeds", "doe_without_seed"],
 )
 def test_seeds_validator(settings):
     """Check that the seeds validator accepts settings with no seed conflict."""
@@ -362,8 +372,25 @@ def test_seeds_validator(settings):
             "doe_algo_settings": MC_Settings(seed=1, n_samples=10),
             "regressor_doe_algo_settings": MC_Settings(seed=1, n_samples=10),
         },
+        {
+            "doe_algo_settings": MC_Settings(seed=1, n_samples=10),
+            "regressor_sampling_seed": 1,
+        },
+        {
+            "doe_algo_settings": MC_Settings(n_samples=10),
+            "regressor_sampling_seed": seed,
+        },
+        {
+            "doe_algo_settings": OT_MONTE_CARLO_Settings(seed=1, n_samples=10),
+            "regressor_sampling_seed": 1,
+        },
     ],
-    ids=["training_dataset"],
+    ids=[
+        "training_dataset",
+        "large_sample",
+        "large_sample_with_default_seed",
+        "large_sample_with_non_mc_doe",
+    ],
 )
 def test_seeds_validator_error(settings, snapshot):
     """Check the error raised when two samplings use the same seed."""
@@ -600,7 +627,7 @@ def test_large_sample_seed(regressor_settings):
         _create_formulation(regressor_settings, samples)
     )
     other_statistics = _estimate_statistics_using_large_sample(
-        _create_formulation(regressor_settings, samples, regressor_sampling_seed=2)
+        _create_formulation(regressor_settings, samples, regressor_sampling_seed=3)
     )
     assert statistics[1] != other_statistics[1]
 
