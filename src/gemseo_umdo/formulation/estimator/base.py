@@ -83,8 +83,9 @@ class BaseStatisticEstimator(
         """The minimum number of samples to estimate the statistic and its Jacobian.
 
         This number is used by
-        [Sampling][gemseo_umdo.formulation.sampling.Sampling],
-        which raises a `ValueError` when fewer samples are available.
+        [Sampling][gemseo_umdo.formulation.sampling.Sampling]
+        and [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate],
+        which raise a `ValueError` when fewer samples are available.
         A subclass overrides it when the statistic requires more than one sample,
         e.g. 2 for a variance.
         """
