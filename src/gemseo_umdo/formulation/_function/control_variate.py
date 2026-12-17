@@ -26,7 +26,6 @@ from typing import Final
 from typing import TypeVar
 
 from gemseo.machine_learning.regression.model.factory import RegressorFactory
-from gemseo.util.data_conversion import split_array_to_dict_of_arrays
 from numpy import atleast_1d
 from numpy import atleast_2d
 from numpy import diag
@@ -97,6 +96,20 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         self.__input_variance = distribution.standard_deviation**2
         self.__problem = formulation.auxiliary_mdo_formulation.problem
 
+    @property
+    def uses_large_sample(self) -> bool:
+        """Whether the estimation uses the large sample of the uncertain variables.
+
+        The predictions of the control variates at this sample
+        give the correction of a probability
+        and, with a regressor, the variance of the control variates.
+        """
+        estimator = self._statistic_estimator
+        return estimator.uses_many_predictions or (
+            estimator.uses_variance
+            and self._umdo_formulation._settings.regressor_settings is not None
+        )
+
     def _compute_data_for_statistic_estimation(
         self, input_data: RealArray, estimate_jacobian: bool
     ) -> dict[str, Any]:
@@ -125,11 +138,16 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         # An output missing at all the samples has no entry in the data.
         functions = [f for f in self.__problem.functions if f.name in data]
         uncertain_space = umdo_formulation.uncertain_space
-        large_doe = umdo_formulation._large_sample
+        # The predictions at the large sample are computed
+        # only for the outputs whose statistics use them.
+        output_names = umdo_formulation._output_names_using_large_sample
         if settings.regressor_settings is None:
             input_variance = self.__input_variance
             mean_input_value = self.__input_mean
             centered_doe = doe - mean_input_value
+            if output_names:
+                centered_large_doe = umdo_formulation._large_sample - mean_input_value
+
             for function in functions:
                 output_name = function.name
                 try:
@@ -152,30 +170,29 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
                 data[_doe_pred_template.format(output_name)] = (
                     mean + centered_doe[name_to_mask[output_name]] @ jac.T
                 )
-                data[_large_doe_pred_template.format(output_name)] = (
-                    mean + (large_doe - mean_input_value) @ jac.T
-                )
+                if output_name in output_names:
+                    data[_large_doe_pred_template.format(output_name)] = (
+                        mean + centered_large_doe @ jac.T
+                    )
         else:
-            doe = split_array_to_dict_of_arrays(
-                doe,
-                {n: v.size for n, v in uncertain_space.variables.items()},
-                list(uncertain_space.variables),
-            )
-            large_doe = split_array_to_dict_of_arrays(
-                large_doe,
-                {n: v.size for n, v in uncertain_space.variables.items()},
-                list(uncertain_space.variables),
-            )
-            doe_pred = regressor.predict(doe)
-            large_doe_pred = regressor.predict(large_doe)
+            doe_pred = regressor.predict(uncertain_space.convert_array_to_dict(doe))
+            if output_names:
+                large_doe_pred = regressor.predict(
+                    uncertain_space.convert_array_to_dict(
+                        umdo_formulation._large_sample
+                    )
+                )
+
             for function in functions:
                 output_name = function.name
                 doe_pred_ = doe_pred[output_name][name_to_mask[output_name]]
-                large_doe_pred_ = large_doe_pred[output_name]
                 data[_doe_pred_template.format(output_name)] = doe_pred_
-                data[_large_doe_pred_template.format(output_name)] = large_doe_pred_
                 data[_mean_template.format(output_name)] = doe_pred_.mean(0)
-                data[_variance_template.format(output_name)] = large_doe_pred_.var(0)
+                if output_name in output_names:
+                    large_doe_pred_ = large_doe_pred[output_name]
+                    variance = large_doe_pred_.var(0)
+                    data[_large_doe_pred_template.format(output_name)] = large_doe_pred_
+                    data[_variance_template.format(output_name)] = variance
 
         return data
 
@@ -195,7 +212,7 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         return self._statistic_estimator.estimate_statistic(
             samples,
             data[mean_name],
-            data[_variance_template.format(output_name)],
+            data.get(_variance_template.format(output_name)),
             data[_doe_pred_template.format(output_name)],
-            data[_large_doe_pred_template.format(output_name)],
+            data.get(_large_doe_pred_template.format(output_name)),
         )

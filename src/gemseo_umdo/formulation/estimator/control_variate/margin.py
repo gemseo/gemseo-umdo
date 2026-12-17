@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from typing import ClassVar
 
 from gemseo_umdo.formulation.estimator.control_variate.base import (
     BaseControlVariateEstimator,
@@ -35,6 +36,15 @@ if TYPE_CHECKING:
 
 class Margin(BaseControlVariateEstimator[Margin_Settings]):
     """Estimator of a margin, i.e. mean + factor * deviation."""
+
+    # A margin uses what its estimators of the mean and standard deviation use.
+    uses_many_predictions: ClassVar[bool] = (
+        Mean.uses_many_predictions or StandardDeviation.uses_many_predictions
+    )
+
+    uses_variance: ClassVar[bool] = (
+        Mean.uses_variance or StandardDeviation.uses_variance
+    )
 
     __mean: Mean
     """The iterative estimator of the mean."""
@@ -59,9 +69,9 @@ class Margin(BaseControlVariateEstimator[Margin_Settings]):
         self,
         evaluations: RealArray,
         mean: RealArray,
-        variance: RealArray,
+        variance: RealArray | None,
         some_predictions: RealArray,
-        many_predictions: RealArray,
+        many_predictions: RealArray | None,
     ) -> RealArray:
         m = self.__mean.estimate_statistic(
             evaluations, mean, variance, some_predictions, many_predictions

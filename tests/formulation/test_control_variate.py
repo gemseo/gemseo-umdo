@@ -401,6 +401,7 @@ def test_seeds_validator_error(settings, snapshot):
 def _create_formulation(
     regressor_settings: BaseRegressorSettings | None,
     samples: RealArray,
+    add_statistics: bool = True,
     **settings: Any,
 ) -> ControlVariate:
     """Create a U-MDO formulation estimating statistics of a non-linear problem.
@@ -408,12 +409,14 @@ def _create_formulation(
     Args:
         regressor_settings: The regressor settings if any.
         samples: The samples of the uncertain variable `u`.
+        add_statistics: Whether to add the statistics.
         **settings: The other settings of the U-MDO formulation.
 
     Returns:
         The U-MDO formulation,
         whose objective is the mean of `f`
-        and whose observables are the mean and the variance of `g`.
+        and whose observables are the mean and the variance of `g`
+        if `add_statistics`.
     """
     discipline = AnalyticDiscipline({"f": "x+u**2", "g": "x+u**3"})
     design_space = DesignSpace()
@@ -431,9 +434,11 @@ def _create_formulation(
         uncertain_space=uncertain_space,
         mdo_formulation_settings=DisciplinaryOpt_Settings(),
     )
-    formulation.problem.objective = formulation.create_objective("f", "Mean")
-    formulation.add_observable("g", "Mean")
-    formulation.add_observable("g", "Variance")
+    if add_statistics:
+        formulation.problem.objective = formulation.create_objective("f", "Mean")
+        formulation.add_observable("g", "Mean")
+        formulation.add_observable("g", "Variance")
+
     return formulation
 
 
@@ -638,3 +643,50 @@ def test_large_sample_size():
         None, array([[0.1], [0.9]]), regressor_n_samples=12
     )
     assert formulation._large_sample.shape == (12, 1)
+
+
+@pytest.mark.parametrize(
+    ("statistic_settings", "uses_large_sample"),
+    [
+        (Mean_Settings(), {"taylor": False, "regressor": False}),
+        (Variance_Settings(), {"taylor": False, "regressor": True}),
+        (StandardDeviation_Settings(), {"taylor": False, "regressor": True}),
+        (Margin_Settings(), {"taylor": False, "regressor": True}),
+        (Probability_Settings(threshold=0.6), {"taylor": True, "regressor": True}),
+    ],
+    ids=["mean", "variance", "standard_deviation", "margin", "probability"],
+)
+def test_large_sample_use(regressor_settings, statistic_settings, uses_large_sample):
+    """Check that the large sample is drawn only for the statistics using it.
+
+    With a regressor,
+    the variance of the control variate is estimated from the large sample.
+    """
+    formulation = _create_formulation(
+        regressor_settings, array([[0.1], [0.5], [0.9]]), add_statistics=False
+    )
+    formulation.add_observable("f", statistic_settings)
+    formulation.problem.observables[0].evaluate(array([0.5]))
+    control_variate = "taylor" if regressor_settings is None else "regressor"
+    assert ("_large_sample" in formulation.__dict__) is uses_large_sample[
+        control_variate
+    ]
+
+
+def test_large_sample_after_evaluation(regressor_settings):
+    """Check a statistic using the large sample added after an evaluation.
+
+    The data cached at the design point were computed
+    without the predictions at the large sample.
+    """
+    samples = array([[0.1], [0.5], [0.9]])
+    formulation = _create_formulation(regressor_settings, samples)
+    x = array([0.5])
+    formulation.problem.objective.evaluate(x)
+    formulation.add_observable("f", Probability_Settings(threshold=0.6))
+    reference = _create_formulation(regressor_settings, samples)
+    reference.add_observable("f", Probability_Settings(threshold=0.6))
+    assert_equal(
+        formulation.problem.observables[-1].evaluate(x),
+        reference.problem.observables[-1].evaluate(x),
+    )
