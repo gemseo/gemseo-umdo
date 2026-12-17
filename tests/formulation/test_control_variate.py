@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import TYPE_CHECKING
+from typing import Any
 from typing import Final
 
 import pytest
@@ -362,13 +363,16 @@ def test_seeds_validator():
 
 
 def _create_formulation(
-    regressor_settings: BaseRegressorSettings | None, samples: RealArray
+    regressor_settings: BaseRegressorSettings | None,
+    samples: RealArray,
+    **settings: Any,
 ) -> ControlVariate:
     """Create a U-MDO formulation estimating statistics of a non-linear problem.
 
     Args:
         regressor_settings: The regressor settings if any.
         samples: The samples of the uncertain variable `u`.
+        **settings: The other settings of the U-MDO formulation.
 
     Returns:
         The U-MDO formulation,
@@ -386,6 +390,7 @@ def _create_formulation(
         ControlVariate_Settings(
             doe_algo_settings=CustomDOE_Settings(samples=samples),
             regressor_settings=regressor_settings,
+            **settings,
         ),
         uncertain_space=uncertain_space,
         mdo_formulation_settings=DisciplinaryOpt_Settings(),
@@ -539,3 +544,61 @@ def test_without_database(regressor_settings):
         reference.problem.objective.evaluate(x),
         atol=1e-6,
     )
+
+
+def _estimate_statistics_using_large_sample(formulation: ControlVariate) -> RealArray:
+    """Estimate the probability and the variance of `g` at `x=0.5`.
+
+    The probability always uses the large sample of the uncertain variables
+    and the variance uses it with a regressor.
+
+    Args:
+        formulation: The U-MDO formulation.
+
+    Returns:
+        The probability and the variance of `g`.
+    """
+    formulation.add_observable("g", Probability_Settings(threshold=0.6))
+    x = array([0.5])
+    return array([
+        observable.evaluate(x)[0] for observable in formulation.problem.observables[1:]
+    ])
+
+
+def test_large_sample_reproducibility(regressor_settings):
+    """Check that two formulations estimate the same statistics at the same point.
+
+    The DOE algorithms do not use OpenTURNS,
+    whose seeding of its global random generator would hide the issue.
+    """
+    statistics, other_statistics = (
+        _estimate_statistics_using_large_sample(
+            _create_formulation(
+                regressor_settings,
+                array([[0.1], [0.5], [0.9]]),
+                regressor_doe_algo_settings=MC_Settings(n_samples=10, seed=4),
+            )
+        )
+        for _ in range(2)
+    )
+    assert_equal(statistics, other_statistics)
+
+
+def test_large_sample_seed(regressor_settings):
+    """Check that the large sample depends on regressor_sampling_seed."""
+    samples = array([[0.1], [0.5], [0.9]])
+    statistics = _estimate_statistics_using_large_sample(
+        _create_formulation(regressor_settings, samples)
+    )
+    other_statistics = _estimate_statistics_using_large_sample(
+        _create_formulation(regressor_settings, samples, regressor_sampling_seed=2)
+    )
+    assert statistics[1] != other_statistics[1]
+
+
+def test_large_sample_size():
+    """Check that the size of the large sample is regressor_n_samples."""
+    formulation = _create_formulation(
+        None, array([[0.1], [0.9]]), regressor_n_samples=12
+    )
+    assert formulation._large_sample.shape == (12, 1)
