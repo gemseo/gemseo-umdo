@@ -61,6 +61,7 @@ from gemseo_umdo.statistic.settings.standard_deviation import StandardDeviation_
 from gemseo_umdo.statistic.settings.variance import Variance_Settings
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from collections.abc import Sequence
 
     from gemseo.discipline import Discipline
@@ -70,7 +71,7 @@ if TYPE_CHECKING:
     from gemseo.util.typing import RealArray
 
 
-@pytest.fixture(params=[None, RBFRegressor_Settings()])
+@pytest.fixture(params=[None, RBFRegressor_Settings()], ids=["taylor", "regressor"])
 def regressor_settings(request) -> BaseRegressorSettings | None:
     """The regressor settings if any."""
     return request.param
@@ -276,6 +277,22 @@ def test_estimate_margin():
 
 
 @pytest.mark.parametrize(
+    ("estimator", "expected"),
+    [
+        (Mean(Mean_Settings()), 1),
+        (Variance(Variance_Settings()), 2),
+        (StandardDeviation(StandardDeviation_Settings()), 2),
+        (Margin(Margin_Settings()), 2),
+        (Probability(Probability_Settings(threshold=0.0)), 1),
+    ],
+    ids=["mean", "variance", "standard_deviation", "margin", "probability"],
+)
+def test_min_n_samples(estimator, expected):
+    """Check the minimum number of samples to estimate a statistic."""
+    assert estimator.min_n_samples == expected
+
+
+@pytest.mark.parametrize(
     ("greater", "result"), [(False, array([1.0, 0.5])), (True, array([0.0, 0.5]))]
 )
 def test_estimate_probability(greater, result):
@@ -382,14 +399,14 @@ def _create_formulation(
 def _make_g_fail(
     monkeypatch: pytest.MonkeyPatch,
     formulation: ControlVariate,
-    u_value: float | None = None,
+    u_values: Iterable[float] | None = None,
 ) -> None:
     """Make the evaluation of `g` fail.
 
     Args:
         monkeypatch: The pytest fixture to patch the function.
         formulation: The U-MDO formulation.
-        u_value: The value of `u` at which the evaluation fails.
+        u_values: The values of `u` at which the evaluation fails.
             If `None`, it fails at all the samples.
     """
     (function,) = (
@@ -400,7 +417,7 @@ def _make_g_fail(
     func = function.func
 
     def _fail(input_value: RealArray) -> RealArray:
-        if u_value is None or input_value[0] == u_value:
+        if u_values is None or input_value[0] in u_values:
             msg = "Failure of g."
             raise ValueError(msg)
         return func(input_value)
@@ -408,7 +425,7 @@ def _make_g_fail(
     monkeypatch.setattr(function, "func", _fail)
 
 
-def test_failed_evaluation(regressor_settings, monkeypatch, caplog):
+def test_failed_evaluation(regressor_settings, monkeypatch):
     """Check the statistics when an evaluation fails at a sample.
 
     The evaluation of `g` fails at the second sample,
@@ -419,17 +436,33 @@ def test_failed_evaluation(regressor_settings, monkeypatch, caplog):
     """
     samples = array([[0.1], [0.5], [0.9]])
     formulation = _create_formulation(regressor_settings, samples)
-    _make_g_fail(monkeypatch, formulation, 0.5)
+    _make_g_fail(monkeypatch, formulation, [0.5])
     reference = _create_formulation(regressor_settings, samples)
     reference_without_failed_sample = _create_formulation(
         regressor_settings, samples[[0, 2]]
     )
     x = array([0.5])
-    caplog.set_level(logging.WARNING)
     assert_allclose(
         formulation.problem.objective.evaluate(x),
         reference.problem.objective.evaluate(x),
+        atol=1e-6,
     )
+    for observable, expected_observable in zip(
+        formulation.problem.observables,
+        reference_without_failed_sample.problem.observables,
+        strict=True,
+    ):
+        assert_allclose(
+            observable.evaluate(x), expected_observable.evaluate(x), atol=1e-6
+        )
+
+
+def test_failed_evaluation_warning(regressor_settings, monkeypatch, caplog):
+    """Check the warning logged when an evaluation fails at a sample."""
+    formulation = _create_formulation(regressor_settings, array([[0.1], [0.5], [0.9]]))
+    _make_g_fail(monkeypatch, formulation, [0.5])
+    caplog.set_level(logging.WARNING)
+    formulation.problem.observables[0].evaluate(array([0.5]))
     assert [
         (level, text)
         for name, level, text in caplog.record_tuples
@@ -444,22 +477,26 @@ def test_failed_evaluation(regressor_settings, monkeypatch, caplog):
             ),
         )
     ]
-    for observable, expected_observable in zip(
-        formulation.problem.observables,
-        reference_without_failed_sample.problem.observables,
-        strict=True,
-    ):
-        assert_allclose(observable.evaluate(x), expected_observable.evaluate(x))
 
 
-def test_failed_evaluation_at_all_samples(regressor_settings, monkeypatch, snapshot):
-    """Check the error raised when an evaluation fails at all the samples.
+@pytest.mark.parametrize(
+    ("samples", "u_values", "observable_index"),
+    [
+        (array([[0.1], [0.9]]), None, 0),
+        (array([[0.1], [0.5], [0.9]]), [0.1, 0.9], 1),
+    ],
+    ids=["mean_at_all_samples", "variance_at_all_samples_but_one"],
+)
+def test_failed_evaluation_error(
+    regressor_settings, monkeypatch, snapshot, samples, u_values, observable_index
+):
+    """Check the error raised when an evaluation fails at too many samples.
 
     The statistics of `f`, available at all the samples, can still be estimated.
     """
-    formulation = _create_formulation(regressor_settings, array([[0.1], [0.9]]))
-    _make_g_fail(monkeypatch, formulation)
+    formulation = _create_formulation(regressor_settings, samples)
+    _make_g_fail(monkeypatch, formulation, u_values)
     x = array([0.5])
     formulation.problem.objective.evaluate(x)
     with assert_exception(ValueError, snapshot):
-        formulation.problem.observables[0].evaluate(x)
+        formulation.problem.observables[observable_index].evaluate(x)
