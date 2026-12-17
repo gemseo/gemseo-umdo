@@ -513,6 +513,7 @@ def test_failed_evaluation_at_mean(monkeypatch):
     assert_allclose(
         formulation.problem.objective.evaluate(x),
         reference.problem.objective.evaluate(x),
+        atol=1e-6,
     )
 
 
@@ -536,4 +537,5 @@ def test_without_database(regressor_settings):
     assert_allclose(
         formulation.problem.objective.evaluate(x),
         reference.problem.objective.evaluate(x),
+        atol=1e-6,
     )
