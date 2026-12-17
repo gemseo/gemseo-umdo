@@ -715,7 +715,8 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
     overrides
     [min_n_samples][gemseo_umdo.formulation.estimator.base.BaseStatisticEstimator.min_n_samples],
     so that [Sampling][gemseo_umdo.formulation.sampling.Sampling]
-    raises an explicit error when too few samples are available.
+    and [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate]
+    raise an explicit error when too few samples are available.
 
     These classes must be defined in modules found by GEMSEO,
     e.g. in a directory listed in the environment variable `GEMSEO_PATH`
