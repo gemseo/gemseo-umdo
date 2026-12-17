@@ -37,10 +37,13 @@ and $U^{(1)},\ldots,U^{(N)}$ are $N$ independent realizations of $U$.
 from __future__ import annotations
 
 import logging
+from functools import cached_property
 from typing import TYPE_CHECKING
 from typing import ClassVar
 
+from gemseo.doe import MC_Settings
 from gemseo.doe.factory import DOELibraryFactory
+from gemseo.doe.scipy.scipy_doe import SciPyDOE
 from gemseo.util.logging import LoggingContext
 from gemseo.util.pydantic import create_model
 
@@ -62,6 +65,7 @@ if TYPE_CHECKING:
     from gemseo.formulation.core.base_settings import BaseFormulationSettings
     from gemseo.optimization import OptimizationProblem
     from gemseo.space import RandomSpace
+    from gemseo.util.typing import RealArray
 
 
 class ControlVariate(BaseUMDOFormulation):
@@ -112,6 +116,24 @@ class ControlVariate(BaseUMDOFormulation):
             settings=settings,
             uncertain_space=uncertain_space,
             mdo_formulation_settings=mdo_formulation_settings,
+        )
+
+    @cached_property
+    def _large_sample(self) -> RealArray:
+        """The large sample of the uncertain variables to predict the control variates.
+
+        It is drawn at first use
+        from `regressor_n_samples` and `regressor_sampling_seed`
+        and then reused at every design point,
+        so that the statistics are reproducible.
+        """
+        settings = self._settings
+        return SciPyDOE("MC").sample_space(
+            self.uncertain_space,
+            settings=MC_Settings(
+                n_samples=settings.regressor_n_samples,
+                seed=settings.regressor_sampling_seed,
+            ),
         )
 
     @property

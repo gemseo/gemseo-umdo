@@ -125,7 +125,7 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         # An output missing at all the samples has no entry in the data.
         functions = [f for f in self.__problem.functions if f.name in data]
         uncertain_space = umdo_formulation.uncertain_space
-        large_doe = uncertain_space.compute_samples(10000)
+        large_doe = umdo_formulation._large_sample
         if settings.regressor_settings is None:
             input_variance = self.__input_variance
             mean_input_value = self.__input_mean

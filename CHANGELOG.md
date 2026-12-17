@@ -471,6 +471,14 @@ and this project adheres to
 
 ### Fixed
 
+- [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate]
+  draws the large sample of the uncertain variables
+  used by the probability and, with a regressor, by the variance
+  from its settings `regressor_n_samples` and `regressor_sampling_seed`,
+  once and for all the design points;
+  previously, it ignored these settings
+  and drew 10000 samples without seed at each design point,
+  so that these statistics could change from one run to the next.
 - The names of the [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
   and [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate]
   U-MDO formulations show the number of samples of the DOE settings,
