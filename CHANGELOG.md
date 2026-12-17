@@ -163,6 +163,12 @@ and this project adheres to
 ### Changed
 
 - BREAKING CHANGE:
+  the argument `create_training_dataset` of
+  [ControlVariate.compute_samples()][gemseo_umdo.formulation.control_variate.ControlVariate.compute_samples]
+  is renamed to `use_regressor_doe` and is keyword-only;
+  use `compute_samples(problem, use_regressor_doe=True)`
+  instead of `compute_samples(problem, True)`.
+- BREAKING CHANGE:
   the argument `maximum_thickness` of
   [UncertainCouplingGraph.draw()][gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw]
   moved to

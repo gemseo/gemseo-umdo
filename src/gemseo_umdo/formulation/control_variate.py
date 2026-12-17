@@ -120,16 +120,16 @@ class ControlVariate(BaseUMDOFormulation):
         return self.__doe_algo
 
     def compute_samples(
-        self, problem: EvaluationProblem, create_training_dataset: bool = False
+        self, problem: EvaluationProblem, *, use_regressor_doe: bool = False
     ) -> None:
         """Evaluate the functions of a problem with a DOE algorithm.
 
         Args:
             problem: The problem.
-            create_training_dataset: Whether to evaluate the functions
-                to create a training dataset.
+            use_regressor_doe: Whether to use the DOE algorithm and settings
+                for the regressor rather than those for the statistics.
         """
-        if create_training_dataset:
+        if use_regressor_doe:
             doe_algo = self.__doe_algo_for_regressor
             settings_model = self._settings.regressor_doe_algo_settings
         else:
