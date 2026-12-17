@@ -9978,6 +9978,15 @@ and this project adheres to
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>The names of the <a class="autorefs autorefs-internal" title="            Surrogate" href="../reference/gemseo_umdo/formulation/surrogate/#gemseo_umdo.formulation.surrogate.Surrogate">Surrogate</a>
+  and <a class="autorefs autorefs-internal" title="            ControlVariate" href="../reference/gemseo_umdo/formulation/control_variate/#gemseo_umdo.formulation.control_variate.ControlVariate">ControlVariate</a>
+  U-MDO formulations show the number of samples of the DOE settings,
+  e.g. <code>Surrogate[MDF; OT_HALTON(20)]</code>;
+  previously, they showed <code>None</code> when <code>n_samples</code> was not set.</li>
+<li>The name of the <a class="autorefs autorefs-internal" title="            Sampling" href="../reference/gemseo_umdo/formulation/sampling/#gemseo_umdo.formulation.sampling.Sampling">Sampling</a>
+  U-MDO formulation ends with <code>]</code>
+  when the DOE settings have no field <code>n_samples</code>,
+  e.g. <code>Sampling[MDF; CustomDOE]</code>.</li>
 <li><a class="autorefs autorefs-internal" title="            from_pce
 
 
