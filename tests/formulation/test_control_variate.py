@@ -17,7 +17,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Final
@@ -337,29 +336,39 @@ def test_uncertain_input_data_non_normalization():
     assert_almost_equal(discipline.io.get("f"), array([1.75]))
 
 
-def test_seeds_validator():
-    """Verify that the seeds validator of ControlVariate_Settings works correctly."""
-    ControlVariate_Settings(
-        doe_algo_settings=MC_Settings(seed=1, n_samples=10),
-        regressor_doe_algo_settings=MC_Settings(seed=2, n_samples=10),
-    )
-    ControlVariate_Settings(
-        doe_algo_settings=MC_Settings(seed=1, n_samples=10),
-        regressor_doe_algo_settings=OT_OPT_LHS_Settings(seed=1, n_samples=10),
-    )
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {
+            "doe_algo_settings": MC_Settings(seed=1, n_samples=10),
+            "regressor_doe_algo_settings": MC_Settings(seed=2, n_samples=10),
+        },
+        {
+            "doe_algo_settings": MC_Settings(seed=1, n_samples=10),
+            "regressor_doe_algo_settings": OT_OPT_LHS_Settings(seed=1, n_samples=10),
+        },
+    ],
+    ids=["different_seeds", "non_mc_training_doe"],
+)
+def test_seeds_validator(settings):
+    """Check that the seeds validator accepts settings with no seed conflict."""
+    ControlVariate_Settings(**settings)
 
-    with pytest.raises(
-        ValueError,
-        match=re.escape(
-            "The seed for sampling "
-            "and the seed for creating the training dataset must be different; "
-            "both are 1."
-        ),
-    ):
-        ControlVariate_Settings(
-            doe_algo_settings=MC_Settings(seed=1, n_samples=10),
-            regressor_doe_algo_settings=MC_Settings(seed=1, n_samples=10),
-        )
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {
+            "doe_algo_settings": MC_Settings(seed=1, n_samples=10),
+            "regressor_doe_algo_settings": MC_Settings(seed=1, n_samples=10),
+        },
+    ],
+    ids=["training_dataset"],
+)
+def test_seeds_validator_error(settings, snapshot):
+    """Check the error raised when two samplings use the same seed."""
+    with assert_exception(ValueError, snapshot):
+        ControlVariate_Settings(**settings)
 
 
 def _create_formulation(

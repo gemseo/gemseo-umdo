@@ -14,3 +14,10 @@
 # name: test_failed_evaluation_error[taylor-variance_at_all_samples_but_one]
   'The statistic V[g] cannot be estimated, as it requires at least 2 samples of g, while the number of samples of g is 1, e.g. because the DOE algorithm generated too few samples of the uncertain variables or because its evaluation failed at some of these samples.'
 # ---
+# name: test_seeds_validator_error[training_dataset]
+  '''
+  1 validation error for ControlVariate_Settings
+    Value error, The seed for sampling and the seed for creating the training dataset must be different; both are 1. [type=value_error, input_value={'doe_algo_settings': MC_..., n_samples=10, seed=1)}, input_type=dict]
+      For further information visit https://errors.pydantic.dev/X.Y/v/value_error
+  '''
+# ---
