@@ -32,7 +32,7 @@ from numpy import nan
 from numpy.testing import assert_almost_equal
 from pydantic import ValidationError
 
-from gemseo_umdo.formulation._function import doe_samples as doe_samples_module
+from gemseo_umdo.formulation._function import doe_sample as doe_sample_module
 from gemseo_umdo.formulation.sequential_sampling import SequentialSampling
 from gemseo_umdo.formulation.sequential_sampling_settings import (
     SequentialSampling_Settings,
@@ -162,7 +162,7 @@ def test_warning_with_jacobian_resampling(
     assert [
         (level, text)
         for name, level, text in caplog.record_tuples
-        if name == doe_samples_module.__name__
+        if name == doe_sample_module.__name__
     ] == [
         (
             logging.WARNING,

@@ -43,7 +43,7 @@ from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
-from gemseo_umdo.formulation._function import doe_samples as doe_samples_module
+from gemseo_umdo.formulation._function import doe_sample as doe_sample_module
 from gemseo_umdo.formulation.control_variate import ControlVariate
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.estimator.control_variate.margin import Margin
@@ -466,7 +466,7 @@ def test_failed_evaluation_warning(regressor_settings, monkeypatch, caplog):
     assert [
         (level, text)
         for name, level, text in caplog.record_tuples
-        if name == doe_samples_module.__name__
+        if name == doe_sample_module.__name__
     ] == [
         (
             logging.WARNING,

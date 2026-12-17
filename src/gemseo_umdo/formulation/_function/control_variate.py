@@ -33,7 +33,7 @@ from numpy import diagonal
 from numpy.linalg import multi_dot
 
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
-from gemseo_umdo.formulation._function.doe_samples import get_doe_samples
+from gemseo_umdo.formulation._function.doe_sample import get_doe_samples
 
 if TYPE_CHECKING:
     from gemseo.core.function.array_function import ArrayFunction

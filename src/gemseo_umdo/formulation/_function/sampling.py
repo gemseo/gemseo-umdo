@@ -27,8 +27,8 @@ from typing import TypeVar
 
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 from gemseo_umdo.formulation._function.base import _with_jacobian_name
-from gemseo_umdo.formulation._function.doe_samples import get_doe_samples
-from gemseo_umdo.formulation._function.doe_samples import log_missing_samples
+from gemseo_umdo.formulation._function.doe_sample import get_doe_samples
+from gemseo_umdo.formulation._function.doe_sample import log_missing_samples
 from gemseo_umdo.formulation._function.iterative_estimation import IterativeEstimation
 
 if TYPE_CHECKING:
