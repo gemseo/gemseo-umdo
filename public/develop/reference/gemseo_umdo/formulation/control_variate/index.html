@@ -9998,7 +9998,9 @@ to create a training dataset.</p>
 <span class="normal">137</span>
 <span class="normal">138</span>
 <span class="normal">139</span>
-<span class="normal">140</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compute_samples</span><span class="p">(</span>
+<span class="normal">140</span>
+<span class="normal">141</span>
+<span class="normal">142</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compute_samples</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">,</span> <span class="n">problem</span><span class="p">:</span> <span class="n">EvaluationProblem</span><span class="p">,</span> <span class="n">create_training_dataset</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Evaluate the functions of a problem with a DOE algorithm.</span>
@@ -10015,6 +10017,8 @@ to create a training dataset.</p>
         <span class="n">doe_algo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__doe_algo</span>
         <span class="n">settings_model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_settings</span><span class="o">.</span><span class="n">doe_algo_settings</span>
 
+    <span class="c1"># The statistics and the training dataset are computed from the database.</span>
+    <span class="n">settings_model</span> <span class="o">=</span> <span class="n">settings_model</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"use_database"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
     <span class="k">with</span> <span class="n">LoggingContext</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"gemseo"</span><span class="p">)):</span>
         <span class="n">doe_algo</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">settings</span><span class="o">=</span><span class="n">settings_model</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>

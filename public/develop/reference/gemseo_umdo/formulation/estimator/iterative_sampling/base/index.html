@@ -9015,8 +9015,9 @@ of the scenario.</p>
 
         <p>The minimum number of samples to estimate the statistic and its Jacobian.</p>
 <p>This number is used by
-<a class="autorefs autorefs-internal" title="            Sampling" href="../../../sampling/#gemseo_umdo.formulation.sampling.Sampling">Sampling</a>,
-which raises a <code>ValueError</code> when fewer samples are available.
+<a class="autorefs autorefs-internal" title="            Sampling" href="../../../sampling/#gemseo_umdo.formulation.sampling.Sampling">Sampling</a>
+and <a class="autorefs autorefs-internal" title="            ControlVariate" href="../../../control_variate/#gemseo_umdo.formulation.control_variate.ControlVariate">ControlVariate</a>,
+which raise a <code>ValueError</code> when fewer samples are available.
 A subclass overrides it when the statistic requires more than one sample,
 e.g. 2 for a variance.</p>
 

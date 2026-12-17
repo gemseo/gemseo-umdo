@@ -8903,8 +8903,9 @@ of the scenario.</p>
 
         <p>The minimum number of samples to estimate the statistic and its Jacobian.</p>
 <p>This number is used by
-<a class="autorefs autorefs-internal" title="            Sampling" href="../../../sampling/#gemseo_umdo.formulation.sampling.Sampling">Sampling</a>,
-which raises a <code>ValueError</code> when fewer samples are available.
+<a class="autorefs autorefs-internal" title="            Sampling" href="../../../sampling/#gemseo_umdo.formulation.sampling.Sampling">Sampling</a>
+and <a class="autorefs autorefs-internal" title="            ControlVariate" href="../../../control_variate/#gemseo_umdo.formulation.control_variate.ControlVariate">ControlVariate</a>,
+which raise a <code>ValueError</code> when fewer samples are available.
 A subclass overrides it when the statistic requires more than one sample,
 e.g. 2 for a variance.</p>
 
@@ -9009,8 +9010,7 @@ e.g. 2 for a variance.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/gemseo_umdo/formulation/estimator/base.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">105</span>
-<span class="normal">106</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">106</span>
 <span class="normal">107</span>
 <span class="normal">108</span>
 <span class="normal">109</span>
@@ -9019,7 +9019,8 @@ e.g. 2 for a variance.</p>
 <span class="normal">112</span>
 <span class="normal">113</span>
 <span class="normal">114</span>
-<span class="normal">115</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compute_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RealArray</span><span class="p">:</span>
+<span class="normal">115</span>
+<span class="normal">116</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compute_jacobian</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RealArray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Compute the Jacobian of the statistic estimation.</span>
 
 <span class="sd">    Args:</span>
@@ -9183,11 +9184,7 @@ shaped as <code>(n_many_samples, output_size)</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/gemseo_umdo/formulation/estimator/control_variate/margin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">54</span>
-<span class="normal">55</span>
-<span class="normal">56</span>
-<span class="normal">57</span>
-<span class="normal">58</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">58</span>
 <span class="normal">59</span>
 <span class="normal">60</span>
 <span class="normal">61</span>
@@ -9197,7 +9194,11 @@ shaped as <code>(n_many_samples, output_size)</code>.</p>
 <span class="normal">65</span>
 <span class="normal">66</span>
 <span class="normal">67</span>
-<span class="normal">68</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">estimate_statistic</span><span class="p">(</span>  <span class="c1"># noqa: D102</span>
+<span class="normal">68</span>
+<span class="normal">69</span>
+<span class="normal">70</span>
+<span class="normal">71</span>
+<span class="normal">72</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">estimate_statistic</span><span class="p">(</span>  <span class="c1"># noqa: D102</span>
     <span class="bp">self</span><span class="p">,</span>
     <span class="n">evaluations</span><span class="p">:</span> <span class="n">RealArray</span><span class="p">,</span>
     <span class="n">mean</span><span class="p">:</span> <span class="n">RealArray</span><span class="p">,</span>
