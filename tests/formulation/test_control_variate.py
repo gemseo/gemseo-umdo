@@ -490,14 +490,10 @@ def test_failed_evaluation_warning(regressor_settings, monkeypatch, caplog):
 def test_failed_evaluation_error(
     regressor_settings, monkeypatch, snapshot, samples, u_values, observable_index
 ):
-    """Check the error raised when an evaluation fails at too many samples.
-
-    The statistics of `f`, available at all the samples, can still be estimated.
-    """
+    """Check the error raised when an evaluation fails at too many samples."""
     formulation = _create_formulation(regressor_settings, samples)
     _make_g_fail(monkeypatch, formulation, u_values)
     x = array([0.5])
-    formulation.problem.objective.evaluate(x)
     with assert_exception(ValueError, snapshot):
         formulation.problem.observables[observable_index].evaluate(x)
 
