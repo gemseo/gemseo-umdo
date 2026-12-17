@@ -229,6 +229,85 @@ class BaseStatisticFunction(
             )
             raise NotImplementedError(msg)
 
+    @staticmethod
+    def _get_n_samples(samples: RealArray | None) -> int:
+        """Return the number of samples.
+
+        Args:
+            samples: The samples, if any;
+                an output missing at all the samples has no entry in the data.
+
+        Returns:
+            The number of samples.
+        """
+        return 0 if samples is None else len(samples)
+
+    def _check_n_samples(
+        self, n_samples: int, with_gradient: bool, jacobian: bool = False
+    ) -> None:
+        """Check that the number of samples suffices to estimate the statistic.
+
+        Args:
+            n_samples: The number of samples used to estimate the statistic
+                or its Jacobian.
+            with_gradient: Whether these samples are those
+                where both the output of interest and its gradient are available.
+            jacobian: Whether to check the samples
+                to estimate the Jacobian of the statistic.
+
+        Raises:
+            ValueError: When the output of interest
+                or, with `with_gradient`, its gradient
+                is not available at any sample of the uncertain variables,
+                or when they are available at fewer samples
+                than the statistic requires.
+        """
+        output_name = self._output_name
+        if not n_samples:
+            statistics = "Jacobian of the statistics" if jacobian else "statistics"
+            if with_gradient:
+                missing = f"{output_name} and its gradient are not available together"
+                causes = (
+                    "their evaluation failed "
+                    "or the DOE algorithm does not store the Jacobian"
+                )
+            else:
+                missing = f"{output_name} is not available"
+                causes = "its evaluation failed"
+
+            msg = (
+                f"The {statistics} of {output_name} cannot be estimated, "
+                f"as {missing} at any sample of the uncertain variables, "
+                f"e.g. because {causes}."
+            )
+            raise ValueError(msg)
+
+        min_n_samples = self._statistic_estimator.min_n_samples
+        if n_samples >= min_n_samples:
+            return
+
+        statistic = f"statistic {self._statistic_name}"
+        if jacobian:
+            statistic = f"Jacobian of the {statistic}"
+
+        names = output_name
+        where = f"of {output_name}"
+        pronoun = "its"
+        if with_gradient:
+            names = f"{output_name} and its gradient"
+            where = "where both are available"
+            pronoun = "their"
+
+        msg = (
+            f"The {statistic} cannot be estimated, "
+            f"as it requires at least {min_n_samples} samples of {names}, "
+            f"while the number of samples {where} is {n_samples}, "
+            "e.g. because the DOE algorithm generated too few samples "
+            "of the uncertain variables "
+            f"or because {pronoun} evaluation failed at some of these samples."
+        )
+        raise ValueError(msg)
+
     @abstractmethod
     def _compute_statistic_estimation(self, data: dict[str, Any]) -> RealArray:
         """Estimate the statistic.

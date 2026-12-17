@@ -136,5 +136,7 @@ class ControlVariate(BaseUMDOFormulation):
             doe_algo = self.__doe_algo
             settings_model = self._settings.doe_algo_settings
 
+        # The statistics and the training dataset are computed from the database.
+        settings_model = settings_model.model_copy(update={"use_database": True})
         with LoggingContext(logging.getLogger("gemseo")):
             doe_algo.execute(problem, settings=settings_model)

@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import TYPE_CHECKING
 from typing import Final
@@ -34,6 +35,7 @@ from gemseo.optimization import OptimizationProblem
 from gemseo.space import DesignSpace
 from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTUniformDistribution_Settings
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy import diag
 from numpy import diagonal
@@ -41,6 +43,7 @@ from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 
+from gemseo_umdo.formulation._function import doe_sample as doe_sample_module
 from gemseo_umdo.formulation.control_variate import ControlVariate
 from gemseo_umdo.formulation.control_variate_settings import ControlVariate_Settings
 from gemseo_umdo.formulation.estimator.control_variate.margin import Margin
@@ -58,6 +61,7 @@ from gemseo_umdo.statistic.settings.standard_deviation import StandardDeviation_
 from gemseo_umdo.statistic.settings.variance import Variance_Settings
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from collections.abc import Sequence
 
     from gemseo.discipline import Discipline
@@ -67,7 +71,7 @@ if TYPE_CHECKING:
     from gemseo.util.typing import RealArray
 
 
-@pytest.fixture(params=[None, RBFRegressor_Settings()])
+@pytest.fixture(params=[None, RBFRegressor_Settings()], ids=["taylor", "regressor"])
 def regressor_settings(request) -> BaseRegressorSettings | None:
     """The regressor settings if any."""
     return request.param
@@ -273,6 +277,22 @@ def test_estimate_margin():
 
 
 @pytest.mark.parametrize(
+    ("estimator", "expected"),
+    [
+        (Mean(Mean_Settings()), 1),
+        (Variance(Variance_Settings()), 2),
+        (StandardDeviation(StandardDeviation_Settings()), 2),
+        (Margin(Margin_Settings()), 2),
+        (Probability(Probability_Settings(threshold=0.0)), 1),
+    ],
+    ids=["mean", "variance", "standard_deviation", "margin", "probability"],
+)
+def test_min_n_samples(estimator, expected):
+    """Check the minimum number of samples to estimate a statistic."""
+    assert estimator.min_n_samples == expected
+
+
+@pytest.mark.parametrize(
     ("greater", "result"), [(False, array([1.0, 0.5])), (True, array([0.0, 0.5]))]
 )
 def test_estimate_probability(greater, result):
@@ -339,3 +359,183 @@ def test_seeds_validator():
             doe_algo_settings=MC_Settings(seed=1, n_samples=10),
             regressor_doe_algo_settings=MC_Settings(seed=1, n_samples=10),
         )
+
+
+def _create_formulation(
+    regressor_settings: BaseRegressorSettings | None, samples: RealArray
+) -> ControlVariate:
+    """Create a U-MDO formulation estimating statistics of a non-linear problem.
+
+    Args:
+        regressor_settings: The regressor settings if any.
+        samples: The samples of the uncertain variable `u`.
+
+    Returns:
+        The U-MDO formulation,
+        whose objective is the mean of `f`
+        and whose observables are the mean and the variance of `g`.
+    """
+    discipline = AnalyticDiscipline({"f": "x+u**2", "g": "x+u**3"})
+    design_space = DesignSpace()
+    design_space.add_variable("x", lower_bound=0.0, upper_bound=1.0, value=0.5)
+    uncertain_space = RandomSpace()
+    uncertain_space.add_variable("u", OTUniformDistribution_Settings())
+    formulation = ControlVariate(
+        OptimizationProblem(design_space),
+        [discipline],
+        ControlVariate_Settings(
+            doe_algo_settings=CustomDOE_Settings(samples=samples),
+            regressor_settings=regressor_settings,
+        ),
+        uncertain_space=uncertain_space,
+        mdo_formulation_settings=DisciplinaryOpt_Settings(),
+    )
+    formulation.problem.objective = formulation.create_objective("f", "Mean")
+    formulation.add_observable("g", "Mean")
+    formulation.add_observable("g", "Variance")
+    return formulation
+
+
+def _make_g_fail(
+    monkeypatch: pytest.MonkeyPatch,
+    formulation: ControlVariate,
+    u_values: Iterable[float] | None = None,
+    at_mean: bool = False,
+) -> None:
+    """Make the evaluation of `g` fail.
+
+    Args:
+        monkeypatch: The pytest fixture to patch the function.
+        formulation: The U-MDO formulation.
+        u_values: The values of `u` at which the evaluation fails.
+            If `None`, it fails at all the samples.
+        at_mean: Whether to make fail the function evaluated
+            at the mean of the uncertain variables by the Taylor polynomial
+            rather than the one evaluated at the samples.
+    """
+    if at_mean:
+        problem = formulation.auxiliary_mdo_formulation.problem
+    else:
+        problem = formulation.mdo_formulation.problem
+
+    (function,) = (function for function in problem.functions if function.name == "g")
+    func = function.func
+
+    def _fail(input_value: RealArray) -> RealArray:
+        if u_values is None or input_value[0] in u_values:
+            msg = "Failure of g."
+            raise ValueError(msg)
+        return func(input_value)
+
+    monkeypatch.setattr(function, "func", _fail)
+
+
+def test_failed_evaluation(regressor_settings, monkeypatch):
+    """Check the statistics when an evaluation fails at a sample.
+
+    The evaluation of `g` fails at the second sample,
+    while `f`, evaluated before `g`, is available at all the samples.
+    The statistics of `g` are then estimated
+    as if the DOE algorithm had not generated this sample,
+    while those of `f` use all the samples.
+    """
+    samples = array([[0.1], [0.5], [0.9]])
+    formulation = _create_formulation(regressor_settings, samples)
+    _make_g_fail(monkeypatch, formulation, [0.5])
+    reference = _create_formulation(regressor_settings, samples)
+    reference_without_failed_sample = _create_formulation(
+        regressor_settings, samples[[0, 2]]
+    )
+    x = array([0.5])
+    assert_allclose(
+        formulation.problem.objective.evaluate(x),
+        reference.problem.objective.evaluate(x),
+        atol=1e-6,
+    )
+    for observable, expected_observable in zip(
+        formulation.problem.observables,
+        reference_without_failed_sample.problem.observables,
+        strict=True,
+    ):
+        assert_allclose(
+            observable.evaluate(x), expected_observable.evaluate(x), atol=1e-6
+        )
+
+
+def test_failed_evaluation_warning(regressor_settings, monkeypatch, caplog):
+    """Check the warning logged when an evaluation fails at a sample."""
+    formulation = _create_formulation(regressor_settings, array([[0.1], [0.5], [0.9]]))
+    _make_g_fail(monkeypatch, formulation, [0.5])
+    caplog.set_level(logging.WARNING)
+    formulation.problem.observables[0].evaluate(array([0.5]))
+    assert [
+        (level, text)
+        for name, level, text in caplog.record_tuples
+        if name == doe_sample_module.__name__
+    ] == [
+        (
+            logging.WARNING,
+            (
+                "Some outputs or gradients are missing at some of the 3 samples "
+                "of the uncertain variables, e.g. because their evaluation failed; "
+                "the numbers of samples used to estimate the statistics are: 2 for g."
+            ),
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("samples", "u_values", "observable_index"),
+    [
+        (array([[0.1], [0.9]]), None, 0),
+        (array([[0.1], [0.5], [0.9]]), [0.1, 0.9], 1),
+    ],
+    ids=["mean_at_all_samples", "variance_at_all_samples_but_one"],
+)
+def test_failed_evaluation_error(
+    regressor_settings, monkeypatch, snapshot, samples, u_values, observable_index
+):
+    """Check the error raised when an evaluation fails at too many samples."""
+    formulation = _create_formulation(regressor_settings, samples)
+    _make_g_fail(monkeypatch, formulation, u_values)
+    x = array([0.5])
+    with assert_exception(ValueError, snapshot):
+        formulation.problem.observables[observable_index].evaluate(x)
+
+
+def test_failed_evaluation_at_mean(monkeypatch):
+    """Check the statistics of `f` when `g` fails at the mean of `u` with Taylor."""
+    samples = array([[0.1], [0.9]])
+    formulation = _create_formulation(None, samples)
+    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
+    reference = _create_formulation(None, samples)
+    x = array([0.5])
+    assert_allclose(
+        formulation.problem.objective.evaluate(x),
+        reference.problem.objective.evaluate(x),
+        atol=1e-6,
+    )
+
+
+def test_failed_evaluation_at_mean_error(monkeypatch, snapshot):
+    """Check the error raised when `g` fails at the mean of `u` with Taylor."""
+    formulation = _create_formulation(None, array([[0.1], [0.9]]))
+    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
+    with assert_exception(ValueError, snapshot):
+        formulation.problem.observables[0].evaluate(array([0.5]))
+
+
+def test_without_database(regressor_settings):
+    """Check that the statistics do not depend on the setting use_database."""
+    samples = array([[0.1], [0.5], [0.9]])
+    formulation = _create_formulation(regressor_settings, samples)
+    formulation._settings.doe_algo_settings = CustomDOE_Settings(
+        samples=samples, use_database=False
+    )
+    reference = _create_formulation(regressor_settings, samples)
+    x = array([0.5])
+    assert_allclose(
+        formulation.problem.objective.evaluate(x),
+        reference.problem.objective.evaluate(x),
+        atol=1e-6,
+    )

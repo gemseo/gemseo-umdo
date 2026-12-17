@@ -51,6 +51,10 @@ class Margin(BaseControlVariateEstimator[Margin_Settings]):
         self.__mean = Mean(Mean_Settings())
         self.__standard_deviation = StandardDeviation(StandardDeviation_Settings())
 
+    @property
+    def min_n_samples(self) -> int:  # noqa: D102
+        return self.__standard_deviation.min_n_samples
+
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,

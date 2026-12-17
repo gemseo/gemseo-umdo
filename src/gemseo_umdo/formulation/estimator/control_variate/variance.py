@@ -30,6 +30,10 @@ if TYPE_CHECKING:
 class Variance(BaseControlVariateEstimator[StatisticSettingsT]):
     """Estimator of the variance."""
 
+    @property
+    def min_n_samples(self) -> int:  # noqa: D102
+        return 2
+
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,
