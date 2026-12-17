@@ -113,11 +113,6 @@ class ControlVariate(BaseUMDOFormulation):
             uncertain_space=uncertain_space,
             mdo_formulation_settings=mdo_formulation_settings,
         )
-        self.name = (
-            f"{self.__class__.__name__}"
-            f"[{self._mdo_formulation.__class__.__name__}; "
-            f"{algo_name}({settings.n_samples})]"
-        )
 
     @property
     def doe_algo(self) -> BaseDOELibrary:

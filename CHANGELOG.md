@@ -465,6 +465,15 @@ and this project adheres to
 
 ### Fixed
 
+- The names of the [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
+  and [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate]
+  U-MDO formulations show the number of samples of the DOE settings,
+  e.g. `Surrogate[MDF; OT_HALTON(20)]`;
+  previously, they showed `None` when `n_samples` was not set.
+- The name of the [Sampling][gemseo_umdo.formulation.sampling.Sampling]
+  U-MDO formulation ends with `]`
+  when the DOE settings have no field `n_samples`,
+  e.g. `Sampling[MDF; CustomDOE]`.
 - [SobolGraph.from_pce()][gemseo_umdo.visualization.sobol_graph.SobolGraph.from_pce]
   uses the Sobol' indices of the requested output
   when an output placed before it has another size;
