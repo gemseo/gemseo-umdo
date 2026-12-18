@@ -105,7 +105,7 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         compute_samples = umdo_formulation.compute_samples
         problem = self.__mc_problem
         if settings.regressor_settings is not None:
-            compute_samples(problem, settings.regressor_doe_algo_settings)
+            compute_samples(problem, use_regressor_doe=True)
             samples = problem.to_dataset(export_gradients=True)
             problem.reset()
             regressor_settings = settings.regressor_settings
