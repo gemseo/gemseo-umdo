@@ -9920,7 +9920,8 @@ If <code>None</code>, the discipline is detected from inner disciplines.</p>
 <a href="#gemseo_umdo.formulation.control_variate.ControlVariate.compute_samples" class="headerlink" title="Permanent link">&para;</a></h5>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">compute_samples</span><span class="p">(</span>
     <span class="n">problem</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="gemseo.core.problem.evaluation.EvaluationProblem" href="https://gemseo.gitlab.io/dev/gemseo/develop/reference/gemseo/core/problem/evaluation/#gemseo.core.problem.evaluation.EvaluationProblem">EvaluationProblem</a></span><span class="p">,</span>
-    <span class="n">create_training_dataset</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">use_regressor_doe</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span> <span class="o">=</span> <span class="kc">False</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
@@ -9955,12 +9956,12 @@ If <code>None</code>, the discipline is detected from inner disciplines.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>create_training_dataset</code>
+                <code>use_regressor_doe</code>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>Whether to evaluate the functions
-to create a training dataset.</p>
+                <p>Whether to use the DOE algorithm and settings
+for the regressor rather than those for the statistics.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -10001,16 +10002,16 @@ to create a training dataset.</p>
 <span class="normal">140</span>
 <span class="normal">141</span>
 <span class="normal">142</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">compute_samples</span><span class="p">(</span>
-    <span class="bp">self</span><span class="p">,</span> <span class="n">problem</span><span class="p">:</span> <span class="n">EvaluationProblem</span><span class="p">,</span> <span class="n">create_training_dataset</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="bp">self</span><span class="p">,</span> <span class="n">problem</span><span class="p">:</span> <span class="n">EvaluationProblem</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">use_regressor_doe</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Evaluate the functions of a problem with a DOE algorithm.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        problem: The problem.</span>
-<span class="sd">        create_training_dataset: Whether to evaluate the functions</span>
-<span class="sd">            to create a training dataset.</span>
+<span class="sd">        use_regressor_doe: Whether to use the DOE algorithm and settings</span>
+<span class="sd">            for the regressor rather than those for the statistics.</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">create_training_dataset</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">use_regressor_doe</span><span class="p">:</span>
         <span class="n">doe_algo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__doe_algo_for_regressor</span>
         <span class="n">settings_model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_settings</span><span class="o">.</span><span class="n">regressor_doe_algo_settings</span>
     <span class="k">else</span><span class="p">:</span>

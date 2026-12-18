@@ -9641,6 +9641,12 @@ and this project adheres to
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
 <li>BREAKING CHANGE:
+  the argument <code>create_training_dataset</code> of
+  <a class="autorefs autorefs-internal" title="            compute_samples" href="../reference/gemseo_umdo/formulation/control_variate/#gemseo_umdo.formulation.control_variate.ControlVariate.compute_samples">ControlVariate.compute_samples()</a>
+  is renamed to <code>use_regressor_doe</code> and is keyword-only;
+  use <code>compute_samples(problem, use_regressor_doe=True)</code>
+  instead of <code>compute_samples(problem, True)</code>.</li>
+<li>BREAKING CHANGE:
   the argument <code>maximum_thickness</code> of
   <a class="autorefs autorefs-internal" title="            draw" href="../reference/gemseo_umdo/visualization/uncertain_coupling_graph/#gemseo_umdo.visualization.uncertain_coupling_graph.UncertainCouplingGraph.draw">UncertainCouplingGraph.draw()</a>
   moved to
