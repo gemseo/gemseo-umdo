@@ -60,6 +60,13 @@ _jac_key: Final[str] = "jac"
 The first part is the statistic.
 """
 
+_with_gradient_name: Final[str] = "with_gradient"
+"""The name of whether the functional chaos expansion learns from the gradients.
+
+It is stored in the data
+to explain why the functional chaos expansion has not learned an output.
+"""
+
 _DataKey: TypeAlias = PCEStatistic | tuple[PCEStatistic, str] | str
 """The type of the keys of the data.
 
@@ -75,6 +82,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
     _can_estimate_jacobian: ClassVar[bool] = True
 
     def _compute_statistic_estimation(self, data: Mapping[_DataKey, Any]) -> RealArray:
+        self.__check_learned_output(data)
         function_name = self._output_name
         estimator = self._statistic_estimator
         return estimator.estimate_statistic(*[
@@ -84,6 +92,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
     def _compute_statistic_jacobian_estimation(
         self, data: MutableMapping[_DataKey, Any]
     ) -> RealArray:
+        self.__check_learned_output(data)
         fce = data.get(_fce_name)
         if fce is not None:
             # The data are shared by the statistics at the same input point,
@@ -140,6 +149,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
                 fce.standard_deviation, sizes, output_names
             ),
             PCEStatistic.VARIANCE: array_to_dict(fce.variance, sizes, output_names),
+            _with_gradient_name: compute_jacobian,
         }
         if estimate_jacobian:
             if settings.approximate_statistics_jacobians:
@@ -158,6 +168,16 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
 
         self._log_regressor_quality(fce, input_data)
         return data
+
+    def __check_learned_output(self, data: Mapping[_DataKey, Any]) -> None:
+        """Check that the functional chaos expansion has learned the output of interest.
+
+        Args:
+            data: The data.
+        """
+        self._check_learned_output(
+            data[PCEStatistic.MEAN], with_gradient=data[_with_gradient_name]
+        )
 
     @staticmethod
     def __store_jacobians(

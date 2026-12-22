@@ -30,6 +30,7 @@ from gemseo.doe import MC_Settings
 from gemseo.doe import OT_OPT_LHS_Settings
 from gemseo.formulation import DisciplinaryOpt_Settings
 from gemseo.formulation import MDF_Settings
+from gemseo.machine_learning import FCERegressor_Settings
 from gemseo.machine_learning import RBFRegressor_Settings
 from gemseo.optimization import OptimizationProblem
 from gemseo.space import DesignSpace
@@ -368,6 +369,7 @@ def _create_formulation(
     regressor_settings: BaseRegressorSettings | None,
     samples: RealArray,
     regressor_samples: RealArray | None = None,
+    eval_jac: bool = False,
 ) -> ControlVariate:
     """Create a U-MDO formulation estimating statistics of a non-linear problem.
 
@@ -377,6 +379,9 @@ def _create_formulation(
         regressor_samples: The samples of the uncertain variable `u`
             to train the regressor.
             If `None`, use the default DOE algorithm.
+        eval_jac: Whether to evaluate the gradients
+            at the samples to train the regressor.
+            This argument is ignored when `regressor_samples` is `None`.
 
     Returns:
         The U-MDO formulation,
@@ -391,7 +396,7 @@ def _create_formulation(
     settings = {}
     if regressor_samples is not None:
         settings["regressor_doe_algo_settings"] = CustomDOE_Settings(
-            samples=regressor_samples
+            samples=regressor_samples, eval_jac=eval_jac
         )
 
     formulation = ControlVariate(
@@ -416,6 +421,7 @@ def _make_g_fail(
     formulation: ControlVariate,
     u_values: Iterable[float] | None = None,
     at_mean: bool = False,
+    gradient: bool = False,
 ) -> None:
     """Make the evaluation of `g` fail.
 
@@ -427,6 +433,8 @@ def _make_g_fail(
         at_mean: Whether to make fail the function evaluated
             at the mean of the uncertain variables by the Taylor polynomial
             rather than the one evaluated at the samples.
+        gradient: Whether to make fail the evaluation of the gradient of `g`
+            rather than the one of `g`.
     """
     if at_mean:
         problem = formulation.auxiliary_mdo_formulation.problem
@@ -434,7 +442,8 @@ def _make_g_fail(
         problem = formulation.mdo_formulation.problem
 
     (function,) = (function for function in problem.functions if function.name == "g")
-    func = function.func
+    attribute_name = "jac" if gradient else "func"
+    func = getattr(function, attribute_name)
 
     def _fail(input_value: RealArray) -> RealArray:
         if u_values is None or input_value[0] in u_values:
@@ -442,7 +451,7 @@ def _make_g_fail(
             raise ValueError(msg)
         return func(input_value)
 
-    monkeypatch.setattr(function, "func", _fail)
+    monkeypatch.setattr(function, attribute_name, _fail)
 
 
 def test_failed_evaluation(regressor_settings, monkeypatch):
@@ -489,22 +498,31 @@ def openturns_random_generator() -> Iterator[None]:
     RandomGenerator.SetState(state)
 
 
+@pytest.mark.parametrize(
+    ("regressor_settings", "gradient"),
+    [
+        (RBFRegressor_Settings(), False),
+        (FCERegressor_Settings(learn_jacobian_data=True), True),
+    ],
+    ids=["output", "gradient"],
+)
 @pytest.mark.usefixtures("openturns_random_generator")
-def test_failed_evaluation_for_regressor(monkeypatch):
+def test_failed_evaluation_for_regressor(regressor_settings, gradient, monkeypatch):
     """Check the statistics when an evaluation fails at a sample to train the regressor.
 
-    The evaluation of `g` fails at the second sample to train the regressor,
+    The evaluation of `g`, or of its gradient when the regressor learns from them,
+    fails at the second sample to train the regressor,
     while `f`, evaluated before `g`, is available at this sample.
     As the regressor learns all the outputs from the same samples,
     it is trained as if the DOE algorithm had not generated this sample.
     """
     samples = array([[0.1], [0.5], [0.9]])
     formulation = _create_formulation(
-        RBFRegressor_Settings(), samples, _regressor_samples
+        regressor_settings, samples, _regressor_samples, eval_jac=gradient
     )
-    _make_g_fail(monkeypatch, formulation, [0.4])
+    _make_g_fail(monkeypatch, formulation, [0.4], gradient=gradient)
     reference = _create_formulation(
-        RBFRegressor_Settings(), samples, _regressor_samples[[0, 2, 3]]
+        regressor_settings, samples, _regressor_samples[[0, 2, 3]], eval_jac=gradient
     )
     x = array([0.5])
     values = []
@@ -517,16 +535,23 @@ def test_failed_evaluation_for_regressor(monkeypatch):
             for function in [problem.objective, *problem.observables]
         ])
 
-    assert_allclose(*values)
+    assert_allclose(*values, atol=1e-6)
 
 
 @pytest.mark.parametrize(
-    ("regressor_settings", "regressor_samples", "u_values", "expected_message"),
+    (
+        "regressor_settings",
+        "regressor_samples",
+        "u_values",
+        "gradient",
+        "expected_message",
+    ),
     [
         (
             None,
             None,
             [0.5],
+            False,
             (
                 "Some outputs or gradients are missing at some of the 3 samples "
                 "of the uncertain variables, e.g. because their evaluation failed; "
@@ -537,6 +562,7 @@ def test_failed_evaluation_for_regressor(monkeypatch):
             RBFRegressor_Settings(),
             None,
             [0.5],
+            False,
             (
                 "Some outputs or gradients are missing at some of the 3 samples "
                 "of the uncertain variables, e.g. because their evaluation failed; "
@@ -547,20 +573,41 @@ def test_failed_evaluation_for_regressor(monkeypatch):
             RBFRegressor_Settings(),
             _regressor_samples,
             [0.4],
+            False,
             (
                 "Some outputs or gradients are missing at some of the 4 distinct "
                 "samples of the uncertain variables, "
                 "e.g. because their evaluation failed; "
-                "the regressor is trained from the 3 samples where all are available."
+                "the regressor is trained from the 3 samples where all are available, "
+                "as the numbers of samples where they are missing are: 1 for g."
+            ),
+        ),
+        (
+            FCERegressor_Settings(learn_jacobian_data=True),
+            _regressor_samples,
+            [0.4],
+            True,
+            (
+                "Some outputs or gradients are missing at some of the 4 distinct "
+                "samples of the uncertain variables, "
+                "e.g. because their evaluation failed; "
+                "the regressor is trained from the 3 samples where all are available, "
+                "as the numbers of samples where they are missing are: 1 for @g."
             ),
         ),
     ],
-    ids=["taylor-statistics", "regressor-statistics", "regressor-regressor_training"],
+    ids=[
+        "taylor-statistics",
+        "regressor-statistics",
+        "regressor-regressor_training",
+        "regressor-regressor_training-gradient",
+    ],
 )
 def test_failed_evaluation_warning(
     regressor_settings,
     regressor_samples,
     u_values,
+    gradient,
     expected_message,
     monkeypatch,
     caplog,
@@ -568,12 +615,16 @@ def test_failed_evaluation_warning(
     """Check the warning logged when an evaluation fails at a sample.
 
     The sample is one used to estimate the statistics
-    or one used to train the regressor.
+    or one used to train the regressor,
+    in which case the evaluation of a gradient the regressor learns from can fail.
     """
     formulation = _create_formulation(
-        regressor_settings, array([[0.1], [0.5], [0.9]]), regressor_samples
+        regressor_settings,
+        array([[0.1], [0.5], [0.9]]),
+        regressor_samples,
+        eval_jac=gradient,
     )
-    _make_g_fail(monkeypatch, formulation, u_values)
+    _make_g_fail(monkeypatch, formulation, u_values, gradient=gradient)
     caplog.set_level(logging.WARNING)
     formulation.problem.observables[0].evaluate(array([0.5]))
     assert [
@@ -602,19 +653,40 @@ def test_failed_evaluation_error(
         formulation.problem.observables[observable_index].evaluate(x)
 
 
+_regressor_samples_without_g: Final[tuple[float, ...]] = (0.2, 0.4, 0.6, 0.8)
+"""The values of `u` at which `g` fails, i.e. all the samples to train the regressor."""
+
+
 @pytest.mark.parametrize(
     ("regressor_settings", "samples", "regressor_samples", "u_values", "at_mean"),
     [
         (None, array([[0.1], [0.9]]), None, [0.5], True),
+        (
+            RBFRegressor_Settings(),
+            array([[0.1], [0.9]]),
+            _regressor_samples,
+            None,
+            False,
+        ),
+        (
+            RBFRegressor_Settings(),
+            array([[0.1], [0.9]]),
+            _regressor_samples,
+            _regressor_samples_without_g,
+            False,
+        ),
     ],
     ids=[
         "taylor-at_mean",
+        "regressor-at_all_samples",
+        "regressor-at_all_samples_to_train_the_regressor",
     ],
 )
+@pytest.mark.usefixtures("openturns_random_generator")
 def test_failed_evaluation_of_other_output(
     regressor_settings, samples, regressor_samples, u_values, at_mean, monkeypatch
 ):
-    """Check the statistics of `f` when `g` fails at the mean.
+    """Check the statistics of `f` when `g` fails at the mean or at all the samples.
 
     A failure of `g` stops the estimation of its own statistics only.
     """
@@ -622,24 +694,33 @@ def test_failed_evaluation_of_other_output(
     _make_g_fail(monkeypatch, formulation, u_values, at_mean=at_mean)
     reference = _create_formulation(regressor_settings, samples, regressor_samples)
     x = array([0.5])
-    assert_allclose(
-        formulation.problem.objective.evaluate(x),
-        reference.problem.objective.evaluate(x),
-        atol=1e-6,
-    )
+    values = []
+    for problem in [formulation.problem, reference.problem]:
+        # The statistics can be estimated from random samples of the regressor,
+        # whose generator is reset to compare these estimations.
+        RandomGenerator.SetSeed(1)
+        values.append(problem.objective.evaluate(x))
+
+    assert_allclose(*values, atol=1e-6)
 
 
 @pytest.mark.parametrize(
     ("regressor_settings", "regressor_samples", "u_values", "at_mean"),
     [
         (None, None, [0.5], True),
+        (
+            RBFRegressor_Settings(),
+            _regressor_samples,
+            _regressor_samples_without_g,
+            False,
+        ),
     ],
-    ids=["taylor-at_mean"],
+    ids=["taylor-at_mean", "regressor-at_all_samples_to_train_the_regressor"],
 )
 def test_failed_evaluation_of_other_output_error(
     regressor_settings, regressor_samples, u_values, at_mean, monkeypatch, snapshot
 ):
-    """Check the error raised when `g` fails at the mean."""
+    """Check the error raised when `g` fails at the mean or to train the regressor."""
     formulation = _create_formulation(
         regressor_settings, array([[0.1], [0.9]]), regressor_samples
     )

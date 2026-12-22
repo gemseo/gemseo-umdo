@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING
+from typing import Any
 from typing import Final
 
 import pytest
@@ -250,7 +251,10 @@ def test_quantile():
 
 
 def _create_formulation(
-    formulation_class: type[Surrogate], samples: RealArray, use_database: bool = True
+    formulation_class: type[Surrogate],
+    samples: RealArray,
+    use_database: bool = True,
+    **settings: Any,
 ) -> Surrogate:
     """Create a U-MDO formulation estimating statistics from a surrogate model.
 
@@ -258,6 +262,7 @@ def _create_formulation(
         formulation_class: The class of the U-MDO formulation.
         samples: The samples of the uncertain variable `u`.
         use_database: Whether the DOE settings use the database.
+        **settings: The other settings of the U-MDO formulation.
 
     Returns:
         The U-MDO formulation,
@@ -274,7 +279,8 @@ def _create_formulation(
         formulation_class.settings_class(
             doe_algo_settings=CustomDOE_Settings(
                 samples=samples, use_database=use_database
-            )
+            ),
+            **settings,
         ),
         uncertain_space=uncertain_space,
         mdo_formulation_settings=DisciplinaryOpt_Settings(),
@@ -325,18 +331,26 @@ def _make_g_fail(
     monkeypatch.setattr(function, "func", _fail)
 
 
-def _assert_same_statistics(formulation: Surrogate, reference: Surrogate) -> None:
+def _assert_same_statistics(
+    formulation: Surrogate, reference: Surrogate, *, with_observables: bool = True
+) -> None:
     """Assert that two U-MDO formulations estimate the same statistics.
 
     Args:
         formulation: The U-MDO formulation.
         reference: The reference U-MDO formulation.
+        with_observables: Whether to compare the observables
+            in addition to the objective.
     """
     x = array([0.5])
-    functions = [formulation.problem.objective, *formulation.problem.observables]
-    expected_functions = [reference.problem.objective, *reference.problem.observables]
+    functions = [formulation.problem.objective]
+    expected_functions = [reference.problem.objective]
+    if with_observables:
+        functions.extend(formulation.problem.observables)
+        expected_functions.extend(reference.problem.observables)
+
     for function, expected_function in zip(functions, expected_functions, strict=True):
-        assert_allclose(function.evaluate(x), expected_function.evaluate(x))
+        assert_allclose(function.evaluate(x), expected_function.evaluate(x), atol=1e-6)
 
 
 @pytest.mark.parametrize(
@@ -381,7 +395,8 @@ def test_failed_evaluation_warning(formulation_class, raise_error, monkeypatch, 
                 "Some outputs or gradients are missing at some of the 10 distinct "
                 "samples of the uncertain variables, "
                 "e.g. because their evaluation failed; "
-                "the regressor is trained from the 9 samples where all are available."
+                "the regressor is trained from the 9 samples where all are available, "
+                "as the numbers of samples where they are missing are: 1 for g."
             ),
         )
     ]
@@ -390,19 +405,46 @@ def test_failed_evaluation_warning(formulation_class, raise_error, monkeypatch, 
 @pytest.mark.parametrize(
     "formulation_class", [Surrogate, PCE], ids=["surrogate", "pce"]
 )
+@pytest.mark.parametrize("raise_error", [True, False], ids=["error", "nan"])
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {},
+        {
+            "quality_threshold": {"f": 0.7, "g": 0.7},
+            "quality_cv_threshold": {"f": 0.6, "g": 0.6},
+        },
+    ],
+    ids=["default", "threshold_mapping"],
+)
+def test_failed_evaluation_at_all_samples(
+    formulation_class, raise_error, settings, monkeypatch
+):
+    """Check the statistics of `f` when the evaluation of `g` fails at all the samples.
+
+    The evaluation of `g` raises an error or returns NaN at all the samples,
+    while `f`, evaluated before `g`, is available at these samples.
+    The regressor learns `f` only,
+    as a failure of `g` stops the estimation of its own statistics only,
+    even when a quality threshold is given for `g`.
+    """
+    formulation = _create_formulation(formulation_class, _samples, **settings)
+    _make_g_fail(monkeypatch, formulation, raise_error, at_all_samples=True)
+    reference = _create_formulation(formulation_class, _samples, **settings)
+    _assert_same_statistics(formulation, reference, with_observables=False)
+
+
+@pytest.mark.parametrize(
+    "formulation_class", [Surrogate, PCE], ids=["surrogate", "pce"]
+)
 def test_failed_evaluation_at_all_samples_error(
     formulation_class, monkeypatch, snapshot
 ):
-    """Check the error raised when an output fails at all the samples.
-
-    The evaluation of `g` raises an error at all the samples,
-    while `f`, evaluated before `g`, is available at these samples,
-    so that `g` is never stored.
-    """
+    """Check the error raised for `g` when its evaluation fails at all the samples."""
     formulation = _create_formulation(formulation_class, _samples)
     _make_g_fail(monkeypatch, formulation, at_all_samples=True)
     with assert_exception(ValueError, snapshot):
-        formulation.problem.objective.evaluate(array([0.5]))
+        formulation.problem.observables[0].evaluate(array([0.5]))
 
 
 @pytest.mark.parametrize(

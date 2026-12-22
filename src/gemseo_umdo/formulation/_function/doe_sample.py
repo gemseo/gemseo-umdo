@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 from typing import Any
 
 from gemseo.core.problem.database import Database
+from gemseo.util.string import pretty_str
 from numpy import array
 from numpy import array_equal
 from numpy import flatnonzero
@@ -200,6 +201,28 @@ def get_doe_samples(
     return data, output_names_to_masks
 
 
+def _is_missing(dataset: IODataset, group_name: str, name: str) -> bool:
+    """Check whether a variable of a dataset is missing at all its samples.
+
+    Args:
+        dataset: The dataset.
+        group_name: The name of the group of the variable.
+        name: The name of the variable.
+
+    Returns:
+        Whether the variable has no column in the dataset,
+        e.g. because its evaluation failed at all the samples,
+        or has a NaN component at all the samples.
+    """
+    if group_name not in dataset.group_names or name not in dataset.get_variable_names(
+        group_name
+    ):
+        return True
+
+    view = dataset.get_view(group_names=group_name, variable_names=name)
+    return bool(view.isna().any(axis=1).all())
+
+
 def create_training_dataset(
     problem: EvaluationProblem, doe_samples: RealArray, *, with_gradient: bool
 ) -> IODataset:
@@ -212,9 +235,18 @@ def create_training_dataset(
     an output or a gradient missing at a stored sample,
     e.g. when its evaluation fails after another one,
     or that is NaN.
-    A regressor cannot learn from these samples
+
+    An output missing at all the samples,
+    or whose gradient is when the regressor learns from the gradients,
+    is removed from the dataset,
+    so that the regressor does not learn it
+    while it learns the other outputs.
+    A regressor cannot learn from the samples
+    where one of the other outputs is missing
     and learns all the outputs from the same samples,
-    so that such a sample is removed for all the outputs.
+    so that such a sample is removed for all the outputs;
+    then a warning names the learned outputs and gradients
+    missing at some samples, with the number of samples where each one is missing.
 
     Args:
         problem: The problem sampled by the DOE algorithm.
@@ -224,53 +256,141 @@ def create_training_dataset(
 
     Returns:
         The samples of the inputs, outputs and gradients
-        where all the outputs, and the gradients if required, are available.
+        where all the outputs learned by the regressor,
+        and their gradients if required,
+        are available.
 
     Raises:
-        ValueError: When an output or a gradient is missing at all the samples.
+        ValueError: When all the outputs, or their gradients if required,
+            are missing at all the samples,
+            or when no sample has all the other outputs,
+            and their gradients if required,
+            available.
     """
     # The database stores a sample generated several times once.
     n_doe_samples = len(unique(doe_samples, axis=0))
     dataset = problem.to_dataset(export_gradients=True)
-    names = problem.function_names
-    group_names = [dataset.output_group]
-    if with_gradient:
-        names = [*names, *(Database.get_gradient_name(name) for name in names)]
-        group_names.append(dataset.gradient_group)
+    output_group = dataset.output_group
+    gradient_group = dataset.gradient_group
+    learned_names_to_groups = {}
+    unlearned_output_names = []
+    missing_names = []
+    for output_name in problem.function_names:
+        names_to_groups = {output_name: output_group}
+        if with_gradient:
+            names_to_groups[Database.get_gradient_name(output_name)] = gradient_group
 
-    # The dataset has no column for an output or a gradient never stored,
-    # e.g. because its evaluation failed at all the samples,
-    # and no output group when all the evaluations fail.
-    group_names = [name for name in group_names if name in dataset.group_names]
-    stored_names = {
-        name
-        for group_name in group_names
-        for name in dataset.get_variable_names(group_name)
-    }
-    if dataset.output_group in group_names and stored_names.issuperset(names):
-        dataset = dataset.dropna(
-            subset=dataset.get_view(group_names=group_names).columns, ignore_index=True
+        missing_names_ = [
+            name
+            for name, group_name in names_to_groups.items()
+            if _is_missing(dataset, group_name, name)
+        ]
+        if missing_names_:
+            # As the DOE algorithm does at a sample,
+            # a failure of an output stops the estimation
+            # of its own statistics only.
+            missing_names.extend(missing_names_)
+            unlearned_output_names.append(output_name)
+        else:
+            learned_names_to_groups.update(names_to_groups)
+
+    learned_names = list(learned_names_to_groups)
+    if missing_names:
+        verb = "is" if len(missing_names) == 1 else "are"
+        reason = (
+            f"{pretty_str(missing_names, sort=False)} {verb} missing at all the "
+            f"{n_doe_samples} distinct samples of the uncertain variables, "
+            "e.g. because their evaluation failed"
         )
-        n_samples = len(dataset)
-    else:
-        n_samples = 0
+        if not learned_names:
+            msg = f"The regressor cannot be trained, as {reason}."
+            raise ValueError(msg)
 
+        logger.warning(
+            "The regressor does not learn %s, as %s.",
+            pretty_str(unlearned_output_names, sort=False),
+            reason,
+        )
+        removed_names = {
+            *unlearned_output_names,
+            *(Database.get_gradient_name(name) for name in unlearned_output_names),
+        }
+        dataset = dataset.drop(
+            columns=[
+                column
+                for column in dataset.columns
+                if column[0] in {output_group, gradient_group}
+                and column[1] in removed_names
+            ]
+        )
+
+    # The database stores no sample whose evaluation fails completely,
+    # so that a learned output or gradient is missing at these samples too.
+    n_unstored_samples = n_doe_samples - len(dataset)
+    names_to_n_missing_samples = {
+        name: n_unstored_samples
+        + int(
+            dataset
+            .get_view(group_names=group_name, variable_names=name)
+            .isna()
+            .any(axis=1)
+            .sum()
+        )
+        for name, group_name in learned_names_to_groups.items()
+    }
+    group_names = [output_group, gradient_group] if with_gradient else [output_group]
+    dataset = dataset.dropna(
+        subset=dataset.get_view(
+            group_names=group_names, variable_names=learned_names
+        ).columns,
+        ignore_index=True,
+    )
+    n_samples = len(dataset)
     if n_samples == 0:
         msg = (
-            "The regressor cannot be trained, "
-            "as an output or a gradient is missing at each of the "
-            f"{n_doe_samples} distinct samples of the uncertain variables, "
-            "e.g. because its evaluation failed."
+            "The regressor cannot be trained, as none of the "
+            f"{n_doe_samples} distinct samples of the uncertain variables "
+            f"has {pretty_str(learned_names, sort=False)} available together, "
+            "e.g. because their evaluation failed."
         )
         raise ValueError(msg)
 
     if n_samples < n_doe_samples:
+        # Naming the missing outputs and gradients shows
+        # which of them cost the samples removed for all the outputs.
         logger.warning(
             "Some outputs or gradients are missing at some of the %s distinct samples "
             "of the uncertain variables, e.g. because their evaluation failed; "
-            "the regressor is trained from the %s samples where all are available.",
+            "the regressor is trained from the %s samples where all are available, "
+            "as the numbers of samples where they are missing are: %s.",
             n_doe_samples,
             n_samples,
+            ", ".join(
+                f"{n_missing_samples} for {name}"
+                for name, n_missing_samples in names_to_n_missing_samples.items()
+                if n_missing_samples
+            ),
         )
 
     return dataset
+
+
+def get_unlearned_output_message(output_name: str, *, with_gradient: bool) -> str:
+    """Return the message of the error raised for an output the regressor did not learn.
+
+    Args:
+        output_name: The name of the output.
+        with_gradient: Whether the regressor learns from the gradients.
+
+    Returns:
+        The message of the error.
+    """
+    missing = (
+        f"{output_name} or its gradient is" if with_gradient else f"{output_name} is"
+    )
+    return (
+        f"The statistics of {output_name} cannot be estimated, "
+        f"as the regressor has not learned {output_name}, "
+        f"since {missing} missing at all the samples of the uncertain variables "
+        "used to train it, e.g. because its evaluation failed."
+    )

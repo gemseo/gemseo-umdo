@@ -208,18 +208,19 @@ class Surrogate(BaseUMDOFormulation):
         io_dataset = create_training_dataset(
             problem, self.__doe_algo.samples, with_gradient=compute_jacobian
         )
-        if not self.threshold:
-            names_to_sizes = {
-                name: len(
-                    io_dataset.get_variable_components(io_dataset.output_group, name)
-                )
-                for name in io_dataset.output_names
-            }
-            self.threshold = self.__compute_threshold(
-                names_to_sizes, self.quality_threshold
+        # An output missing at all the samples at a design point
+        # is not learned at this point but can be at another one.
+        names_to_sizes = {
+            name: len(io_dataset.get_variable_components(io_dataset.output_group, name))
+            for name in io_dataset.output_names
+            if name not in self.threshold
+        }
+        if names_to_sizes:
+            self.threshold.update(
+                self.__compute_threshold(names_to_sizes, self.quality_threshold)
             )
-            self.cv_threshold = self.__compute_threshold(
-                names_to_sizes, self.quality_cv_threshold
+            self.cv_threshold.update(
+                self.__compute_threshold(names_to_sizes, self.quality_cv_threshold)
             )
 
         return io_dataset
@@ -246,6 +247,7 @@ class Surrogate(BaseUMDOFormulation):
         else:
             threshold = {name: full(size, 0.8) for name, size in names_to_sizes.items()}
             for name, value in user_threshold.items():
-                threshold[name][:] = value
+                if name in threshold:
+                    threshold[name][:] = value
 
         return threshold

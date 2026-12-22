@@ -27,8 +27,11 @@ from typing import TypeVar
 from gemseo.machine_learning.regression.model.factory import RegressorFactory
 
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
+from gemseo_umdo.formulation._function.doe_sample import get_unlearned_output_message
 
 if TYPE_CHECKING:
+    from collections.abc import Container
+
     from gemseo.core.problem.database import DatabaseKeyType
     from gemseo.machine_learning.regression.core.base_regressor import BaseRegressor
     from gemseo.util.typing import RealArray
@@ -64,7 +67,28 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         self.__output_names_to_qualities = {}
 
     def _compute_statistic_estimation(self, data: dict[str, RealArray]) -> RealArray:
+        self._check_learned_output(data, with_gradient=False)
         return self._statistic_estimator.estimate_statistic(data[self._output_name])
+
+    def _check_learned_output(
+        self, learned_output_names: Container[str], *, with_gradient: bool
+    ) -> None:
+        """Check that the regressor has learned the output of interest.
+
+        Args:
+            learned_output_names: The names of the outputs learned by the regressor.
+            with_gradient: Whether the regressor learns from the gradients.
+
+        Raises:
+            ValueError: When the regressor has not learned the output of interest,
+                as it, or its gradient if required,
+                is missing at all the samples used to train it.
+        """
+        if self._output_name not in learned_output_names:
+            msg = get_unlearned_output_message(
+                self._output_name, with_gradient=with_gradient
+            )
+            raise ValueError(msg)
 
     def _compute_data_for_statistic_estimation(
         self, input_data: RealArray, estimate_jacobian: bool

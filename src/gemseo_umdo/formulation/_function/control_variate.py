@@ -36,9 +36,13 @@ from numpy.linalg import multi_dot
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 from gemseo_umdo.formulation._function.doe_sample import create_training_dataset
 from gemseo_umdo.formulation._function.doe_sample import get_doe_samples
+from gemseo_umdo.formulation._function.doe_sample import get_unlearned_output_message
 
 if TYPE_CHECKING:
     from gemseo.core.function.array_function import ArrayFunction
+    from gemseo.machine_learning.regression.core.base_regressor_settings import (
+        BaseRegressorSettings,
+    )
     from gemseo.optimization import OptimizationProblem
     from gemseo.util.typing import RealArray
 
@@ -61,6 +65,22 @@ _mean_template: Final[str] = "mean_{}"
 
 _variance_template: Final[str] = "variance_{}"
 """The template for the name of the variance of a regressor output."""
+
+
+def _learns_from_gradients(regressor_settings: BaseRegressorSettings) -> bool:
+    """Check whether a regressor learns from the gradients of its outputs.
+
+    Args:
+        regressor_settings: The settings of the regressor.
+
+    Returns:
+        Whether the regressor learns from the gradients of its outputs,
+        e.g. a functional chaos expansion
+        using the Jacobian data or the special Jacobian data.
+    """
+    return getattr(regressor_settings, "learn_jacobian_data", False) or getattr(
+        regressor_settings, "use_special_jacobian_data", False
+    )
 
 
 class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT]):
@@ -105,11 +125,15 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         settings = umdo_formulation._settings
         compute_samples = umdo_formulation.compute_samples
         problem = self.__mc_problem
-        if settings.regressor_settings is not None:
+        regressor_settings = settings.regressor_settings
+        if regressor_settings is not None:
             doe = compute_samples(problem, use_regressor_doe=True)
-            samples = create_training_dataset(problem, doe, with_gradient=False)
+            samples = create_training_dataset(
+                problem,
+                doe,
+                with_gradient=_learns_from_gradients(regressor_settings),
+            )
             problem.reset()
-            regressor_settings = settings.regressor_settings
             regressor = RegressorFactory().create(
                 regressor_settings.__class__.__name__.rsplit("_Settings", 1)[0],
                 samples,
@@ -170,6 +194,11 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
             large_doe_pred = regressor.predict(large_doe)
             for function in functions:
                 output_name = function.name
+                if output_name not in doe_pred:
+                    # The regressor does not learn an output
+                    # missing at all the samples used to train it.
+                    continue
+
                 doe_pred_ = doe_pred[output_name][name_to_mask[output_name]]
                 large_doe_pred_ = large_doe_pred[output_name]
                 data[_doe_pred_template.format(output_name)] = doe_pred_
@@ -185,11 +214,19 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         self._check_n_samples(self._get_n_samples(samples), False)
         mean_name = _mean_template.format(output_name)
         if mean_name not in data:
-            msg = (
-                f"The statistics of {output_name} cannot be estimated, "
-                f"as the evaluation of {output_name} or of its Jacobian failed "
-                "at the mean of the uncertain variables."
-            )
+            regressor_settings = self._umdo_formulation._settings.regressor_settings
+            if regressor_settings is None:
+                msg = (
+                    f"The statistics of {output_name} cannot be estimated, "
+                    f"as the evaluation of {output_name} or of its Jacobian failed "
+                    "at the mean of the uncertain variables."
+                )
+            else:
+                msg = get_unlearned_output_message(
+                    output_name,
+                    with_gradient=_learns_from_gradients(regressor_settings),
+                )
+
             raise ValueError(msg)
 
         return self._statistic_estimator.estimate_statistic(
