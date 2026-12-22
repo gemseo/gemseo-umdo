@@ -31,14 +31,18 @@ class StandardDeviation(Variance[StandardDeviation_Settings]):
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,
-        mean: RealArray,
-        variance: RealArray | None,
-        some_predictions: RealArray,
-        many_predictions: RealArray | None,
+        surrogate_mean: RealArray,
+        surrogate_variance: RealArray | None,
+        predictions: RealArray,
+        large_sample_predictions: RealArray | None,
     ) -> RealArray:
         return (
             super().estimate_statistic(
-                evaluations, mean, variance, some_predictions, many_predictions
+                evaluations,
+                surrogate_mean,
+                surrogate_variance,
+                predictions,
+                large_sample_predictions,
             )
             ** 0.5
         )

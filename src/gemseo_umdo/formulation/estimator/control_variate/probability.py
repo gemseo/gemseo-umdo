@@ -31,23 +31,23 @@ if TYPE_CHECKING:
 class Probability(BaseControlVariateEstimator[Probability_Settings]):
     """Estimator of a probability."""
 
-    uses_many_predictions: ClassVar[bool] = True
+    uses_large_sample_predictions: ClassVar[bool] = True
 
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,
-        mean: RealArray,
-        variance: RealArray | None,
-        some_predictions: RealArray,
-        many_predictions: RealArray | None,
+        surrogate_mean: RealArray,
+        surrogate_variance: RealArray | None,
+        predictions: RealArray,
+        large_sample_predictions: RealArray | None,
     ) -> RealArray:
         settings = self._settings
         compare = settings.comparison_operator
         threshold = settings.threshold
         evaluations = compare(evaluations, threshold)
-        some_predictions = compare(some_predictions, threshold)
-        many_predictions = compare(many_predictions, threshold)
-        alpha = self._compute_opposite_scaled_covariance(evaluations, some_predictions)
+        predictions = compare(predictions, threshold)
+        large_sample_predictions = compare(large_sample_predictions, threshold)
+        alpha = self._compute_opposite_scaled_covariance(evaluations, predictions)
         return evaluations.mean(0) + alpha * (
-            some_predictions.mean(0) - many_predictions.mean(0)
+            predictions.mean(0) - large_sample_predictions.mean(0)
         )

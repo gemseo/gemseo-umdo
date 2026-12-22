@@ -33,10 +33,10 @@ class Mean(BaseControlVariateEstimator[Mean_Settings]):
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,
-        mean: RealArray,
-        variance: RealArray | None,
-        some_predictions: RealArray,
-        many_predictions: RealArray | None,
+        surrogate_mean: RealArray,
+        surrogate_variance: RealArray | None,
+        predictions: RealArray,
+        large_sample_predictions: RealArray | None,
     ) -> RealArray:
-        alpha = self._compute_opposite_scaled_covariance(evaluations, some_predictions)
-        return evaluations.mean(0) + alpha * (some_predictions.mean(0) - mean)
+        alpha = self._compute_opposite_scaled_covariance(evaluations, predictions)
+        return evaluations.mean(0) + alpha * (predictions.mean(0) - surrogate_mean)

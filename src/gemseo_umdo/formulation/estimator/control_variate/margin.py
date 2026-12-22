@@ -38,12 +38,13 @@ class Margin(BaseControlVariateEstimator[Margin_Settings]):
     """Estimator of a margin, i.e. mean + factor * deviation."""
 
     # A margin uses what its estimators of the mean and standard deviation use.
-    uses_many_predictions: ClassVar[bool] = (
-        Mean.uses_many_predictions or StandardDeviation.uses_many_predictions
+    uses_large_sample_predictions: ClassVar[bool] = (
+        Mean.uses_large_sample_predictions
+        or StandardDeviation.uses_large_sample_predictions
     )
 
-    uses_variance: ClassVar[bool] = (
-        Mean.uses_variance or StandardDeviation.uses_variance
+    uses_surrogate_variance: ClassVar[bool] = (
+        Mean.uses_surrogate_variance or StandardDeviation.uses_surrogate_variance
     )
 
     __mean: Mean
@@ -68,15 +69,23 @@ class Margin(BaseControlVariateEstimator[Margin_Settings]):
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,
-        mean: RealArray,
-        variance: RealArray | None,
-        some_predictions: RealArray,
-        many_predictions: RealArray | None,
+        surrogate_mean: RealArray,
+        surrogate_variance: RealArray | None,
+        predictions: RealArray,
+        large_sample_predictions: RealArray | None,
     ) -> RealArray:
         m = self.__mean.estimate_statistic(
-            evaluations, mean, variance, some_predictions, many_predictions
+            evaluations,
+            surrogate_mean,
+            surrogate_variance,
+            predictions,
+            large_sample_predictions,
         )
         s = self.__standard_deviation.estimate_statistic(
-            evaluations, mean, variance, some_predictions, many_predictions
+            evaluations,
+            surrogate_mean,
+            surrogate_variance,
+            predictions,
+            large_sample_predictions,
         )
         return m + self._settings.factor * s

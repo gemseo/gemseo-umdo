@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 class Variance(BaseControlVariateEstimator[StatisticSettingsT]):
     """Estimator of the variance."""
 
-    uses_variance: ClassVar[bool] = True
+    uses_surrogate_variance: ClassVar[bool] = True
 
     @property
     def min_n_samples(self) -> int:  # noqa: D102
@@ -40,12 +40,12 @@ class Variance(BaseControlVariateEstimator[StatisticSettingsT]):
     def estimate_statistic(  # noqa: D102
         self,
         evaluations: RealArray,
-        mean: RealArray,
-        variance: RealArray | None,
-        some_predictions: RealArray,
-        many_predictions: RealArray | None,
+        surrogate_mean: RealArray,
+        surrogate_variance: RealArray | None,
+        predictions: RealArray,
+        large_sample_predictions: RealArray | None,
     ) -> RealArray:
         diff2 = (evaluations - evaluations.mean(0)) ** 2
-        cv_diff2 = (some_predictions - some_predictions.mean(0)) ** 2
+        cv_diff2 = (predictions - predictions.mean(0)) ** 2
         alpha = self._compute_opposite_scaled_covariance(diff2, cv_diff2)
-        return (diff2.mean(0) + alpha * (cv_diff2.mean(0) - variance)).ravel()
+        return (diff2.mean(0) + alpha * (cv_diff2.mean(0) - surrogate_variance)).ravel()

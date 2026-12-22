@@ -105,8 +105,8 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         and, with a regressor, the variance of the control variates.
         """
         estimator = self._statistic_estimator
-        return estimator.uses_many_predictions or (
-            estimator.uses_variance
+        return estimator.uses_large_sample_predictions or (
+            estimator.uses_surrogate_variance
             and self._umdo_formulation._settings.regressor_settings is not None
         )
 

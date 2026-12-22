@@ -37,37 +37,37 @@ class BaseControlVariateEstimator(BaseStatisticEstimator[StatisticSettingsT]):
     namely a first-order Taylor polynomial or a regressor.
     """
 
-    uses_many_predictions: ClassVar[bool] = False
-    """Whether the estimation uses the predictions at many other samples."""
+    uses_large_sample_predictions: ClassVar[bool] = False
+    """Whether the estimation uses the predictions at the large sample."""
 
-    uses_variance: ClassVar[bool] = False
+    uses_surrogate_variance: ClassVar[bool] = False
     """Whether the estimation uses the variance of the surrogate model."""
 
     @abstractmethod
     def estimate_statistic(
         self,
         evaluations: RealArray,
-        mean: RealArray,
-        variance: RealArray | None,
-        some_predictions: RealArray,
-        many_predictions: RealArray | None,
+        surrogate_mean: RealArray,
+        surrogate_variance: RealArray | None,
+        predictions: RealArray,
+        large_sample_predictions: RealArray | None,
     ) -> RealArray:
         """
         Args:
             evaluations: The samples of the output,
                 shaped as `(n_samples, output_size)`.
-            mean: The mean of the output of the surrogate model,
+            surrogate_mean: The mean of the output of the surrogate model,
                 shaped as `(output_size,)`.
-            variance: The variance of the output of the surrogate model,
+            surrogate_variance: The variance of the output of the surrogate model,
                 shaped as `(output_size,)`,
-                if `uses_variance` is `True`.
-            some_predictions: The predictions of the surrogate model
+                if `uses_surrogate_variance` is `True`.
+            predictions: The predictions of the surrogate model
                 at the samples of `evaluations`,
                 shaped as `(n_samples, output_size)`.
-            many_predictions: The predictions of the surrogate model
-                at many other samples,
-                shaped as `(n_many_samples, output_size)`,
-                if `uses_many_predictions` is `True`.
+            large_sample_predictions: The predictions of the surrogate model
+                at the large sample of the uncertain variables,
+                shaped as `(n_large_samples, output_size)`,
+                if `uses_large_sample_predictions` is `True`.
         """  # noqa: D205 D212 D415
 
     @staticmethod
