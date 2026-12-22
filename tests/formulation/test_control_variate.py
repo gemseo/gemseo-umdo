@@ -462,26 +462,50 @@ def test_failed_evaluation(regressor_settings, monkeypatch):
         )
 
 
-def test_failed_evaluation_warning(regressor_settings, monkeypatch, caplog):
-    """Check the warning logged when an evaluation fails at a sample."""
+@pytest.mark.parametrize(
+    ("regressor_settings", "u_values", "expected_message"),
+    [
+        (
+            None,
+            [0.5],
+            (
+                "Some outputs or gradients are missing at some of the 3 samples "
+                "of the uncertain variables, e.g. because their evaluation failed; "
+                "the numbers of samples used to estimate the statistics are: 2 for g."
+            ),
+        ),
+        (
+            RBFRegressor_Settings(),
+            [0.5],
+            (
+                "Some outputs or gradients are missing at some of the 3 samples "
+                "of the uncertain variables, e.g. because their evaluation failed; "
+                "the numbers of samples used to estimate the statistics are: 2 for g."
+            ),
+        ),
+    ],
+    ids=["taylor-statistics", "regressor-statistics"],
+)
+def test_failed_evaluation_warning(
+    regressor_settings,
+    u_values,
+    expected_message,
+    monkeypatch,
+    caplog,
+):
+    """Check the warning logged when an evaluation fails at a sample.
+
+    The sample is one used to estimate the statistics.
+    """
     formulation = _create_formulation(regressor_settings, array([[0.1], [0.5], [0.9]]))
-    _make_g_fail(monkeypatch, formulation, [0.5])
+    _make_g_fail(monkeypatch, formulation, u_values)
     caplog.set_level(logging.WARNING)
     formulation.problem.observables[0].evaluate(array([0.5]))
     assert [
         (level, text)
         for name, level, text in caplog.record_tuples
         if name == doe_sample_module.__name__
-    ] == [
-        (
-            logging.WARNING,
-            (
-                "Some outputs or gradients are missing at some of the 3 samples "
-                "of the uncertain variables, e.g. because their evaluation failed; "
-                "the numbers of samples used to estimate the statistics are: 2 for g."
-            ),
-        )
-    ]
+    ] == [(logging.WARNING, expected_message)]
 
 
 @pytest.mark.parametrize(
@@ -503,12 +527,25 @@ def test_failed_evaluation_error(
         formulation.problem.observables[observable_index].evaluate(x)
 
 
-def test_failed_evaluation_at_mean(monkeypatch):
-    """Check the statistics of `f` when `g` fails at the mean of `u` with Taylor."""
-    samples = array([[0.1], [0.9]])
-    formulation = _create_formulation(None, samples)
-    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
-    reference = _create_formulation(None, samples)
+@pytest.mark.parametrize(
+    ("regressor_settings", "samples", "u_values", "at_mean"),
+    [
+        (None, array([[0.1], [0.9]]), [0.5], True),
+    ],
+    ids=[
+        "taylor-at_mean",
+    ],
+)
+def test_failed_evaluation_of_other_output(
+    regressor_settings, samples, u_values, at_mean, monkeypatch
+):
+    """Check the statistics of `f` when `g` fails at the mean.
+
+    A failure of `g` stops the estimation of its own statistics only.
+    """
+    formulation = _create_formulation(regressor_settings, samples)
+    _make_g_fail(monkeypatch, formulation, u_values, at_mean=at_mean)
+    reference = _create_formulation(regressor_settings, samples)
     x = array([0.5])
     assert_allclose(
         formulation.problem.objective.evaluate(x),
@@ -517,10 +554,19 @@ def test_failed_evaluation_at_mean(monkeypatch):
     )
 
 
-def test_failed_evaluation_at_mean_error(monkeypatch, snapshot):
-    """Check the error raised when `g` fails at the mean of `u` with Taylor."""
-    formulation = _create_formulation(None, array([[0.1], [0.9]]))
-    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
+@pytest.mark.parametrize(
+    ("regressor_settings", "u_values", "at_mean"),
+    [
+        (None, [0.5], True),
+    ],
+    ids=["taylor-at_mean"],
+)
+def test_failed_evaluation_of_other_output_error(
+    regressor_settings, u_values, at_mean, monkeypatch, snapshot
+):
+    """Check the error raised when `g` fails at the mean."""
+    formulation = _create_formulation(regressor_settings, array([[0.1], [0.9]]))
+    _make_g_fail(monkeypatch, formulation, u_values, at_mean=at_mean)
     with assert_exception(ValueError, snapshot):
         formulation.problem.observables[0].evaluate(array([0.5]))
 

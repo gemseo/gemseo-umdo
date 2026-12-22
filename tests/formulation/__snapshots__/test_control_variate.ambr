@@ -1,7 +1,4 @@
 # serializer version: 1
-# name: test_failed_evaluation_at_mean_error
-  'The statistics of g cannot be estimated, as the evaluation of g or of its Jacobian failed at the mean of the uncertain variables.'
-# ---
 # name: test_failed_evaluation_error[regressor-mean_at_all_samples]
   'The statistics of g cannot be estimated, as g is not available at any sample of the uncertain variables, e.g. because its evaluation failed.'
 # ---
@@ -13,4 +10,7 @@
 # ---
 # name: test_failed_evaluation_error[taylor-variance_at_all_samples_but_one]
   'The statistic V[g] cannot be estimated, as it requires at least 2 samples of g, while the number of samples of g is 1, e.g. because the DOE algorithm generated too few samples of the uncertain variables or because its evaluation failed at some of these samples.'
+# ---
+# name: test_failed_evaluation_of_other_output_error[taylor-at_mean]
+  'The statistics of g cannot be estimated, as the evaluation of g or of its Jacobian failed at the mean of the uncertain variables.'
 # ---
