@@ -14,6 +14,7 @@
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 from typing import Final
 
@@ -35,14 +36,21 @@ from gemseo.problem.uncertainty.ishigami import IshigamiDiscipline
 from gemseo.problem.uncertainty.ishigami import IshigamiProblem
 from gemseo.space import DesignSpace
 from gemseo.space import RandomSpace
+from gemseo.uncertainty.distribution import OTUniformDistribution_Settings
 from gemseo.uncertainty.distribution import SPNormalDistribution_Settings
 from gemseo.util.seeder import seed
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
+from numpy import delete
+from numpy import linspace
+from numpy import nan
 from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 from scipy.stats import norm
 
+from gemseo_umdo.formulation._function import doe_sample as doe_sample_module
+from gemseo_umdo.formulation.pce import PCE
 from gemseo_umdo.formulation.surrogate import Surrogate
 from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
 from gemseo_umdo.scenario.mdo import UMDOScenario
@@ -239,3 +247,170 @@ def test_quantile():
     assert_allclose(last_item["Q[f; 0.9]"], 1 + norm.ppf(0.9), atol=0.05)
     assert_allclose(last_item["-Q[c; 0.1]"], -1 - norm.ppf(0.1), atol=0.05)
     assert_allclose(last_item["Q[o; 0.95]"], 1 + norm.ppf(0.95), atol=0.05)
+
+
+def _create_formulation(
+    formulation_class: type[Surrogate], samples: RealArray, use_database: bool = True
+) -> Surrogate:
+    """Create a U-MDO formulation estimating statistics from a surrogate model.
+
+    Args:
+        formulation_class: The class of the U-MDO formulation.
+        samples: The samples of the uncertain variable `u`.
+        use_database: Whether the DOE settings use the database.
+
+    Returns:
+        The U-MDO formulation,
+        whose objective is the mean of `f`
+        and whose observable is the mean of `g`.
+    """
+    design_space = DesignSpace()
+    design_space.add_variable("x", lower_bound=0.0, upper_bound=1.0, value=0.5)
+    uncertain_space = RandomSpace()
+    uncertain_space.add_variable("u", OTUniformDistribution_Settings())
+    formulation = formulation_class(
+        OptimizationProblem(design_space),
+        [AnalyticDiscipline({"f": "x+u**2", "g": "x+u**3"})],
+        formulation_class.settings_class(
+            doe_algo_settings=CustomDOE_Settings(
+                samples=samples, use_database=use_database
+            )
+        ),
+        uncertain_space=uncertain_space,
+        mdo_formulation_settings=DisciplinaryOpt_Settings(),
+    )
+    formulation.problem.objective = formulation.create_objective("f", "Mean")
+    formulation.add_observable("g", "Mean")
+    return formulation
+
+
+_samples: Final[RealArray] = linspace(0.05, 0.95, 10)[:, None]
+"""The samples of the uncertain variable `u`."""
+
+_failed_sample_index: Final[int] = 4
+"""The index of the sample at which the evaluation of `g` fails."""
+
+
+def _make_g_fail(
+    monkeypatch: pytest.MonkeyPatch,
+    formulation: Surrogate,
+    raise_error: bool = True,
+    at_all_samples: bool = False,
+) -> None:
+    """Make the evaluation of `g` fail.
+
+    Args:
+        monkeypatch: The pytest fixture to patch the function.
+        formulation: The U-MDO formulation.
+        raise_error: Whether the evaluation raises an error rather than returns NaN.
+        at_all_samples: Whether the evaluation fails at all the samples
+            rather than at the sample of index `_failed_sample_index`.
+    """
+    (function,) = (
+        function
+        for function in formulation.mdo_formulation.problem.functions
+        if function.name == "g"
+    )
+    func = function.func
+    failed_sample = _samples[_failed_sample_index]
+
+    def _fail(input_value: RealArray) -> RealArray:
+        if at_all_samples or input_value == failed_sample:
+            if raise_error:
+                msg = "Failure of g."
+                raise ValueError(msg)
+            return array([nan])
+        return func(input_value)
+
+    monkeypatch.setattr(function, "func", _fail)
+
+
+def _assert_same_statistics(formulation: Surrogate, reference: Surrogate) -> None:
+    """Assert that two U-MDO formulations estimate the same statistics.
+
+    Args:
+        formulation: The U-MDO formulation.
+        reference: The reference U-MDO formulation.
+    """
+    x = array([0.5])
+    functions = [formulation.problem.objective, *formulation.problem.observables]
+    expected_functions = [reference.problem.objective, *reference.problem.observables]
+    for function, expected_function in zip(functions, expected_functions, strict=True):
+        assert_allclose(function.evaluate(x), expected_function.evaluate(x))
+
+
+@pytest.mark.parametrize(
+    "formulation_class", [Surrogate, PCE], ids=["surrogate", "pce"]
+)
+@pytest.mark.parametrize("raise_error", [True, False], ids=["error", "nan"])
+def test_failed_evaluation(formulation_class, raise_error, monkeypatch):
+    """Check the statistics when the evaluation of an output fails at a sample.
+
+    The evaluation of `g` raises an error or returns NaN at a sample,
+    while `f`, evaluated before `g`, is available at this sample.
+    As the regressor learns all the outputs from the same samples,
+    the statistics of `f` and `g` are estimated
+    as if the DOE algorithm had not generated this sample.
+    """
+    formulation = _create_formulation(formulation_class, _samples)
+    _make_g_fail(monkeypatch, formulation, raise_error)
+    reference = _create_formulation(
+        formulation_class, delete(_samples, _failed_sample_index, axis=0)
+    )
+    _assert_same_statistics(formulation, reference)
+
+
+@pytest.mark.parametrize(
+    "formulation_class", [Surrogate, PCE], ids=["surrogate", "pce"]
+)
+@pytest.mark.parametrize("raise_error", [True, False], ids=["error", "nan"])
+def test_failed_evaluation_warning(formulation_class, raise_error, monkeypatch, caplog):
+    """Check the warning logged when the evaluation of an output fails at a sample."""
+    formulation = _create_formulation(formulation_class, _samples)
+    _make_g_fail(monkeypatch, formulation, raise_error)
+    caplog.set_level(logging.WARNING)
+    formulation.problem.objective.evaluate(array([0.5]))
+    assert [
+        (level, text)
+        for name, level, text in caplog.record_tuples
+        if name == doe_sample_module.__name__
+    ] == [
+        (
+            logging.WARNING,
+            (
+                "Some outputs or gradients are missing at some of the 10 distinct "
+                "samples of the uncertain variables, "
+                "e.g. because their evaluation failed; "
+                "the regressor is trained from the 9 samples where all are available."
+            ),
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "formulation_class", [Surrogate, PCE], ids=["surrogate", "pce"]
+)
+def test_failed_evaluation_at_all_samples_error(
+    formulation_class, monkeypatch, snapshot
+):
+    """Check the error raised when an output fails at all the samples.
+
+    The evaluation of `g` raises an error at all the samples,
+    while `f`, evaluated before `g`, is available at these samples,
+    so that `g` is never stored.
+    """
+    formulation = _create_formulation(formulation_class, _samples)
+    _make_g_fail(monkeypatch, formulation, at_all_samples=True)
+    with assert_exception(ValueError, snapshot):
+        formulation.problem.objective.evaluate(array([0.5]))
+
+
+@pytest.mark.parametrize(
+    "formulation_class", [Surrogate, PCE], ids=["surrogate", "pce"]
+)
+def test_use_database(formulation_class):
+    """Check that the statistics do not depend on the setting use_database."""
+    _assert_same_statistics(
+        _create_formulation(formulation_class, _samples, use_database=False),
+        _create_formulation(formulation_class, _samples),
+    )

@@ -1,0 +1,13 @@
+# serializer version: 1
+# name: test_create_training_dataset_error[gradient_not_stored]
+  'The regressor cannot be trained, as an output or a gradient is missing at each of the 3 distinct samples of the uncertain variables, e.g. because its evaluation failed.'
+# ---
+# name: test_create_training_dataset_error[nan_output]
+  'The regressor cannot be trained, as an output or a gradient is missing at each of the 3 distinct samples of the uncertain variables, e.g. because its evaluation failed.'
+# ---
+# name: test_create_training_dataset_error[no_output]
+  'The regressor cannot be trained, as an output or a gradient is missing at each of the 3 distinct samples of the uncertain variables, e.g. because its evaluation failed.'
+# ---
+# name: test_create_training_dataset_error[output_not_stored]
+  'The regressor cannot be trained, as an output or a gradient is missing at each of the 3 distinct samples of the uncertain variables, e.g. because its evaluation failed.'
+# ---

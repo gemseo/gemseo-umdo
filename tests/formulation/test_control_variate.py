@@ -41,7 +41,9 @@ from numpy import diag
 from numpy import diagonal
 from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
+from numpy.testing import assert_array_equal
 from numpy.testing import assert_equal
+from openturns import RandomGenerator
 
 from gemseo_umdo.formulation._function import doe_sample as doe_sample_module
 from gemseo_umdo.formulation.control_variate import ControlVariate
@@ -62,6 +64,7 @@ from gemseo_umdo.statistic.settings.variance import Variance_Settings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from collections.abc import Iterator
     from collections.abc import Sequence
 
     from gemseo.discipline import Discipline
@@ -362,13 +365,18 @@ def test_seeds_validator():
 
 
 def _create_formulation(
-    regressor_settings: BaseRegressorSettings | None, samples: RealArray
+    regressor_settings: BaseRegressorSettings | None,
+    samples: RealArray,
+    regressor_samples: RealArray | None = None,
 ) -> ControlVariate:
     """Create a U-MDO formulation estimating statistics of a non-linear problem.
 
     Args:
         regressor_settings: The regressor settings if any.
         samples: The samples of the uncertain variable `u`.
+        regressor_samples: The samples of the uncertain variable `u`
+            to train the regressor.
+            If `None`, use the default DOE algorithm.
 
     Returns:
         The U-MDO formulation,
@@ -380,12 +388,19 @@ def _create_formulation(
     design_space.add_variable("x", lower_bound=0.0, upper_bound=1.0, value=0.5)
     uncertain_space = RandomSpace()
     uncertain_space.add_variable("u", OTUniformDistribution_Settings())
+    settings = {}
+    if regressor_samples is not None:
+        settings["regressor_doe_algo_settings"] = CustomDOE_Settings(
+            samples=regressor_samples
+        )
+
     formulation = ControlVariate(
         OptimizationProblem(design_space),
         [discipline],
         ControlVariate_Settings(
             doe_algo_settings=CustomDOE_Settings(samples=samples),
             regressor_settings=regressor_settings,
+            **settings,
         ),
         uncertain_space=uncertain_space,
         mdo_formulation_settings=DisciplinaryOpt_Settings(),
@@ -462,10 +477,54 @@ def test_failed_evaluation(regressor_settings, monkeypatch):
         )
 
 
+_regressor_samples: Final[RealArray] = array([[0.2], [0.4], [0.6], [0.8]])
+"""The samples of the uncertain variable `u` to train the regressor."""
+
+
+@pytest.fixture
+def openturns_random_generator() -> Iterator[None]:
+    """Restore the state of the random generator of OpenTURNS after the test."""
+    state = RandomGenerator.GetState()
+    yield
+    RandomGenerator.SetState(state)
+
+
+@pytest.mark.usefixtures("openturns_random_generator")
+def test_failed_evaluation_for_regressor(monkeypatch):
+    """Check the statistics when an evaluation fails at a sample to train the regressor.
+
+    The evaluation of `g` fails at the second sample to train the regressor,
+    while `f`, evaluated before `g`, is available at this sample.
+    As the regressor learns all the outputs from the same samples,
+    it is trained as if the DOE algorithm had not generated this sample.
+    """
+    samples = array([[0.1], [0.5], [0.9]])
+    formulation = _create_formulation(
+        RBFRegressor_Settings(), samples, _regressor_samples
+    )
+    _make_g_fail(monkeypatch, formulation, [0.4])
+    reference = _create_formulation(
+        RBFRegressor_Settings(), samples, _regressor_samples[[0, 2, 3]]
+    )
+    x = array([0.5])
+    values = []
+    for problem in [formulation.problem, reference.problem]:
+        # The statistics are estimated from random samples of the regressor,
+        # whose generator is reset to compare these estimations.
+        RandomGenerator.SetSeed(1)
+        values.append([
+            function.evaluate(x)
+            for function in [problem.objective, *problem.observables]
+        ])
+
+    assert_allclose(*values)
+
+
 @pytest.mark.parametrize(
-    ("regressor_settings", "u_values", "expected_message"),
+    ("regressor_settings", "regressor_samples", "u_values", "expected_message"),
     [
         (
+            None,
             None,
             [0.5],
             (
@@ -476,6 +535,7 @@ def test_failed_evaluation(regressor_settings, monkeypatch):
         ),
         (
             RBFRegressor_Settings(),
+            None,
             [0.5],
             (
                 "Some outputs or gradients are missing at some of the 3 samples "
@@ -483,11 +543,23 @@ def test_failed_evaluation(regressor_settings, monkeypatch):
                 "the numbers of samples used to estimate the statistics are: 2 for g."
             ),
         ),
+        (
+            RBFRegressor_Settings(),
+            _regressor_samples,
+            [0.4],
+            (
+                "Some outputs or gradients are missing at some of the 4 distinct "
+                "samples of the uncertain variables, "
+                "e.g. because their evaluation failed; "
+                "the regressor is trained from the 3 samples where all are available."
+            ),
+        ),
     ],
-    ids=["taylor-statistics", "regressor-statistics"],
+    ids=["taylor-statistics", "regressor-statistics", "regressor-regressor_training"],
 )
 def test_failed_evaluation_warning(
     regressor_settings,
+    regressor_samples,
     u_values,
     expected_message,
     monkeypatch,
@@ -495,9 +567,12 @@ def test_failed_evaluation_warning(
 ):
     """Check the warning logged when an evaluation fails at a sample.
 
-    The sample is one used to estimate the statistics.
+    The sample is one used to estimate the statistics
+    or one used to train the regressor.
     """
-    formulation = _create_formulation(regressor_settings, array([[0.1], [0.5], [0.9]]))
+    formulation = _create_formulation(
+        regressor_settings, array([[0.1], [0.5], [0.9]]), regressor_samples
+    )
     _make_g_fail(monkeypatch, formulation, u_values)
     caplog.set_level(logging.WARNING)
     formulation.problem.observables[0].evaluate(array([0.5]))
@@ -528,24 +603,24 @@ def test_failed_evaluation_error(
 
 
 @pytest.mark.parametrize(
-    ("regressor_settings", "samples", "u_values", "at_mean"),
+    ("regressor_settings", "samples", "regressor_samples", "u_values", "at_mean"),
     [
-        (None, array([[0.1], [0.9]]), [0.5], True),
+        (None, array([[0.1], [0.9]]), None, [0.5], True),
     ],
     ids=[
         "taylor-at_mean",
     ],
 )
 def test_failed_evaluation_of_other_output(
-    regressor_settings, samples, u_values, at_mean, monkeypatch
+    regressor_settings, samples, regressor_samples, u_values, at_mean, monkeypatch
 ):
     """Check the statistics of `f` when `g` fails at the mean.
 
     A failure of `g` stops the estimation of its own statistics only.
     """
-    formulation = _create_formulation(regressor_settings, samples)
+    formulation = _create_formulation(regressor_settings, samples, regressor_samples)
     _make_g_fail(monkeypatch, formulation, u_values, at_mean=at_mean)
-    reference = _create_formulation(regressor_settings, samples)
+    reference = _create_formulation(regressor_settings, samples, regressor_samples)
     x = array([0.5])
     assert_allclose(
         formulation.problem.objective.evaluate(x),
@@ -555,20 +630,41 @@ def test_failed_evaluation_of_other_output(
 
 
 @pytest.mark.parametrize(
-    ("regressor_settings", "u_values", "at_mean"),
+    ("regressor_settings", "regressor_samples", "u_values", "at_mean"),
     [
-        (None, [0.5], True),
+        (None, None, [0.5], True),
     ],
     ids=["taylor-at_mean"],
 )
 def test_failed_evaluation_of_other_output_error(
-    regressor_settings, u_values, at_mean, monkeypatch, snapshot
+    regressor_settings, regressor_samples, u_values, at_mean, monkeypatch, snapshot
 ):
     """Check the error raised when `g` fails at the mean."""
-    formulation = _create_formulation(regressor_settings, array([[0.1], [0.9]]))
+    formulation = _create_formulation(
+        regressor_settings, array([[0.1], [0.9]]), regressor_samples
+    )
     _make_g_fail(monkeypatch, formulation, u_values, at_mean=at_mean)
     with assert_exception(ValueError, snapshot):
         formulation.problem.observables[0].evaluate(array([0.5]))
+
+
+@pytest.mark.parametrize(
+    ("use_regressor_doe", "expected"),
+    [(False, array([[0.1], [0.5], [0.9]])), (True, _regressor_samples)],
+    ids=["statistics", "regressor"],
+)
+def test_compute_samples(use_regressor_doe, expected):
+    """Check that compute_samples returns the samples generated by the DOE algorithm.
+
+    The DOE algorithm is the one for the statistics or the one for the regressor.
+    """
+    formulation = _create_formulation(
+        RBFRegressor_Settings(), array([[0.1], [0.5], [0.9]]), _regressor_samples
+    )
+    samples = formulation.compute_samples(
+        formulation.mdo_formulation.problem, use_regressor_doe=use_regressor_doe
+    )
+    assert_array_equal(samples, expected)
 
 
 def test_without_database(regressor_settings):
