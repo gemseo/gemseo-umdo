@@ -767,7 +767,9 @@ and this project adheres to
   or is skipped in the case of a single training sample,
   and a warning is logged;
   previously,
-  most of the regressors, e.g. `PCERegressor` and `LinearRegressor`,
+  most of the regressors,
+  e.g. [PCERegressor][gemseo.machine_learning.regression.model.pce.PCERegressor]
+  and [LinearRegressor][gemseo.machine_learning.regression.model.linreg.LinearRegressor],
   raised an error.
 
 ## Version 4.3.0 (October 2025)
