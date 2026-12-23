@@ -29,7 +29,6 @@ from gemseo.machine_learning.regression.model.factory import RegressorFactory
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 
 if TYPE_CHECKING:
-    from gemseo.core.problem.database import DatabaseKeyType
     from gemseo.machine_learning.regression.core.base_regressor import BaseRegressor
     from gemseo.util.typing import RealArray
 
@@ -138,7 +137,7 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         # so that the problem exports them to a dataset.
         database = surrogate_formulation.problem.database
         database.add_new_iter_listener(
-            self._store_surrogate_model_quality,
+            surrogate_formulation._store_regressor_qualities,
             output_names=[
                 name
                 for name in names_to_qualities
@@ -179,13 +178,3 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
             n_samples,
         )
         return {**options, "n_folds": n_samples}
-
-    def _store_surrogate_model_quality(self, input_data: DatabaseKeyType) -> None:
-        """Store the quality of the surrogate model in the database.
-
-        Args:
-            input_data: The input point.
-        """
-        self._umdo_formulation.problem.database.store(
-            input_data, self._umdo_formulation._output_names_to_qualities
-        )

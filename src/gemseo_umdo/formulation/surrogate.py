@@ -64,6 +64,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from collections.abc import Sequence
 
+    from gemseo.core.problem.database import DatabaseKeyType
     from gemseo.core.problem.evaluation import EvaluationProblem
     from gemseo.dataset import IODataset
     from gemseo.discipline import Discipline
@@ -221,6 +222,14 @@ class Surrogate(BaseUMDOFormulation):
             )
 
         return io_dataset
+
+    def _store_regressor_qualities(self, input_data: DatabaseKeyType) -> None:
+        """Store the qualities of the last trained regressor in the database.
+
+        Args:
+            input_data: The input point.
+        """
+        self.problem.database.store(input_data, self._output_names_to_qualities)
 
     @staticmethod
     def __compute_threshold(
