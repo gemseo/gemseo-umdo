@@ -760,6 +760,15 @@ and this project adheres to
   previously,
   they could be those of an earlier design point
   when several statistics were estimated.
+- The qualities of the regressor stored by
+  [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
+  and [PCE][gemseo_umdo.formulation.pce.PCE]
+  have one value per output component,
+  equal to NaN when the quality is undefined,
+  e.g. the R2 measure with a single training sample;
+  previously,
+  the quality was empty for some outputs
+  and the export of the optimization problem to HDF raised an error.
 - [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
   and [PCE][gemseo_umdo.formulation.pce.PCE]
   handle fewer training samples than `quality_cv_n_folds`:
