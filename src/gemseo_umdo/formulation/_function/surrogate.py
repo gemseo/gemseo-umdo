@@ -25,6 +25,8 @@ from typing import Any
 from typing import TypeVar
 
 from gemseo.machine_learning.regression.model.factory import RegressorFactory
+from numpy import full
+from numpy import nan
 
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 
@@ -82,6 +84,15 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         quality_operators = surrogate_formulation.quality_operators
         threshold = surrogate_formulation.threshold
         cv_threshold = surrogate_formulation.cv_threshold
+        # An undefined measure, e.g. R2 with a single training sample,
+        # can be a scalar NaN shared by all the outputs
+        # instead of one NaN per output component.
+        names_to_learning_measures = {
+            name: measure
+            if measure.size == threshold[name].size
+            else full(threshold[name].size, nan)
+            for name, measure in names_to_learning_measures.items()
+        }
         # A new dictionary is used for each regressor
         # so as not to keep the quality of an output
         # that a previous regressor has learned but this one has not.

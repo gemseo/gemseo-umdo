@@ -43,6 +43,7 @@ from gemseo.util.seeder import seed
 from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy import linspace
+from numpy import nan
 from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
@@ -424,7 +425,7 @@ def test_fewer_samples_than_folds(caplog, settings):
         assert_allclose(value, loo_item[name], rtol=1e-6)
 
 
-def test_single_sample(caplog):
+def test_single_sample(caplog, tmp_path):
     """Check that the cross-validation is skipped with a single training sample."""
     scenario = create_scenario(
         Surrogate_Settings(
@@ -447,11 +448,17 @@ def test_single_sample(caplog):
             "as it requires at least 2 training samples while there is only 1."
         )
     ]
-    assert problem.database[x_2].keys() == {
-        "output",
-        "f_learning_quality",
-        "g_learning_quality",
-    }
+    item = problem.database[x_2]
+    assert item.keys() == {"output", "f_learning_quality", "g_learning_quality"}
+    # The R2 measure is undefined with a single sample.
+    assert_equal(item["f_learning_quality"], array([nan]))
+    assert_equal(item["g_learning_quality"], array([nan]))
+    file_path = tmp_path / "problem.h5"
+    problem.to_hdf(file_path)
+    assert_equal(
+        OptimizationProblem.from_hdf(file_path).database[x_2]["g_learning_quality"],
+        array([nan]),
+    )
 
 
 @pytest.mark.parametrize("settings_class", [Surrogate_Settings, PCE_Settings])
