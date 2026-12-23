@@ -40,11 +40,13 @@ from gemseo.space import RandomSpace
 from gemseo.uncertainty.distribution import OTUniformDistribution_Settings
 from gemseo.uncertainty.distribution import SPNormalDistribution_Settings
 from gemseo.util.seeder import seed
+from gemseo.util.testing.helper import assert_exception
 from numpy import array
 from numpy import linspace
 from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
+from pydantic import ValidationError
 from scipy.stats import norm
 
 from gemseo_umdo.formulation.pce_settings import PCE_Settings
@@ -450,3 +452,10 @@ def test_single_sample(caplog):
         "f_learning_quality",
         "g_learning_quality",
     }
+
+
+@pytest.mark.parametrize("settings_class", [Surrogate_Settings, PCE_Settings])
+def test_single_fold(settings_class, snapshot):
+    """Check that the cross-validation requires at least two folds."""
+    with assert_exception(ValidationError, snapshot):
+        settings_class(quality_cv_n_folds=1)

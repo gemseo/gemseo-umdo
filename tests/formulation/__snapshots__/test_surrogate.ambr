@@ -1,0 +1,17 @@
+# serializer version: 1
+# name: test_single_fold[PCE_Settings]
+  '''
+  1 validation error for PCE_Settings
+  quality_cv_n_folds
+    Input should be greater than or equal to 2 [type=greater_than_equal, input_value=1, input_type=int]
+      For further information visit https://errors.pydantic.dev/X.Y/v/greater_than_equal
+  '''
+# ---
+# name: test_single_fold[Surrogate_Settings]
+  '''
+  1 validation error for Surrogate_Settings
+  quality_cv_n_folds
+    Input should be greater than or equal to 2 [type=greater_than_equal, input_value=1, input_type=int]
+      For further information visit https://errors.pydantic.dev/X.Y/v/greater_than_equal
+  '''
+# ---

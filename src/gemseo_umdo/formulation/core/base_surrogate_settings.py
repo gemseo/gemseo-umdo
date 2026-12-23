@@ -73,8 +73,9 @@ class SurrogateQuality_Settings:  # noqa: N801
         description="Whether to estimate the quality by cross-validation (CV).",
     )
 
-    quality_cv_n_folds: PositiveInt = Field(
+    quality_cv_n_folds: int = Field(
         default=5,
+        ge=2,
         description="""The number of folds in the case of the CV technique.
 
 If there are fewer training samples than folds,

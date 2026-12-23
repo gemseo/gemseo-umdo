@@ -453,6 +453,15 @@ and this project adheres to
   as a dispersion measure can be greater than 1;
   the default maximum thickness is 5 instead of 30,
   which was too thick for the most dispersed coupling.
+- BREAKING CHANGE:
+  the setting `quality_cv_n_folds` of
+  [Surrogate_Settings][gemseo_umdo.formulation.surrogate_settings.Surrogate_Settings]
+  and [PCE_Settings][gemseo_umdo.formulation.pce_settings.PCE_Settings]
+  must be greater than or equal to 2;
+  with a single fold,
+  the regressor was trained and tested with the same samples,
+  so that the test quality was the learning quality;
+  use `quality_cv_compute=False` to disable the cross-validation.
 
 ### Removed
 
