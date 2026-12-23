@@ -425,7 +425,7 @@ def test_fewer_samples_than_folds(caplog, settings):
         assert_allclose(value, loo_item[name], rtol=1e-6)
 
 
-def test_single_sample(caplog, tmp_path):
+def test_single_sample(caplog):
     """Check that the cross-validation is skipped with a single training sample."""
     scenario = create_scenario(
         Surrogate_Settings(
@@ -448,17 +448,33 @@ def test_single_sample(caplog, tmp_path):
             "as it requires at least 2 training samples while there is only 1."
         )
     ]
-    item = problem.database[x_2]
-    assert item.keys() == {"output", "f_learning_quality", "g_learning_quality"}
-    # The R2 measure is undefined with a single sample.
-    assert_equal(item["f_learning_quality"], array([nan]))
-    assert_equal(item["g_learning_quality"], array([nan]))
+    assert problem.database[x_2].keys() == {
+        "output",
+        "f_learning_quality",
+        "g_learning_quality",
+    }
+
+
+def test_undefined_quality(tmp_path):
+    """Check that an undefined quality is stored and exported to HDF as NaN."""
+    # The R2 measure is undefined with a single training sample.
+    problem = create_scenario(
+        Surrogate_Settings(
+            doe_algo_settings=create_doe_settings(1),
+            regressor_settings=LinearRegressor_Settings(),
+            quality_cv_compute=False,
+        )
+    ).formulation.problem
+    x = array([1.0])
+    evaluate_and_store(problem, x)
     file_path = tmp_path / "problem.h5"
     problem.to_hdf(file_path)
-    assert_equal(
-        OptimizationProblem.from_hdf(file_path).database[x_2]["g_learning_quality"],
-        array([nan]),
-    )
+    for database in (
+        problem.database,
+        OptimizationProblem.from_hdf(file_path).database,
+    ):
+        for name in ("f_learning_quality", "g_learning_quality"):
+            assert_equal(database[x][name], array([nan]))
 
 
 @pytest.mark.parametrize("settings_class", [Surrogate_Settings, PCE_Settings])
