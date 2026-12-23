@@ -33,9 +33,7 @@ if TYPE_CHECKING:
     from gemseo.machine_learning.regression.core.base_regressor import BaseRegressor
     from gemseo.util.typing import RealArray
 
-    from gemseo_umdo.formulation._function.base import UMDOFormulationT
     from gemseo_umdo.formulation.surrogate import Surrogate
-    from gemseo_umdo.statistic.settings.core.base import BaseStatisticSettings
 
 logger = logging.getLogger(__name__)
 
@@ -44,24 +42,6 @@ SurrogateT = TypeVar("SurrogateT", bound="Surrogate")
 
 class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
     """A function to compute a statistic from `Surrogate`."""
-
-    __output_names_to_qualities: dict[str, RealArray]
-    """The surrogate model quality for the different output variables."""
-
-    def __init__(
-        self,
-        umdo_formulation: UMDOFormulationT,
-        output_name: str,
-        function_type: BaseStatisticFunction.FunctionType,
-        statistic_settings: BaseStatisticSettings,
-    ) -> None:
-        super().__init__(
-            umdo_formulation,
-            output_name,
-            function_type,
-            statistic_settings,
-        )
-        self.__output_names_to_qualities = {}
 
     def _compute_statistic_estimation(self, data: dict[str, RealArray]) -> RealArray:
         return self._statistic_estimator.estimate_statistic(data[self._output_name])
@@ -101,7 +81,11 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         quality_operators = surrogate_formulation.quality_operators
         threshold = surrogate_formulation.threshold
         cv_threshold = surrogate_formulation.cv_threshold
-        names_to_qualities = self.__output_names_to_qualities
+        # A new dictionary is used for each regressor
+        # so as not to keep the quality of an output
+        # that a previous regressor has learned but this one has not.
+        names_to_qualities = {}
+        surrogate_formulation._output_names_to_qualities = names_to_qualities
         if quality_cv_options:
             names_to_test_measures = quality.compute_cross_validation_measure(
                 as_dict=True, **quality_cv_options
@@ -167,5 +151,5 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
             input_data: The input point.
         """
         self._umdo_formulation.problem.database.store(
-            input_data, self.__output_names_to_qualities
+            input_data, self._umdo_formulation._output_names_to_qualities
         )

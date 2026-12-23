@@ -35,14 +35,17 @@ from gemseo.problem.uncertainty.ishigami import IshigamiDiscipline
 from gemseo.problem.uncertainty.ishigami import IshigamiProblem
 from gemseo.space import DesignSpace
 from gemseo.space import RandomSpace
+from gemseo.uncertainty.distribution import OTUniformDistribution_Settings
 from gemseo.uncertainty.distribution import SPNormalDistribution_Settings
 from gemseo.util.seeder import seed
 from numpy import array
+from numpy import linspace
 from numpy.testing import assert_allclose
 from numpy.testing import assert_almost_equal
 from numpy.testing import assert_equal
 from scipy.stats import norm
 
+from gemseo_umdo.formulation.pce_settings import PCE_Settings
 from gemseo_umdo.formulation.surrogate import Surrogate
 from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
 from gemseo_umdo.scenario.mdo import UMDOScenario
@@ -239,3 +242,110 @@ def test_quantile():
     assert_allclose(last_item["Q[f; 0.9]"], 1 + norm.ppf(0.9), atol=0.05)
     assert_allclose(last_item["-Q[c; 0.1]"], -1 - norm.ppf(0.1), atol=0.05)
     assert_allclose(last_item["Q[o; 0.95]"], 1 + norm.ppf(0.95), atol=0.05)
+
+
+def create_scenario(settings: Surrogate_Settings) -> UMDOScenario:
+    """Create a scenario to estimate the means of two outputs.
+
+    Args:
+        settings: The settings of the U-MDO formulation.
+
+    Returns:
+        The scenario.
+    """
+    design_space = DesignSpace()
+    design_space.add_variable("x", lower_bound=-5.0, upper_bound=5.0, value=0.0)
+    uncertain_space = RandomSpace()
+    uncertain_space.add_variable(
+        "u", OTUniformDistribution_Settings(minimum=-1.0, maximum=1.0)
+    )
+    scenario = UMDOScenario(
+        [AnalyticDiscipline({"f": "(x+u)**2", "g": "(x-u)**2"})],
+        design_space,
+        uncertain_space,
+        statistic_estimation_settings=settings,
+        formulation_settings=DisciplinaryOpt_Settings(),
+    )
+    scenario.add_objective("f", "Mean")
+    scenario.add_observable("g", "Mean")
+    return scenario
+
+
+def create_doe_settings(n_samples: int) -> CustomDOE_Settings:
+    """Create the settings of a DOE over the uncertain space.
+
+    Args:
+        n_samples: The number of samples.
+
+    Returns:
+        The settings of the DOE.
+    """
+    return CustomDOE_Settings(samples=linspace(-0.9, 0.9, n_samples)[:, None])
+
+
+def evaluate_and_store(problem: OptimizationProblem, x: RealArray) -> None:
+    """Evaluate the objective and store an output to notify the listeners.
+
+    Args:
+        problem: The optimization problem.
+        x: The design point.
+    """
+    problem.objective.evaluate(x)
+    problem.database.store(x, {"output": 1.0})
+
+
+@pytest.mark.parametrize("settings_class", [Surrogate_Settings, PCE_Settings])
+def test_quality_of_unlearned_output(settings_class):
+    """Check that the quality of an output not learned at a point is not stored."""
+    scenario = create_scenario(
+        settings_class(doe_algo_settings=create_doe_settings(10))
+    )
+    formulation = scenario.formulation
+
+    problem = formulation.problem
+    (g,) = [
+        function
+        for function in formulation.mdo_formulation.problem.functions
+        if function.name == "g"
+    ]
+
+    def fail(u):
+        msg = "g failed."
+        raise ValueError(msg)
+
+    evaluate_and_store(problem, array([1.0]))
+    # Make g fail at all the samples of the uncertain variable at the second point.
+    g.func = fail
+    evaluate_and_store(problem, array([2.0]))
+    first_item, second_item = problem.database.values()
+    f_names = {"f_learning_quality", "f_test_quality"}
+    g_names = {"g_learning_quality", "g_test_quality"}
+    assert f_names | g_names <= first_item.keys()
+    assert f_names <= second_item.keys()
+    assert not g_names & second_item.keys()
+
+
+def test_quality_with_several_statistics():
+    """Check that the stored qualities are those of the last trained regressor."""
+    settings = Surrogate_Settings(
+        doe_algo_settings=create_doe_settings(10),
+        regressor_settings=LinearRegressor_Settings(),
+        quality_cv_compute=False,
+    )
+    x = array([3.0])
+
+    # The regressor is trained by the mean of f, then by the mean of g
+    # and finally by the mean of f again.
+    problem = create_scenario(settings).formulation.problem
+    (mean_g,) = problem.observables
+    problem.objective.evaluate(array([1.0]))
+    mean_g.evaluate(array([2.0]))
+    evaluate_and_store(problem, x)
+
+    reference_problem = create_scenario(settings).formulation.problem
+    evaluate_and_store(reference_problem, x)
+
+    for name in ("f_learning_quality", "g_learning_quality"):
+        assert_allclose(
+            problem.database[x][name], reference_problem.database[x][name], rtol=1e-12
+        )

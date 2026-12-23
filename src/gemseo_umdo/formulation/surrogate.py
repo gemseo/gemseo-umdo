@@ -129,6 +129,13 @@ class Surrogate(BaseUMDOFormulation):
     threshold: dict[str, RealArray]
     """The learning quality threshold component-wise."""
 
+    _output_names_to_qualities: dict[str, RealArray]
+    """The qualities of the last trained regressor for the different output variables.
+
+    They are shared by the statistics,
+    as any of them can train the regressor at a design point.
+    """
+
     _statistic_factory: SamplingEstimatorFactory = SamplingEstimatorFactory()
 
     _statistic_function_class: type[StatisticFunctionForSurrogate] = (
@@ -181,6 +188,7 @@ class Surrogate(BaseUMDOFormulation):
         self.quality_operators = ("<=", ">") if smaller_is_better else (">=", "<")
         self.threshold = {}
         self.cv_threshold = {}
+        self._output_names_to_qualities = {}
 
     def compute_samples(
         self, problem: EvaluationProblem, compute_jacobian: bool = False

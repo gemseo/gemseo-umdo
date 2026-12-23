@@ -744,6 +744,13 @@ and this project adheres to
   or leaves it out with `show_degenerate_couplings=False`;
   previously, the thickness of these edges was `inf`, `0` or `nan`,
   and the label of an edge of zero or undefined thickness was drawn without its line.
+- The qualities of the regressor stored by
+  [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
+  and [PCE][gemseo_umdo.formulation.pce.PCE] at a design point
+  are those of the regressor trained at this design point;
+  previously,
+  they could be those of an earlier design point
+  when several statistics were estimated.
 
 ## Version 4.3.0 (October 2025)
 
