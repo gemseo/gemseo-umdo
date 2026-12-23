@@ -76,7 +76,9 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         quality = surrogate_formulation.quality(regressor)
         names_to_learning_measures = quality.compute_learning_measure(as_dict=True)
         logger.info("        %s", quality.__class__.__name__)
-        quality_cv_options = surrogate_formulation.quality_cv_options
+        quality_cv_options = self.__get_quality_cv_options(
+            len(regressor.learning_samples_indices)
+        )
         is_surrogate_quality_bad = surrogate_formulation.is_surrogate_quality_bad
         quality_operators = surrogate_formulation.quality_operators
         threshold = surrogate_formulation.threshold
@@ -143,6 +145,40 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
                 if name not in database.listener_output_names
             ],
         )
+
+    def __get_quality_cv_options(self, n_samples: int) -> dict[str, bool | int | None]:
+        """Return the options of the cross-validation suited to the training samples.
+
+        The cross-validation requires at least one sample per fold,
+        as many regressors cannot predict from an empty fold.
+
+        Args:
+            n_samples: The number of training samples.
+
+        Returns:
+            The options of the cross-validation,
+            with at most as many folds as training samples;
+            if empty, do not use the cross-validation.
+        """
+        options = self._umdo_formulation.quality_cv_options
+        if not options or n_samples >= options["n_folds"]:
+            return options
+
+        if n_samples == 1:
+            logger.warning(
+                "        The cross-validation of the regressor is skipped, "
+                "as it requires at least 2 training samples while there is only 1."
+            )
+            return {}
+
+        logger.warning(
+            "        The cross-validation of the regressor uses %s folds "
+            "instead of %s, as there are only %s training samples.",
+            n_samples,
+            options["n_folds"],
+            n_samples,
+        )
+        return {**options, "n_folds": n_samples}
 
     def _store_surrogate_model_quality(self, input_data: DatabaseKeyType) -> None:
         """Store the quality of the surrogate model in the database.

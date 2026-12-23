@@ -14,6 +14,7 @@
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 from typing import Final
 
@@ -28,6 +29,7 @@ from gemseo.doe.openturns.openturns import OpenTURNS
 from gemseo.enum import UniformDistribution
 from gemseo.formulation import DisciplinaryOpt_Settings
 from gemseo.machine_learning import LinearRegressor_Settings
+from gemseo.machine_learning import OTGaussianProcessRegressor_Settings
 from gemseo.machine_learning import RBFRegressor_Settings
 from gemseo.machine_learning.regression.model import RBFRegressor
 from gemseo.optimization import OptimizationProblem
@@ -349,3 +351,102 @@ def test_quality_with_several_statistics():
         assert_allclose(
             problem.database[x][name], reference_problem.database[x][name], rtol=1e-12
         )
+
+
+_cv_log_start: Final[str] = "        The cross-validation of the regressor "
+"""The start of the warnings about the cross-validation."""
+
+
+def get_cv_warnings(caplog) -> list[str]:
+    """Return the warnings about the cross-validation.
+
+    Args:
+        caplog: The fixture capturing the logs.
+
+    Returns:
+        The messages of the warnings.
+    """
+    return [
+        message
+        for _, level, message in caplog.record_tuples
+        if level == logging.WARNING and message.startswith(_cv_log_start)
+    ]
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        PCE_Settings(doe_algo_settings=create_doe_settings(4)),
+        *(
+            Surrogate_Settings(
+                doe_algo_settings=create_doe_settings(4),
+                regressor_settings=regressor_settings,
+            )
+            for regressor_settings in (
+                LinearRegressor_Settings(),
+                RBFRegressor_Settings(),
+                OTGaussianProcessRegressor_Settings(),
+            )
+        ),
+    ],
+    ids=["pce", "linear", "rbf", "ot_gp"],
+)
+def test_fewer_samples_than_folds(caplog, settings):
+    """Check that the cross-validation is a leave-one-out with too few samples."""
+    items = []
+    for n_folds in (5, 4):
+        scenario = create_scenario(
+            settings.model_copy(update={"quality_cv_n_folds": n_folds})
+        )
+        scenario.execute(CustomDOE_Settings(samples=array([[1.0]])))
+        items.append(scenario.formulation.problem.database.last_item)
+        assert scenario.formulation.quality_cv_options["n_folds"] == n_folds
+
+    # The second scenario, with as many folds as samples, does not log this warning.
+    assert get_cv_warnings(caplog) == [
+        (
+            f"{_cv_log_start}uses 4 folds instead of 5, "
+            "as there are only 4 training samples."
+        )
+    ]
+    item, loo_item = items
+    assert item.keys() == {
+        "E[f]",
+        "E[g]",
+        "f_learning_quality",
+        "f_test_quality",
+        "g_learning_quality",
+        "g_test_quality",
+    }
+    for name, value in item.items():
+        assert_allclose(value, loo_item[name], rtol=1e-6)
+
+
+def test_single_sample(caplog):
+    """Check that the cross-validation is skipped with a single training sample."""
+    scenario = create_scenario(
+        Surrogate_Settings(
+            doe_algo_settings=create_doe_settings(10),
+            regressor_settings=LinearRegressor_Settings(),
+        )
+    )
+    problem = scenario.formulation.problem
+    x_1 = array([1.0])
+    x_2 = array([2.0])
+    evaluate_and_store(problem, x_1)
+    assert "f_test_quality" in problem.database[x_1]
+    assert not get_cv_warnings(caplog)
+
+    scenario.formulation._settings.doe_algo_settings = create_doe_settings(1)
+    evaluate_and_store(problem, x_2)
+    assert get_cv_warnings(caplog) == [
+        (
+            f"{_cv_log_start}is skipped, "
+            "as it requires at least 2 training samples while there is only 1."
+        )
+    ]
+    assert problem.database[x_2].keys() == {
+        "output",
+        "f_learning_quality",
+        "g_learning_quality",
+    }

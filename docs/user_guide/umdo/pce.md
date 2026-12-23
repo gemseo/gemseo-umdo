@@ -105,10 +105,16 @@ providing information on the FCEs built at each optimization iteration:
 | quality_threshold    | The learning quality threshold below which a warning is logged.                               |
 | quality_name         | The name of the measure to assess the quality of the FCE regressor.                           |
 | quality_cv_compute   | Whether to estimate the quality by cross-validation (CV).                                     |
-| quality_n_folds      | The number of folds in the case of the CV technique.                                          |
+| quality_cv_n_folds   | The number of folds in the case of the CV technique.                                          |
 | quality_cv_randomize | Whether to shuffle the samples before dividing them in folds in the case of the CV technique. |
 | quality_cv_seed      | The seed of the pseudo-random number generator.                                               |
 | quality_cv_threshold | The CV quality threshold below which a warning is logged.                                     |
+
+When there are fewer training samples than folds,
+e.g. because the DOE is small,
+the number of folds is reduced to the number of training samples (leave-one-out)
+and a warning is logged.
+With a single training sample, the cross-validation is skipped.
 
 ## Statistics
 

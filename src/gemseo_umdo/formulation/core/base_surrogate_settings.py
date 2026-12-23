@@ -74,7 +74,13 @@ class SurrogateQuality_Settings:  # noqa: N801
     )
 
     quality_cv_n_folds: PositiveInt = Field(
-        default=5, description="The number of folds in the case of the CV technique."
+        default=5,
+        description="""The number of folds in the case of the CV technique.
+
+If there are fewer training samples than folds,
+the number of folds is reduced to the number of training samples
+(leave-one-out).
+The CV technique is not used in the case of a single training sample.""",
     )
 
     quality_cv_randomize: bool = Field(

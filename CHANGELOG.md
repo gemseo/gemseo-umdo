@@ -751,6 +751,15 @@ and this project adheres to
   previously,
   they could be those of an earlier design point
   when several statistics were estimated.
+- [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
+  and [PCE][gemseo_umdo.formulation.pce.PCE]
+  handle fewer training samples than `quality_cv_n_folds`:
+  the cross-validation uses as many folds as training samples (leave-one-out),
+  or is skipped in the case of a single training sample,
+  and a warning is logged;
+  previously,
+  most of the regressors, e.g. `PCERegressor` and `LinearRegressor`,
+  raised an error.
 
 ## Version 4.3.0 (October 2025)
 
