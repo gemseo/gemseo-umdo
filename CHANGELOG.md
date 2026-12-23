@@ -765,7 +765,8 @@ and this project adheres to
   and [PCE][gemseo_umdo.formulation.pce.PCE]
   have one value per output component,
   equal to NaN when the quality is undefined,
-  e.g. the R2 measure with a single training sample;
+  e.g. the R2 measure with a single training sample,
+  in which case a warning is logged;
   previously,
   the quality was empty for some outputs
   and the export of the optimization problem to HDF raised an error.

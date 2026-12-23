@@ -455,8 +455,8 @@ def test_single_sample(caplog):
     }
 
 
-def test_undefined_quality(tmp_path):
-    """Check that an undefined quality is stored and exported to HDF as NaN."""
+def test_undefined_quality(caplog, tmp_path):
+    """Check that an undefined quality is logged as a warning and stored as NaN."""
     # The R2 measure is undefined with a single training sample.
     problem = create_scenario(
         Surrogate_Settings(
@@ -467,6 +467,11 @@ def test_undefined_quality(tmp_path):
     ).formulation.problem
     x = array([1.0])
     evaluate_and_store(problem, x)
+    assert [
+        message
+        for _, level, message in caplog.record_tuples
+        if level == logging.WARNING and "(learning)" in message
+    ] == [f"            {name}[0]: undefined (learning)" for name in ("f", "g")]
     file_path = tmp_path / "problem.h5"
     problem.to_hdf(file_path)
     for database in (

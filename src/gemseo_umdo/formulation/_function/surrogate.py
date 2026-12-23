@@ -26,6 +26,7 @@ from typing import TypeVar
 
 from gemseo.machine_learning.regression.model.factory import RegressorFactory
 from numpy import full
+from numpy import isnan
 from numpy import nan
 
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
@@ -80,8 +81,6 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         quality_cv_options = self.__get_quality_cv_options(
             len(regressor.learning_samples_indices)
         )
-        is_surrogate_quality_bad = surrogate_formulation.is_surrogate_quality_bad
-        quality_operators = surrogate_formulation.quality_operators
         threshold = surrogate_formulation.threshold
         cv_threshold = surrogate_formulation.cv_threshold
         # An undefined measure, e.g. R2 with a single training sample,
@@ -110,38 +109,38 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
                 names_to_qualities[f"{output_name}_test_quality"] = test_measure
                 for index, l_measure_i in enumerate(learning_measure):
                     t_measure_i = test_measure[index]
-                    train_is_bad = is_surrogate_quality_bad(l_measure_i, thresh[index])
-                    cv_is_bad = is_surrogate_quality_bad(t_measure_i, cv_thresh[index])
+                    train_is_bad, train_text = self.__assess_quality(
+                        l_measure_i, thresh[index]
+                    )
+                    cv_is_bad, cv_text = self.__assess_quality(
+                        t_measure_i, cv_thresh[index]
+                    )
                     if train_is_bad or cv_is_bad:
                         level = logging.WARNING
                     else:
                         level = logging.INFO
                     logger.log(
                         level,
-                        "            %s[%s]: %s%s%s (learning) - %s%s%s (test)",
+                        "            %s[%s]: %s (learning) - %s (test)",
                         output_name,
                         index,
-                        l_measure_i,
-                        quality_operators[int(train_is_bad)],
-                        thresh[index],
-                        t_measure_i,
-                        quality_operators[int(cv_is_bad)],
-                        cv_thresh[index],
+                        train_text,
+                        cv_text,
                     )
         else:
             for output_name, learning_measure in names_to_learning_measures.items():
                 thresh = threshold[output_name]
                 names_to_qualities[f"{output_name}_learning_quality"] = learning_measure
                 for index, l_measure_i in enumerate(learning_measure):
-                    train_is_bad = is_surrogate_quality_bad(l_measure_i, thresh[index])
+                    train_is_bad, train_text = self.__assess_quality(
+                        l_measure_i, thresh[index]
+                    )
                     logger.log(
                         logging.WARNING if train_is_bad else logging.INFO,
-                        "            %s[%s]: %s%s%s (learning)",
+                        "            %s[%s]: %s (learning)",
                         output_name,
                         index,
-                        l_measure_i,
-                        quality_operators[int(train_is_bad)],
-                        thresh[index],
+                        train_text,
                     )
 
         # Declare the qualities as outputs of the listener
@@ -155,6 +154,25 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
                 if name not in database.listener_output_names
             ],
         )
+
+    def __assess_quality(self, measure: float, threshold: float) -> tuple[bool, str]:
+        """Assess the quality of the regressor for an output component.
+
+        Args:
+            measure: The quality measure.
+            threshold: The quality threshold.
+
+        Returns:
+            Whether the quality is bad or undefined,
+            and the text comparing the measure with the threshold.
+        """
+        if isnan(measure):
+            return True, "undefined"
+
+        umdo_formulation = self._umdo_formulation
+        is_bad = umdo_formulation.is_surrogate_quality_bad(measure, threshold)
+        operator = umdo_formulation.quality_operators[int(is_bad)]
+        return is_bad, f"{measure}{operator}{threshold}"
 
     def __get_quality_cv_options(self, n_samples: int) -> dict[str, bool | int | None]:
         """Return the options of the cross-validation suited to the training samples.
