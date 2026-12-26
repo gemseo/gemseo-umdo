@@ -413,6 +413,74 @@ def test_quality_with_centered_differences():
     assert scenario.formulation.problem.database.last_item.keys() == {"@E[f]"}
 
 
+_late_training_parametrization: Final[pytest.MarkDecorator] = pytest.mark.parametrize(
+    "settings",
+    [
+        settings_class(
+            doe_algo_settings=create_doe_settings(10),
+            regressor_settings=regressor_settings,
+            quality_cv_compute=False,
+        )
+        for settings_class, regressor_settings in (
+            (Surrogate_Settings, LinearRegressor_Settings()),
+            # The degree is lower than that of the outputs
+            # so that the quality depends on the design point.
+            (PCE_Settings, PCERegressor_Settings(degree=1)),
+        )
+    ],
+    ids=["surrogate", "pce"],
+)
+"""The settings to train a regressor at a point already stored in the database."""
+
+
+@_late_training_parametrization
+def test_quality_with_late_training(settings):
+    """Check the qualities when the regressor is trained at an already stored point."""
+    scenario = create_scenario(settings, observe_g=False)
+    scenario.set_differentiation_method("centered_differences", 0.5)
+    # The gradient is stored first, without training a regressor at the design point.
+    scenario.execute(
+        CustomDOE_Settings(samples=array([[1.0]]), eval_jac=True, eval_func=False)
+    )
+    problem = scenario.formulation.problem
+    x = problem.database.get_x_vect(1)
+    problem.objective.evaluate(x)
+
+    reference_problem = create_scenario(settings, observe_g=False).formulation.problem
+    evaluate_and_store(reference_problem, x)
+
+    # The perturbed points have no entry in the database.
+    assert len(problem.database) == 1
+    assert problem.database[x].keys() == {"@E[f]", "E[f]", "f_learning_quality"}
+    assert_allclose(
+        problem.database[x]["f_learning_quality"],
+        reference_problem.database[x]["f_learning_quality"],
+        rtol=1e-12,
+    )
+
+
+@_late_training_parametrization
+def test_quality_with_several_executions(settings):
+    """Check that the qualities are stored at all the points of a second execution."""
+    scenario = create_scenario(settings)
+    scenario.set_differentiation_method("centered_differences", 0.5)
+    reference_scenario = create_scenario(settings)
+    for samples in (array([[1.0], [2.0]]), array([[3.0], [4.0]])):
+        # The mean of g trains the regressor at a point
+        # once the gradient of the mean of f is stored at this point.
+        scenario.execute(
+            CustomDOE_Settings(samples=samples, eval_jac=True, eval_func=False)
+        )
+        reference_scenario.execute(CustomDOE_Settings(samples=samples))
+
+    history, reference_history = (
+        scenario_.formulation.problem.database.get_function_history
+        for scenario_ in (scenario, reference_scenario)
+    )
+    for name in ("f_learning_quality", "g_learning_quality"):
+        assert_allclose(history(name), reference_history(name), rtol=1e-12)
+
+
 _cv_log_start: Final[str] = "        The cross-validation of the regressor "
 """The start of the warnings about the cross-validation."""
 

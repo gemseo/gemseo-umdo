@@ -66,14 +66,19 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         )
         regressor.learn()
         output_samples = regressor.predict(umdo_formulation.input_samples)
-        output_samples[_qualities_name] = self._log_regressor_quality(regressor)
+        output_samples[_qualities_name] = self._log_regressor_quality(
+            regressor, input_data
+        )
         return output_samples
 
-    def _log_regressor_quality(self, regressor: BaseRegressor) -> dict[str, RealArray]:
-        """Log the quality of the regressor.
+    def _log_regressor_quality(
+        self, regressor: BaseRegressor, input_data: RealArray
+    ) -> dict[str, RealArray]:
+        """Log the quality of the regressor and make the database store it.
 
         Args:
             regressor: The regressor.
+            input_data: The input point at which the regressor has been trained.
 
         Returns:
             The qualities of the regressor for the different output variables.
@@ -157,6 +162,14 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
                 if name not in database.listener_output_names
             ],
         )
+        # The listener is only called when the first output is stored at a point,
+        # so the qualities are stored here when this has already happened,
+        # e.g. when a gradient approximated by centered differences is stored first.
+        # Otherwise, the point is left out of the database,
+        # as it can be a point perturbed to approximate a gradient.
+        if database.get(input_data):
+            database.store(input_data, names_to_qualities)
+
         return names_to_qualities
 
     def __assess_quality(self, measure: float, threshold: float) -> tuple[bool, str]:

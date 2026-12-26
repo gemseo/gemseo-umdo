@@ -219,6 +219,10 @@ class Surrogate(BaseUMDOFormulation):
     def _store_regressor_qualities(self, input_data: RealArray) -> None:
         """Store the qualities of the regressor trained at a point in the database.
 
+        This listener is called when the first output is stored at the input point;
+        the qualities of a regressor trained later at this point
+        are stored by the function that trains it.
+
         The last trained regressor can be that of another point,
         e.g. a point perturbed to approximate a gradient by finite differences.
         Nothing is stored when no regressor has been trained at the input point,

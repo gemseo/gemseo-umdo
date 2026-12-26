@@ -157,7 +157,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
                     fce.variance_jacobian_wrt_special_variables,
                 )
 
-        data[_qualities_name] = self._log_regressor_quality(fce)
+        data[_qualities_name] = self._log_regressor_quality(fce, input_data)
         return data
 
     @staticmethod
