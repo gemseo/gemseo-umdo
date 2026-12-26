@@ -484,7 +484,7 @@ _user_module_names: Final[tuple[str, str]] = ("scaled_mean", "iterative_scaled_m
 The first one defines a statistic and its sampling estimator,
 the second one its iterative sampling estimator,
 whose class has the same name as the sampling estimator.
-The note "Add a statistic" of the user guide includes their sections.
+The note "Add a statistic" of the explanations includes their sections.
 """
 
 

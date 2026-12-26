@@ -13,6 +13,8 @@ Commons, PO Box 1866, Mountain View, CA 94042, USA.
 [![PyPI](https://img.shields.io/pypi/v/gemseo-umdo)](https://pypi.org/project/gemseo-umdo/)
 [![Codecov branch](https://img.shields.io/codecov/c/gitlab/gemseo:dev/gemseo-umdo/develop)](https://app.codecov.io/gl/gemseo:dev/gemseo-umdo)
 
+<!-- --8<-- [start:overview] -->
+
 ## Overview
 
 `gemseo-umdo` is a plugin of the library [GEMSEO](https://www.gemseo.org),
@@ -56,6 +58,8 @@ A third facet of `gemseo-umdo` is the visualization toolbox
 to display the propagation of the uncertainties
 through a multidisciplinary system
 as well as the interaction between the uncertain input variables.
+
+<!-- --8<-- [end:overview] -->
 
 ## Installation
 

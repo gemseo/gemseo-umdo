@@ -14,7 +14,7 @@
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 """A statistic of the user and its sampling estimator.
 
-The note "Add a statistic" of the user guide includes the sections of this module.
+The note "Add a statistic" of the explanations includes the sections of this module.
 """
 
 # ruff: noqa: N801

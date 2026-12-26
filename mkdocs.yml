@@ -155,6 +155,8 @@ extra_javascript:
 
 watch:
   - src/gemseo_umdo
+  # Its overview is included by docs/explanations/index.md.
+  - README.md
   - CHANGELOG.md
 
 extra:

@@ -14,7 +14,7 @@
 # Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 """The iterative sampling estimator of a statistic of the user.
 
-The note "Add a statistic" of the user guide includes the section of this module.
+The note "Add a statistic" of the explanations includes the section of this module.
 """
 
 # --8<-- [start:estimator]
