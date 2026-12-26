@@ -49,11 +49,13 @@ from gemseo.doe import MC_Settings
 from gemseo.doe.factory import DOELibraryFactory
 from gemseo.doe.scipy.scipy_doe import SciPyDOE
 from gemseo.machine_learning.regression.quality.factory import RegressorQualityFactory
+from gemseo.util.hashable_ndarray import HashableNdarray
 from gemseo.util.logging import LoggingContext
 from gemseo.util.pydantic import create_model
 from numpy import full
 
 from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurrogate
+from gemseo_umdo.formulation._function.surrogate import _qualities_name
 from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
 from gemseo_umdo.formulation.estimator.sampling.factory import SamplingEstimatorFactory
 from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
@@ -64,7 +66,6 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from collections.abc import Sequence
 
-    from gemseo.core.problem.database import DatabaseKeyType
     from gemseo.core.problem.evaluation import EvaluationProblem
     from gemseo.dataset import IODataset
     from gemseo.discipline import Discipline
@@ -130,13 +131,6 @@ class Surrogate(BaseUMDOFormulation):
     threshold: dict[str, RealArray]
     """The learning quality threshold component-wise."""
 
-    _output_names_to_qualities: dict[str, RealArray]
-    """The qualities of the last trained regressor for the different output variables.
-
-    They are shared by the statistics,
-    as any of them can train the regressor at a design point.
-    """
-
     _statistic_factory: SamplingEstimatorFactory = SamplingEstimatorFactory()
 
     _statistic_function_class: type[StatisticFunctionForSurrogate] = (
@@ -189,7 +183,6 @@ class Surrogate(BaseUMDOFormulation):
         self.quality_operators = ("<=", ">") if smaller_is_better else (">=", "<")
         self.threshold = {}
         self.cv_threshold = {}
-        self._output_names_to_qualities = {}
 
     def compute_samples(
         self, problem: EvaluationProblem, compute_jacobian: bool = False
@@ -223,13 +216,20 @@ class Surrogate(BaseUMDOFormulation):
 
         return io_dataset
 
-    def _store_regressor_qualities(self, input_data: DatabaseKeyType) -> None:
-        """Store the qualities of the last trained regressor in the database.
+    def _store_regressor_qualities(self, input_data: RealArray) -> None:
+        """Store the qualities of the regressor trained at a point in the database.
+
+        The last trained regressor can be that of another point,
+        e.g. a point perturbed to approximate a gradient by finite differences.
+        Nothing is stored when no regressor has been trained at the input point,
+        e.g. when only a gradient approximated by centered differences is evaluated.
 
         Args:
             input_data: The input point.
         """
-        self.problem.database.store(input_data, self._output_names_to_qualities)
+        data = self.input_data_to_output_data.get(HashableNdarray(input_data))
+        if data is not None:
+            self.problem.database.store(input_data, data[_qualities_name])
 
     @staticmethod
     def __compute_threshold(

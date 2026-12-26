@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 from typing import Any
+from typing import Final
 from typing import TypeVar
 
 from gemseo.machine_learning.regression.model.factory import RegressorFactory
@@ -40,6 +41,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 SurrogateT = TypeVar("SurrogateT", bound="Surrogate")
+
+_qualities_name: Final[str] = "__qualities__"
+"""The name of the qualities of the regressor in the cached data."""
 
 
 class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
@@ -62,17 +66,17 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         )
         regressor.learn()
         output_samples = regressor.predict(umdo_formulation.input_samples)
-        self._log_regressor_quality(regressor, input_data)
+        output_samples[_qualities_name] = self._log_regressor_quality(regressor)
         return output_samples
 
-    def _log_regressor_quality(
-        self, regressor: BaseRegressor, input_data: RealArray
-    ) -> None:
+    def _log_regressor_quality(self, regressor: BaseRegressor) -> dict[str, RealArray]:
         """Log the quality of the regressor.
 
         Args:
             regressor: The regressor.
-            input_data: The input point.
+
+        Returns:
+            The qualities of the regressor for the different output variables.
         """
         surrogate_formulation = self._umdo_formulation
         quality = surrogate_formulation.quality(regressor)
@@ -96,7 +100,6 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         # so as not to keep the quality of an output
         # that a previous regressor has learned but this one has not.
         names_to_qualities = {}
-        surrogate_formulation._output_names_to_qualities = names_to_qualities
         if quality_cv_options:
             names_to_test_measures = quality.compute_cross_validation_measure(
                 as_dict=True, **quality_cv_options
@@ -154,6 +157,7 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
                 if name not in database.listener_output_names
             ],
         )
+        return names_to_qualities
 
     def __assess_quality(self, measure: float, threshold: float) -> tuple[bool, str]:
         """Assess the quality of the regressor for an output component.

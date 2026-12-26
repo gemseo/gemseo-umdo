@@ -33,6 +33,7 @@ from numpy import vstack
 from scipy.linalg import solve
 
 from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurrogate
+from gemseo_umdo.formulation._function.surrogate import _qualities_name
 from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 
 if TYPE_CHECKING:
@@ -156,7 +157,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
                     fce.variance_jacobian_wrt_special_variables,
                 )
 
-        self._log_regressor_quality(fce, input_data)
+        data[_qualities_name] = self._log_regressor_quality(fce)
         return data
 
     @staticmethod

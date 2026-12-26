@@ -30,6 +30,7 @@ from gemseo.enum import UniformDistribution
 from gemseo.formulation import DisciplinaryOpt_Settings
 from gemseo.machine_learning import LinearRegressor_Settings
 from gemseo.machine_learning import OTGaussianProcessRegressor_Settings
+from gemseo.machine_learning import PCERegressor_Settings
 from gemseo.machine_learning import RBFRegressor_Settings
 from gemseo.machine_learning.regression.model import RBFRegressor
 from gemseo.optimization import OptimizationProblem
@@ -249,11 +250,14 @@ def test_quantile():
     assert_allclose(last_item["Q[o; 0.95]"], 1 + norm.ppf(0.95), atol=0.05)
 
 
-def create_scenario(settings: Surrogate_Settings) -> UMDOScenario:
+def create_scenario(
+    settings: Surrogate_Settings, observe_g: bool = True
+) -> UMDOScenario:
     """Create a scenario to estimate the means of two outputs.
 
     Args:
         settings: The settings of the U-MDO formulation.
+        observe_g: Whether to observe the mean of the second output.
 
     Returns:
         The scenario.
@@ -272,7 +276,8 @@ def create_scenario(settings: Surrogate_Settings) -> UMDOScenario:
         formulation_settings=DisciplinaryOpt_Settings(),
     )
     scenario.add_objective("f", "Mean")
-    scenario.add_observable("g", "Mean")
+    if observe_g:
+        scenario.add_observable("g", "Mean")
     return scenario
 
 
@@ -331,7 +336,7 @@ def test_quality_of_unlearned_output(settings_class):
 
 
 def test_quality_with_several_statistics():
-    """Check that the stored qualities are those of the last trained regressor."""
+    """Check the stored qualities when several statistics train the regressor."""
     settings = Surrogate_Settings(
         doe_algo_settings=create_doe_settings(10),
         regressor_settings=LinearRegressor_Settings(),
@@ -354,6 +359,58 @@ def test_quality_with_several_statistics():
         assert_allclose(
             problem.database[x][name], reference_problem.database[x][name], rtol=1e-12
         )
+
+
+@pytest.mark.parametrize(
+    ("settings_class", "regressor_settings"),
+    [
+        (Surrogate_Settings, LinearRegressor_Settings()),
+        # The degree is lower than that of the outputs
+        # so that the quality depends on the design point.
+        (PCE_Settings, PCERegressor_Settings(degree=1)),
+    ],
+    ids=["surrogate", "pce"],
+)
+def test_quality_with_finite_differences(settings_class, regressor_settings):
+    """Check that the stored qualities are not those of a perturbed design point."""
+    settings = settings_class(
+        doe_algo_settings=create_doe_settings(10),
+        regressor_settings=regressor_settings,
+        quality_cv_compute=False,
+    )
+    samples = array([[1.0], [2.0]])
+    scenario = create_scenario(settings)
+    scenario.set_differentiation_method("finite_differences", 0.5)
+    scenario.execute(
+        CustomDOE_Settings(samples=samples, eval_jac=True, eval_func=False)
+    )
+    reference_scenario = create_scenario(settings)
+    reference_scenario.execute(CustomDOE_Settings(samples=samples))
+
+    history, reference_history = (
+        scenario_.formulation.problem.database.get_function_history
+        for scenario_ in (scenario, reference_scenario)
+    )
+    for name in ("f_learning_quality", "g_learning_quality"):
+        assert_allclose(history(name), reference_history(name), rtol=1e-12)
+
+
+def test_quality_with_centered_differences():
+    """Check that no quality is stored at a point where no regressor is trained."""
+    scenario = create_scenario(
+        Surrogate_Settings(
+            doe_algo_settings=create_doe_settings(10),
+            regressor_settings=LinearRegressor_Settings(),
+            quality_cv_compute=False,
+        ),
+        # The observable would train a regressor at the design point.
+        observe_g=False,
+    )
+    scenario.set_differentiation_method("centered_differences", 0.5)
+    scenario.execute(
+        CustomDOE_Settings(samples=array([[1.0]]), eval_jac=True, eval_func=False)
+    )
+    assert scenario.formulation.problem.database.last_item.keys() == {"@E[f]"}
 
 
 _cv_log_start: Final[str] = "        The cross-validation of the regressor "
@@ -455,8 +512,15 @@ def test_single_sample(caplog):
     }
 
 
-def test_undefined_quality(caplog, tmp_path):
-    """Check that an undefined quality is logged as a warning and stored as NaN."""
+def create_problem_with_undefined_quality(x: RealArray) -> OptimizationProblem:
+    """Create a problem evaluated with an undefined quality of the regressor.
+
+    Args:
+        x: The design point at which to evaluate the problem.
+
+    Returns:
+        The problem.
+    """
     # The R2 measure is undefined with a single training sample.
     problem = create_scenario(
         Surrogate_Settings(
@@ -465,13 +529,24 @@ def test_undefined_quality(caplog, tmp_path):
             quality_cv_compute=False,
         )
     ).formulation.problem
-    x = array([1.0])
     evaluate_and_store(problem, x)
+    return problem
+
+
+def test_undefined_quality_log(caplog):
+    """Check that an undefined quality is logged as a warning."""
+    create_problem_with_undefined_quality(array([1.0]))
     assert [
         message
         for _, level, message in caplog.record_tuples
         if level == logging.WARNING and "(learning)" in message
     ] == [f"            {name}[0]: undefined (learning)" for name in ("f", "g")]
+
+
+def test_undefined_quality_storage(tmp_path):
+    """Check that an undefined quality is stored and exported to HDF as NaN."""
+    x = array([1.0])
+    problem = create_problem_with_undefined_quality(x)
     file_path = tmp_path / "problem.h5"
     problem.to_hdf(file_path)
     for database in (
