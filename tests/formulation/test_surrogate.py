@@ -501,7 +501,7 @@ def get_cv_warnings(caplog) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize(
+_few_samples_parametrization: Final[pytest.MarkDecorator] = pytest.mark.parametrize(
     "settings",
     [
         PCE_Settings(doe_algo_settings=create_doe_settings(4)),
@@ -519,25 +519,60 @@ def get_cv_warnings(caplog) -> list[str]:
     ],
     ids=["pce", "linear", "rbf", "ot_gp"],
 )
-def test_fewer_samples_than_folds(caplog, settings):
-    """Check that the cross-validation is a leave-one-out with too few samples."""
-    items = []
-    for n_folds in (5, 4):
-        scenario = create_scenario(
-            settings.model_copy(update={"quality_cv_n_folds": n_folds})
-        )
-        scenario.execute(CustomDOE_Settings(samples=array([[1.0]])))
-        items.append(scenario.formulation.problem.database.last_item)
-        assert scenario.formulation.quality_cv_options["n_folds"] == n_folds
+"""The settings to train different regressors from four samples."""
 
-    # The second scenario, with as many folds as samples, does not log this warning.
-    assert get_cv_warnings(caplog) == [
+
+def execute_scenario_with_folds(
+    settings: Surrogate_Settings | PCE_Settings, n_folds: int
+) -> UMDOScenario:
+    """Execute a scenario at a design point with a given number of folds.
+
+    Args:
+        settings: The settings of the U-MDO formulation.
+        n_folds: The number of folds of the cross-validation.
+
+    Returns:
+        The executed scenario.
+    """
+    scenario = create_scenario(
+        settings.model_copy(update={"quality_cv_n_folds": n_folds})
+    )
+    scenario.execute(CustomDOE_Settings(samples=array([[1.0]])))
+    return scenario
+
+
+@pytest.mark.parametrize(
+    ("n_folds", "warnings"),
+    [
         (
-            f"{_cv_log_start}uses 4 folds instead of 5, "
-            "as there are only 4 training samples."
-        )
-    ]
-    item, loo_item = items
+            5,
+            [
+                (
+                    f"{_cv_log_start}uses 4 folds instead of 5, "
+                    "as there are only 4 training samples."
+                )
+            ],
+        ),
+        (4, []),
+    ],
+    ids=["fewer_samples_than_folds", "as_many_samples_as_folds"],
+)
+@_few_samples_parametrization
+def test_fewer_samples_than_folds_log(caplog, settings, n_folds, warnings):
+    """Check that a warning is logged only with fewer samples than folds."""
+    execute_scenario_with_folds(settings, n_folds)
+    assert get_cv_warnings(caplog) == warnings
+
+
+@_few_samples_parametrization
+def test_fewer_samples_than_folds_storage(settings):
+    """Check that the stored qualities are leave-one-out ones with too few samples."""
+    item, loo_item = (
+        execute_scenario_with_folds(
+            settings, n_folds
+        ).formulation.problem.database.last_item
+        for n_folds in (5, 4)
+    )
     assert item.keys() == {
         "E[f]",
         "E[g]",
@@ -550,29 +585,60 @@ def test_fewer_samples_than_folds(caplog, settings):
         assert_allclose(value, loo_item[name], rtol=1e-6)
 
 
-def test_single_sample(caplog):
-    """Check that the cross-validation is skipped with a single training sample."""
-    scenario = create_scenario(
+@pytest.mark.parametrize(
+    "n_folds", [5, 4], ids=["fewer_samples_than_folds", "as_many_samples_as_folds"]
+)
+@_few_samples_parametrization
+def test_unchanged_quality_cv_options(settings, n_folds):
+    """Check that the number of folds of the formulation is left unchanged."""
+    scenario = execute_scenario_with_folds(settings, n_folds)
+    assert scenario.formulation.quality_cv_options["n_folds"] == n_folds
+
+
+@pytest.mark.parametrize(
+    ("n_samples", "warnings"),
+    [
+        (10, []),
+        (
+            1,
+            [
+                (
+                    f"{_cv_log_start}is skipped, "
+                    "as it requires at least 2 training samples while there is only 1."
+                )
+            ],
+        ),
+    ],
+    ids=["enough_samples", "single_sample"],
+)
+def test_single_sample_log(caplog, n_samples, warnings):
+    """Check that a warning is logged only with a single training sample."""
+    problem = create_scenario(
+        Surrogate_Settings(
+            doe_algo_settings=create_doe_settings(n_samples),
+            regressor_settings=LinearRegressor_Settings(),
+        )
+    ).formulation.problem
+    evaluate_and_store(problem, array([1.0]))
+    assert get_cv_warnings(caplog) == warnings
+
+
+def test_single_sample_storage():
+    """Check that no test quality is stored with a single training sample."""
+    formulation = create_scenario(
         Surrogate_Settings(
             doe_algo_settings=create_doe_settings(10),
             regressor_settings=LinearRegressor_Settings(),
         )
-    )
-    problem = scenario.formulation.problem
+    ).formulation
+    problem = formulation.problem
     x_1 = array([1.0])
     x_2 = array([2.0])
+    # The test qualities of the first regressor must not remain at the second point.
     evaluate_and_store(problem, x_1)
-    assert "f_test_quality" in problem.database[x_1]
-    assert not get_cv_warnings(caplog)
-
-    scenario.formulation._settings.doe_algo_settings = create_doe_settings(1)
+    formulation._settings.doe_algo_settings = create_doe_settings(1)
     evaluate_and_store(problem, x_2)
-    assert get_cv_warnings(caplog) == [
-        (
-            f"{_cv_log_start}is skipped, "
-            "as it requires at least 2 training samples while there is only 1."
-        )
-    ]
+    assert "f_test_quality" in problem.database[x_1]
     assert problem.database[x_2].keys() == {
         "output",
         "f_learning_quality",
