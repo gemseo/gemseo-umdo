@@ -1,0 +1,25 @@
+# serializer version: 1
+# name: test_missing_output[control_variate]
+  'The statistics of g cannot be estimated, as g is not available at any sample of the uncertain variables, e.g. because its evaluation failed.'
+# ---
+# name: test_missing_output[pce]
+  'The statistics of g cannot be estimated, as the regressor has not learned g, e.g. because its evaluation failed at all the training samples or because the output_names of the regressor settings do not include it.'
+# ---
+# name: test_missing_output[surrogate]
+  'The statistics of g cannot be estimated, as the regressor has not learned g, e.g. because its evaluation failed at all the training samples or because the output_names of the regressor settings do not include it.'
+# ---
+# name: test_missing_output_jacobian
+  'The Jacobian of the statistics of g cannot be estimated, as the regressor has not learned g, e.g. because its evaluation failed at all the training samples or because the output_names of the regressor settings do not include it.'
+# ---
+# name: test_no_output_to_learn[control_variate]
+  'The regressor cannot be trained, as none of the outputs to be learned (g) is available at any training sample, e.g. because their evaluation failed.'
+# ---
+# name: test_no_output_to_learn[pce]
+  'The regressor cannot be trained, as none of the outputs to be learned (g) is available at any training sample, e.g. because their evaluation failed.'
+# ---
+# name: test_no_output_to_learn[surrogate]
+  'The regressor cannot be trained, as none of the outputs to be learned (g) is available at any training sample, e.g. because their evaluation failed.'
+# ---
+# name: test_output_missing_at_training_samples_only
+  'The statistics of g cannot be estimated, as the regressor has not learned g, e.g. because its evaluation failed at all the training samples or because the output_names of the regressor settings do not include it.'
+# ---

@@ -26,12 +26,13 @@ from typing import Final
 from typing import TypeAlias
 from typing import TypeVar
 
-from gemseo.machine_learning.regression.model.factory import RegressorFactory
 from gemseo.util.data_conversion import split_array_to_dict_of_arrays as array_to_dict
 from numpy import array
 from numpy import vstack
 from scipy.linalg import solve
 
+from gemseo_umdo.formulation._function.regressor import create_unlearned_output_error
+from gemseo_umdo.formulation._function.regressor import train_regressor
 from gemseo_umdo.formulation._function.surrogate import StatisticFunctionForSurrogate
 from gemseo_umdo.formulation.estimator.pce.base import PCEStatistic
 
@@ -76,6 +77,9 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
 
     def _compute_statistic_estimation(self, data: Mapping[_DataKey, Any]) -> RealArray:
         function_name = self._output_name
+        if function_name not in data[PCEStatistic.MEAN]:
+            raise create_unlearned_output_error(function_name)
+
         estimator = self._statistic_estimator
         return estimator.estimate_statistic(*[
             data[statistic][function_name] for statistic in estimator.pce_statistics
@@ -84,6 +88,10 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
     def _compute_statistic_jacobian_estimation(
         self, data: MutableMapping[_DataKey, Any]
     ) -> RealArray:
+        function_name = self._output_name
+        if function_name not in data[PCEStatistic.MEAN]:
+            raise create_unlearned_output_error(function_name, jacobian=True)
+
         fce = data.get(_fce_name)
         if fce is not None:
             # The data are shared by the statistics at the same input point,
@@ -93,7 +101,6 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
             # so that a failed approximation can be tried again.
             del data[_fce_name]
 
-        function_name = self._output_name
         estimator = self._statistic_estimator
         return estimator.compute_jacobian(*[
             data[statistic, _jac_key][function_name]
@@ -124,12 +131,7 @@ class StatisticFunctionForPCE(StatisticFunctionForSurrogate[PCET]):
         regressor_settings.use_special_jacobian_data = (
             estimate_jacobian and not settings.approximate_statistics_jacobians
         )
-        fce = RegressorFactory().create(
-            regressor_settings.target_class_name,
-            samples,
-            settings=regressor_settings,
-        )
-        fce.learn()
+        fce = train_regressor(regressor_settings, samples, problem)
 
         # Store the output data.
         sizes = fce.sizes

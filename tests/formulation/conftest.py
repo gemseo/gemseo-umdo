@@ -35,6 +35,11 @@ from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
 from gemseo_umdo.formulation.taylor_polynomial_settings import TaylorPolynomial_Settings
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from gemseo.util.typing import RealArray
+
+    from gemseo_umdo.formulation.core.base import BaseUMDOFormulation
     from gemseo_umdo.formulation.core.base_settings import BaseUMDOFormulationSettings
 
 
@@ -126,3 +131,37 @@ all_settings: Final[tuple[BaseUMDOFormulationSettings, ...]] = (
 def statistic_estimation_settings(request):
     """Statistic estimation settings."""
     return request.param
+
+
+def make_g_fail(
+    monkeypatch: pytest.MonkeyPatch,
+    formulation: BaseUMDOFormulation,
+    u_values: Iterable[float] | None = None,
+    at_mean: bool = False,
+) -> None:
+    """Make the evaluation of `g` fail.
+
+    Args:
+        monkeypatch: The pytest fixture to patch the function.
+        formulation: The U-MDO formulation.
+        u_values: The values of `u` at which the evaluation fails.
+            If `None`, it fails at all the samples.
+        at_mean: Whether to make fail the function evaluated
+            at the mean of the uncertain variables by the Taylor polynomial
+            rather than the one evaluated at the samples.
+    """
+    if at_mean:
+        problem = formulation.auxiliary_mdo_formulation.problem
+    else:
+        problem = formulation.mdo_formulation.problem
+
+    (function,) = (function for function in problem.functions if function.name == "g")
+    func = function.func
+
+    def _fail(input_value: RealArray) -> RealArray:
+        if u_values is None or input_value[0] in u_values:
+            msg = "Failure of g."
+            raise ValueError(msg)
+        return func(input_value)
+
+    monkeypatch.setattr(function, "func", _fail)

@@ -744,6 +744,18 @@ and this project adheres to
   or leaves it out with `show_degenerate_couplings=False`;
   previously, the thickness of these edges was `inf`, `0` or `nan`,
   and the label of an edge of zero or undefined thickness was drawn without its line.
+- [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate],
+  [PCE][gemseo_umdo.formulation.pce.PCE]
+  and [ControlVariate][gemseo_umdo.formulation.control_variate.ControlVariate]
+  with a regressor
+  estimate the statistics of the other outputs
+  when an output is missing at all the training samples of the regressor,
+  e.g. because its evaluation failed,
+  even if the `output_names` of the regressor settings include it,
+  and raise a `ValueError` when estimating a statistic of this output;
+  previously, they raised a `KeyError`,
+  including at the next design points where this output was available
+  in the case of `Surrogate` and `PCE`.
 
 ## Version 4.3.0 (October 2025)
 

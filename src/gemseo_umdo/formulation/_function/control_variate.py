@@ -25,7 +25,6 @@ from typing import Any
 from typing import Final
 from typing import TypeVar
 
-from gemseo.machine_learning.regression.model.factory import RegressorFactory
 from gemseo.util.data_conversion import split_array_to_dict_of_arrays
 from numpy import atleast_1d
 from numpy import atleast_2d
@@ -35,6 +34,8 @@ from numpy.linalg import multi_dot
 
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
 from gemseo_umdo.formulation._function.doe_sample import get_doe_samples
+from gemseo_umdo.formulation._function.regressor import create_unlearned_output_error
+from gemseo_umdo.formulation._function.regressor import train_regressor
 
 if TYPE_CHECKING:
     from gemseo.core.function.array_function import ArrayFunction
@@ -108,13 +109,7 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
             compute_samples(problem, use_regressor_doe=True)
             samples = problem.to_dataset(export_gradients=True)
             problem.reset()
-            regressor_settings = settings.regressor_settings
-            regressor = RegressorFactory().create(
-                regressor_settings.__class__.__name__.rsplit("_Settings", 1)[0],
-                samples,
-                settings=regressor_settings,
-            )
-            regressor.learn()
+            regressor = train_regressor(settings.regressor_settings, samples, problem)
 
         compute_samples(problem)
         doe = umdo_formulation.doe_algo.samples
@@ -170,6 +165,11 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
             large_doe_pred = regressor.predict(large_doe)
             for function in functions:
                 output_name = function.name
+                if output_name not in doe_pred:
+                    # The regressor has not learned this output,
+                    # which stops the estimation of its own statistics only.
+                    continue
+
                 doe_pred_ = doe_pred[output_name][name_to_mask[output_name]]
                 large_doe_pred_ = large_doe_pred[output_name]
                 data[_doe_pred_template.format(output_name)] = doe_pred_
@@ -185,6 +185,9 @@ class StatisticFunctionForControlVariate(BaseStatisticFunction[ControlVariateT])
         self._check_n_samples(self._get_n_samples(samples), False)
         mean_name = _mean_template.format(output_name)
         if mean_name not in data:
+            if self._umdo_formulation._settings.regressor_settings is not None:
+                raise create_unlearned_output_error(output_name)
+
             msg = (
                 f"The statistics of {output_name} cannot be estimated, "
                 f"as the evaluation of {output_name} or of its Jacobian failed "

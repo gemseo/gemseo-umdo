@@ -60,6 +60,7 @@ from gemseo_umdo.formulation.surrogate_settings import Surrogate_Settings
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from collections.abc import Collection
     from collections.abc import Iterable
     from collections.abc import Mapping
     from collections.abc import Sequence
@@ -198,19 +199,17 @@ class Surrogate(BaseUMDOFormulation):
             self.__doe_algo.execute(problem, settings=doe_algo_settings)
 
         io_dataset = problem.to_dataset(export_gradients=True)
-        if not self.threshold:
-            names_to_sizes = {
-                name: len(
-                    io_dataset.get_variable_components(io_dataset.output_group, name)
-                )
-                for name in io_dataset.output_names
-            }
-            self.threshold = self.__compute_threshold(
-                names_to_sizes, self.quality_threshold
-            )
-            self.cv_threshold = self.__compute_threshold(
-                names_to_sizes, self.quality_cv_threshold
-            )
+        names_to_sizes = {
+            name: len(io_dataset.get_variable_components(io_dataset.output_group, name))
+            for name in io_dataset.output_names
+        }
+        function_names = problem.function_names
+        self.threshold = self.__compute_threshold(
+            names_to_sizes, self.quality_threshold, function_names
+        )
+        self.cv_threshold = self.__compute_threshold(
+            names_to_sizes, self.quality_cv_threshold, function_names
+        )
 
         return io_dataset
 
@@ -218,24 +217,32 @@ class Surrogate(BaseUMDOFormulation):
     def __compute_threshold(
         names_to_sizes: Mapping[str, int],
         user_threshold: float | Mapping[str, float | RealArray],
+        function_names: Collection[str],
     ) -> dict[str, RealArray]:
         """Compute the quality threshold component-wise.
 
         Args:
             names_to_sizes: The names and sizes of the output variables.
             user_threshold: The quality threshold given by the user.
+            function_names: The names of the functions of the sampled problem.
 
         Returns:
             The quality threshold component-wise.
+
+        Raises:
+            KeyError: When the user defines the threshold of an unknown output.
         """
         if isinstance(user_threshold, Number):
-            threshold = {
+            return {
                 name: full(size, user_threshold)
                 for name, size in names_to_sizes.items()
             }
-        else:
-            threshold = {name: full(size, 0.8) for name, size in names_to_sizes.items()}
-            for name, value in user_threshold.items():
-                threshold[name][:] = value
 
-        return threshold
+        for name in user_threshold:
+            if name not in function_names:
+                raise KeyError(name)
+
+        return {
+            name: full(size, user_threshold.get(name, 0.8))
+            for name, size in names_to_sizes.items()
+        }

@@ -59,9 +59,9 @@ from gemseo_umdo.statistic.settings.mean import Mean_Settings
 from gemseo_umdo.statistic.settings.probability import Probability_Settings
 from gemseo_umdo.statistic.settings.standard_deviation import StandardDeviation_Settings
 from gemseo_umdo.statistic.settings.variance import Variance_Settings
+from tests.formulation.conftest import make_g_fail
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
     from collections.abc import Sequence
 
     from gemseo.discipline import Discipline
@@ -396,40 +396,6 @@ def _create_formulation(
     return formulation
 
 
-def _make_g_fail(
-    monkeypatch: pytest.MonkeyPatch,
-    formulation: ControlVariate,
-    u_values: Iterable[float] | None = None,
-    at_mean: bool = False,
-) -> None:
-    """Make the evaluation of `g` fail.
-
-    Args:
-        monkeypatch: The pytest fixture to patch the function.
-        formulation: The U-MDO formulation.
-        u_values: The values of `u` at which the evaluation fails.
-            If `None`, it fails at all the samples.
-        at_mean: Whether to make fail the function evaluated
-            at the mean of the uncertain variables by the Taylor polynomial
-            rather than the one evaluated at the samples.
-    """
-    if at_mean:
-        problem = formulation.auxiliary_mdo_formulation.problem
-    else:
-        problem = formulation.mdo_formulation.problem
-
-    (function,) = (function for function in problem.functions if function.name == "g")
-    func = function.func
-
-    def _fail(input_value: RealArray) -> RealArray:
-        if u_values is None or input_value[0] in u_values:
-            msg = "Failure of g."
-            raise ValueError(msg)
-        return func(input_value)
-
-    monkeypatch.setattr(function, "func", _fail)
-
-
 def test_failed_evaluation(regressor_settings, monkeypatch):
     """Check the statistics when an evaluation fails at a sample.
 
@@ -441,7 +407,7 @@ def test_failed_evaluation(regressor_settings, monkeypatch):
     """
     samples = array([[0.1], [0.5], [0.9]])
     formulation = _create_formulation(regressor_settings, samples)
-    _make_g_fail(monkeypatch, formulation, [0.5])
+    make_g_fail(monkeypatch, formulation, [0.5])
     reference = _create_formulation(regressor_settings, samples)
     reference_without_failed_sample = _create_formulation(
         regressor_settings, samples[[0, 2]]
@@ -465,7 +431,7 @@ def test_failed_evaluation(regressor_settings, monkeypatch):
 def test_failed_evaluation_warning(regressor_settings, monkeypatch, caplog):
     """Check the warning logged when an evaluation fails at a sample."""
     formulation = _create_formulation(regressor_settings, array([[0.1], [0.5], [0.9]]))
-    _make_g_fail(monkeypatch, formulation, [0.5])
+    make_g_fail(monkeypatch, formulation, [0.5])
     caplog.set_level(logging.WARNING)
     formulation.problem.observables[0].evaluate(array([0.5]))
     assert [
@@ -497,7 +463,7 @@ def test_failed_evaluation_error(
 ):
     """Check the error raised when an evaluation fails at too many samples."""
     formulation = _create_formulation(regressor_settings, samples)
-    _make_g_fail(monkeypatch, formulation, u_values)
+    make_g_fail(monkeypatch, formulation, u_values)
     x = array([0.5])
     with assert_exception(ValueError, snapshot):
         formulation.problem.observables[observable_index].evaluate(x)
@@ -507,7 +473,7 @@ def test_failed_evaluation_at_mean(monkeypatch):
     """Check the statistics of `f` when `g` fails at the mean of `u` with Taylor."""
     samples = array([[0.1], [0.9]])
     formulation = _create_formulation(None, samples)
-    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
+    make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
     reference = _create_formulation(None, samples)
     x = array([0.5])
     assert_allclose(
@@ -520,7 +486,7 @@ def test_failed_evaluation_at_mean(monkeypatch):
 def test_failed_evaluation_at_mean_error(monkeypatch, snapshot):
     """Check the error raised when `g` fails at the mean of `u` with Taylor."""
     formulation = _create_formulation(None, array([[0.1], [0.9]]))
-    _make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
+    make_g_fail(monkeypatch, formulation, [0.5], at_mean=True)
     with assert_exception(ValueError, snapshot):
         formulation.problem.observables[0].evaluate(array([0.5]))
 

@@ -24,9 +24,9 @@ from typing import TYPE_CHECKING
 from typing import Any
 from typing import TypeVar
 
-from gemseo.machine_learning.regression.model.factory import RegressorFactory
-
 from gemseo_umdo.formulation._function.base import BaseStatisticFunction
+from gemseo_umdo.formulation._function.regressor import create_unlearned_output_error
+from gemseo_umdo.formulation._function.regressor import train_regressor
 
 if TYPE_CHECKING:
     from gemseo.core.problem.database import DatabaseKeyType
@@ -64,7 +64,11 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         self.__output_names_to_qualities = {}
 
     def _compute_statistic_estimation(self, data: dict[str, RealArray]) -> RealArray:
-        return self._statistic_estimator.estimate_statistic(data[self._output_name])
+        output_name = self._output_name
+        if output_name not in data:
+            raise create_unlearned_output_error(output_name)
+
+        return self._statistic_estimator.estimate_statistic(data[output_name])
 
     def _compute_data_for_statistic_estimation(
         self, input_data: RealArray, estimate_jacobian: bool
@@ -72,13 +76,9 @@ class StatisticFunctionForSurrogate(BaseStatisticFunction[SurrogateT]):
         umdo_formulation = self._umdo_formulation
         problem = umdo_formulation.mdo_formulation.problem
         samples = umdo_formulation.compute_samples(problem)
-        regressor_settings = umdo_formulation._settings.regressor_settings
-        regressor = RegressorFactory().create(
-            regressor_settings.__class__.__name__.rsplit("_Settings", 1)[0],
-            samples,
-            settings=regressor_settings,
+        regressor = train_regressor(
+            umdo_formulation._settings.regressor_settings, samples, problem
         )
-        regressor.learn()
         output_samples = regressor.predict(umdo_formulation.input_samples)
         self._log_regressor_quality(regressor, input_data)
         return output_samples
