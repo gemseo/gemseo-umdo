@@ -759,7 +759,8 @@ and this project adheres to
   are those of the regressor trained at this design point;
   previously,
   they could be those of an earlier design point
-  when several statistics were estimated.
+  when several statistics were estimated,
+  or those of a point perturbed to approximate a gradient by finite differences.
 - The qualities of the regressor stored by
   [Surrogate][gemseo_umdo.formulation.surrogate.Surrogate]
   and [PCE][gemseo_umdo.formulation.pce.PCE]
