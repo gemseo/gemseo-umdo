@@ -39,13 +39,13 @@ h: Final[Variable] = Variable("h", 800.0)
 t: Final[Variable] = Variable("t", 2.5)
 """The thickness of the beam."""
 
-L: Final[Variable] = Variable("L", 5000.0)
+L: Final[Variable] = Variable("L", 5000.0)  # constant-name: imposed
 """The length of the beam."""
 
-E: Final[Variable] = Variable("E", 73500.0)
+E: Final[Variable] = Variable("E", 73500.0)  # constant-name: imposed
 """The Young's modulus of the material."""
 
-F: Final[Variable] = Variable("F", -200000.0)
+F: Final[Variable] = Variable("F", -200000.0)  # constant-name: imposed
 """The load applied to a point at the tip of the beam."""
 
 alpha: Final[Variable] = Variable("alpha", 0.0)

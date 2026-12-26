@@ -17,7 +17,7 @@ used to define and solve an MDO problem under uncertainty.
 
 !!! info
 
-    Open the [user guide](../user_guide/umdo/index.md) for general information, e.g. concepts, API, examples, etc.
+    Open the [explanations](../explanations/umdo/index.md) for general information, e.g. concepts, API, examples, etc.
 
 ## Tree structure
 

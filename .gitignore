@@ -32,3 +32,7 @@ __pycache__/
 
 /_docs
 /docs/css/gallery
+/docs/docs_tools
+/docs/assets/learning_paths.json
+/docs/assets/reading_times.json
+/docs/assets/complexities.json

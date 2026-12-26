@@ -1,37 +1,41 @@
-# The navigation of the documentation.
+# The navigation of the documentation,
+# organized with the Diataxis framework (https://diataxis.fr).
 # Every page written in docs must be listed here:
 # a page left out is built but not linked from the navigation,
 # and the build reports neither an error nor a warning about it.
-# docs-tools prebuild expands the gallery directories it references
+# The home page, the changelog, the credits and the licenses are left out on purpose:
+# the logo of the header links to the home page,
+# and the footer links to the other pages.
+# A gallery is a directory of docs/examples including a README.md,
+# referenced by its generated directory, e.g. generated/examples/<gallery>.
+# docs-tools prebuild expands the galleries it references
 # and writes the result into _docs/generated.yml, inherited by mkdocs.yml.
-# The api-autonav plugin fills the "API documentation" entry with the API pages.
+# It removes the galleries that do not exist,
+# so the Tutorials tab appears only once docs/examples/tutorials/README.md exists.
+# The api-autonav plugin fills the "API" entry with the API pages.
 nav:
-- Home:
-  - Overview: index.md
-  - Changelog: changelog.md
-  - Credits: credits.md
-  - Licenses: licenses.md
-- User guide:
-  - User guide: user_guide/index.md
-  - MDO under uncertainty:
-    - MDO under uncertainty: user_guide/umdo/index.md
-    - Sampling: user_guide/umdo/sampling.md
-    - Sequential sampling: user_guide/umdo/sequential_sampling.md
-    - Taylor polynomial: user_guide/umdo/taylor_polynomial.md
-    - Control variate: user_guide/umdo/control_variate.md
-    - Surrogate model: user_guide/umdo/surrogate.md
-    - Polynomial chaos expansion: user_guide/umdo/pce.md
-  - Statistics:
-    - Statistics: user_guide/statistics/index.md
-    - Multilevel Monte Carlo: user_guide/statistics/multilevel.md
-  - Visualization:
-    - Visualization: user_guide/visualization/index.md
-    - Uncertain coupling graph: user_guide/visualization/uncertain_coupling_graph.md
-    - Sobol graph: user_guide/visualization/sobol_graph.md
-- Examples:
+- Tutorials: generated/examples/tutorials
+- How-to:
   - MDO under uncertainty: generated/examples/umdo
   - Visualization: generated/examples/visualizations
   - Problems: generated/examples/problems
-- API documentation
+- Explanations:
+  - Explanations: explanations/index.md
+  - MDO under uncertainty:
+    - MDO under uncertainty: explanations/umdo/index.md
+    - Sampling: explanations/umdo/sampling.md
+    - Sequential sampling: explanations/umdo/sequential_sampling.md
+    - Taylor polynomial: explanations/umdo/taylor_polynomial.md
+    - Control variate: explanations/umdo/control_variate.md
+    - Surrogate model: explanations/umdo/surrogate.md
+    - Polynomial chaos expansion: explanations/umdo/pce.md
+  - Statistics:
+    - Statistics: explanations/statistics/index.md
+    - Multilevel Monte Carlo: explanations/statistics/multilevel.md
+  - Visualization:
+    - Visualization: explanations/visualization/index.md
+    - Uncertain coupling graph: explanations/visualization/uncertain_coupling_graph.md
+    - Sobol graph: explanations/visualization/sobol_graph.md
+- API
 - Developer guide:
   - U-MDO: developer_guide/umdo.md

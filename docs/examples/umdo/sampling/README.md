@@ -11,4 +11,4 @@
 The statistics of the MDO problem under uncertainty are estimated
 using crude Monte Carlo sampling.
 
-Read more in the [user guide](../../../user_guide/umdo/sampling.md)
+Read more in the [explanations](../../../explanations/umdo/sampling.md)

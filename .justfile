@@ -15,7 +15,7 @@ set shell := ["powershell.exe", "-NoLogo", "-Command"]
 just := (if os_family() == "windows" { "& " } else { "" }) + quote(just_executable()) + ' --justfile ' + quote(justfile())
 
 # The temporary files and directories removed by the clean recipe.
-clean_paths := ".venv .pytest_cache .mypy_cache .ruff_cache .coverage coverage.xml htmlcov diff-cover.html dist site _docs docs/css/gallery docs/generated/examples"
+clean_paths := ".venv .pytest_cache .mypy_cache .ruff_cache .coverage coverage.xml htmlcov diff-cover.html dist site _docs docs/css/gallery docs/docs_tools docs/generated/examples docs/assets/learning_paths.json docs/assets/reading_times.json docs/assets/complexities.json"
 
 [private]
 default:

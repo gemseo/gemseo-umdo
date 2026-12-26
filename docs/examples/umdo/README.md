@@ -9,5 +9,5 @@
 # MDO under uncertainty (U-MDO)
 
 These examples show
-how to use the different U-MDO formulations presented in the [user guide](../../../user_guide/umdo/index.md)
+how to use the different U-MDO formulations presented in the [explanations](../../../explanations/umdo/index.md)
 by considering toy functions and state-of-the-art use cases.

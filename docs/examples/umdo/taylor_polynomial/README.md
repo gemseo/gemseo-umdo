@@ -11,4 +11,4 @@
 The statistics of the MDO problem under uncertainty are estimated
 using Taylor polynomials of the quantities of interest.
 
-Read more in the [user guide](../../../user_guide/umdo/taylor_polynomial.md).
+Read more in the [explanations](../../../explanations/umdo/taylor_polynomial.md).

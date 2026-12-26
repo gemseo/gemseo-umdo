@@ -11,4 +11,4 @@
 The statistics of the MDO problem under uncertainty are estimated
 using a PCE built over the uncertain space.
 
-Read more in the [user guide](../../../user_guide/umdo/pce.md).
+Read more in the [explanations](../../../explanations/umdo/pce.md).

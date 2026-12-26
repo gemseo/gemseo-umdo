@@ -67,6 +67,21 @@ repos:
       - id: commitizen
         stages: [commit-msg]
 
+  # No ruff rule enforces the lower snake case of the constants,
+  # pep8-naming asks for the opposite.
+  - repo: https://gitlab.com/gemseo/dev/lint-tools
+    rev: 0.1.0
+    hooks:
+      - id: check-constant-names
+        files: ^(src|tests|tools)/.*\.py$
+        # The names imposed from outside:
+        # the public class attribute overridden by the algorithm libraries.
+        # A plugin adds an option --allow=NAME for another name imposed from outside everywhere,
+        # or puts the comment `# constant-name: imposed` on the line of the assignment
+        # for a name imposed in one place.
+        args:
+          - --allow=ALGORITHM_INFOS
+
   - repo: https://github.com/rvben/rumdl-pre-commit
     rev: v0.4.4
     hooks:

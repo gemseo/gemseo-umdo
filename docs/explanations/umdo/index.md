@@ -731,7 +731,7 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
     at once or iteratively,
     is defined by the module `scaled_mean.py`:
 
-    ``` py
+    ``` { .py }
     --8<-- "tests/formulation/core/data/scaled_mean.py:settings"
 
 
@@ -741,7 +741,7 @@ e.g. $\mathbb{E}[f]-3\mathbb{S}[f]$ for an objective to maximize.
     and by the module `iterative_scaled_mean.py`,
     whose estimator updates an iterative algorithm of OpenTURNS at each sample:
 
-    ``` py
+    ``` { .py }
     --8<-- "tests/formulation/core/data/iterative_scaled_mean.py:estimator"
     ```
 

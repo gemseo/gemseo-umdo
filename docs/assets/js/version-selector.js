@@ -39,9 +39,10 @@
   /* Material appends the selector to the `.md-header__topic` the header override keeps
      for it (a single `appendChild` once versions.json resolves), so watch that node
      rather than the whole document: no `subtree`, and nothing else mutates it. On a build
-     without mike — `mkdocs build` or `mkdocs serve` from a checkout — the fetch 404s and
-     the selector never comes, hence the timeout: the observer has to go away in that case
-     too, and the button it would have annotated does not exist to be clicked anyway. */
+     without mike — `just doc`, or `just doc-prebuild` then `zensical build` — the fetch
+     404s and the selector never comes, hence the timeout: the observer has to go away in
+     that case too, and the button it would have annotated does not exist to be clicked
+     anyway. */
   var WAIT_MS = 10000;
 
   if (!initialize()) {

@@ -99,3 +99,10 @@ gemseo = { git = "https://gitlab.com/gemseo/dev/gemseo.git", branch = "develop" 
 # The fork of mike compatible with Zensical, not published on PyPI.
 mike = { git = "https://github.com/squidfunk/mike.git", tag = "2.2.0+zensical-0.1.0" }
 docs-tools = { git = "https://gitlab.com/gemseo/dev/doc/docs-tools.git", branch = "develop" }
+
+[tool.docs-tools.external-links]
+# The documentation of GEMSEO is on the same domain as the one of the project,
+# so its links would otherwise be internal:
+# the develop version is at the first path, the released ones at the second.
+# Add the paths of the other projects of this domain that the pages link to.
+external-paths = ["/dev/gemseo/", "/dev/doc/gemseo-legacy/"]

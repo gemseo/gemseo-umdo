@@ -59,7 +59,7 @@ plugins:
     languages: [tree]
   api-autonav:
     modules: [src/gemseo_umdo]
-    nav_section_title: API documentation
+    nav_section_title: API
   mike:
     canonical_version: latest
     # Gitlab pages expects the docs in this directory.
@@ -136,19 +136,25 @@ extra_css:
   - css/gallery/sg_gallery-dataframe.css
   - css/gallery/sg_gallery-rendered-html.css
   - css/gallery/gallery.css
+  # The icon of the external links.
+  - docs_tools/external_links.css
   - assets/css/style.css
   - assets/css/header.css
+  - assets/css/home.css
   - assets/css/footer.css
 
 extra_javascript:
 - assets/js/version-selector.js
+- assets/js/home.js
+# Copied by docs-tools prebuild, opens the external links in new tabs.
+# Keep it after home.js, to process the learning paths that it first renders.
+- docs_tools/external_links.js
 - javascripts/mathjax.js
 - javascripts/xdsmjs.js
 - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
 watch:
   - src/gemseo_umdo
-  - README.md
   - CHANGELOG.md
 
 extra:
@@ -182,6 +188,7 @@ extra:
       - links:
           - { title: Source code, href: "https://gitlab.com/gemseo/dev/gemseo-umdo" }
           - { title: Issue tracker, href: "https://gitlab.com/gemseo/dev/gemseo-umdo/-/issues" }
+          - { title: Contributing, href: "https://gemseo.org/contribute/contributing/" }
           - { title: PyPI, href: "https://pypi.org/project/gemseo-umdo/" }
       - links:
           - { title: GEMSEO, href: https://gemseo.org/ }

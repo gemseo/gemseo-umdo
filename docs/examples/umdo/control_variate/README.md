@@ -12,4 +12,4 @@ The statistics of the MDO problem under uncertainty are estimated
 using the control variates technique
 where the control variates are based on Taylor polynomials of the quantities of interest.
 
-Read more in the [user guide](../../../user_guide/umdo/control_variate.md).
+Read more in the [explanations](../../../explanations/umdo/control_variate.md).

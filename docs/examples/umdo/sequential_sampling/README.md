@@ -11,4 +11,4 @@
 The statistics of the MDO problem under uncertainty are estimated
 using crude Monte Carlo sampling by increasing the sample size sequentially as the optimisation process progresses.
 
-Read more in the [user guide](../../../user_guide/umdo/sequential_sampling.md).
+Read more in the [explanations](../../../explanations/umdo/sequential_sampling.md).
